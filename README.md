@@ -9,6 +9,15 @@
 - 받은 형식 그대로 저장합니다.
 - PDF 열기와 서명은 모바일 앱에서만 됩니다.
 
+## 내려받기
+
+- Android: [Google Play](https://play.google.com/store/apps/details?id=io.rchemist.doorwest)
+- iPhone·iPad: [App Store](https://apps.apple.com/kr/app/id6837432419)
+- Mac: [릴리스](https://github.com/rchemist/doorwest/releases)의 DMG(macOS 12 이상, Apple Silicon·Intel)
+- Windows: 준비 중입니다. 지금은 [직접 빌드](docs/release-windows.md)할 수 있습니다.
+
+소개와 자주 묻는 질문은 [rchemist.io/doorwest](https://rchemist.io/doorwest)에 있습니다.
+
 이름은 "문(門)·서(西)"에서 왔습니다.
 
 ## 구성

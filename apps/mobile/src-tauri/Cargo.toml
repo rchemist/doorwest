@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-mobile"
-version = "0.2.6"
+version = "0.2.7"
 description = "도어웨스트 모바일 앱"
 license = "MIT"
 edition = "2021"

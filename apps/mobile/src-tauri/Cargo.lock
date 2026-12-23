@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "doorwest-mobile"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "base64 0.22.1",
  "block2",
