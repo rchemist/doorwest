@@ -14,7 +14,7 @@
 - Android: [Google Play](https://play.google.com/store/apps/details?id=io.rchemist.doorwest)
 - iPhone·iPad: [App Store](https://apps.apple.com/kr/app/id6837432419)
 - Mac: [릴리스](https://github.com/rchemist/doorwest/releases)의 DMG(macOS 12 이상, Apple Silicon·Intel)
-- Windows: 준비 중입니다. 지금은 [직접 빌드](docs/release-windows.md)할 수 있습니다.
+- Windows: [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.0)의 설치 파일(x64, Windows 11에서 확인). 아직 서명하지 않아 Windows나 보안 프로그램이 경고하거나 막을 수 있습니다.
 
 소개와 자주 묻는 질문은 [rchemist.io/doorwest](https://rchemist.io/doorwest)에 있습니다.
 
