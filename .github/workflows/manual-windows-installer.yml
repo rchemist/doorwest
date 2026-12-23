@@ -1,0 +1,126 @@
+# Windows 설치 파일을 공개 소스에서 만든다(손으로 실행할 때만). 릴리스에 올리지 않고 산출물로만 남긴다.
+# engine: 고친 LibreOffice의 sclo.dll 하나를 만든다(apps/desktop/engine/windows). 그 폴더가 같으면 캐시를 쓴다.
+# installer: 공식 LibreOffice에 그 파일을 얹어 NSIS 설치 파일을 만든다.
+name: manual-windows-installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: 고친 LibreOffice를 담는다(끄면 앱만 빌드해 보는 확인용)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.engine }}
+  cancel-in-progress: false
+
+env:
+  LO_MSI: LibreOffice_26.8.3_Win_x86-64.msi
+  LO_MSI_SHA256: 0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94
+  LO_URL: https://download.documentfoundation.org/libreoffice/stable/26.8.3/win/x86_64/
+
+jobs:
+  engine:
+    if: github.repository == 'rchemist/doorwest' && inputs.engine
+    # ci-lint: allow C5 — Windows 빌드이고, 코드 서명 심사가 GitHub 제공 서버의 빌드를 요구한다
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      # 패치 파일의 줄 끝이 CRLF로 바뀌면 적용되지 않는다.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-cache/engine
+          key: sclo-26.8.3-${{ hashFiles('apps/desktop/engine/windows/**') }}
+      - name: Unpack the official LibreOffice
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-PSDrive C, D -ErrorAction SilentlyContinue | Format-Table Name, Free
+          $msi = "$env:RUNNER_TEMP\$env:LO_MSI"
+          & curl.exe -sSfL --retry 5 -o $msi "$env:LO_URL$env:LO_MSI"
+          if ($LASTEXITCODE) { throw 'download failed' }
+          if ((Get-FileHash $msi).Hash -ne $env:LO_MSI_SHA256) { throw 'SHA-256 mismatch' }
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$msi`" /qn TARGETDIR=C:\lo-official"
+          if ($p.ExitCode) { throw "msiexec /a failed: $($p.ExitCode)" }
+          Remove-Item $msi
+      - name: Build sclo.dll
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & powershell -ExecutionPolicy Bypass -File apps\desktop\engine\windows\build.ps1 -Official C:\lo-official -Out C:\lo-doorwest -Jobs 4
+          if ($LASTEXITCODE) { throw "build.ps1 failed: $LASTEXITCODE" }
+          New-Item -Force -ItemType Directory .ci-cache\engine | Out-Null
+          Copy-Item C:\lo-doorwest\program\sclo.dll .ci-cache\engine\
+      - shell: powershell
+        run: |
+          "sclo.dll SHA-256 ``$((Get-FileHash .ci-cache\engine\sclo.dll).Hash.ToLower())`` (cache: ${{ steps.cache.outputs.cache-hit }})" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sclo
+          path: .ci-cache/engine/sclo.dll
+          include-hidden-files: true
+          if-no-files-found: error
+
+  installer:
+    needs: engine
+    if: ${{ !cancelled() && github.repository == 'rchemist/doorwest' && (needs.engine.result == 'success' || !inputs.engine) }}
+    # ci-lint: allow C5 — Windows 빌드이고, 코드 서명 심사가 GitHub 제공 서버의 빌드를 요구한다
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.26.2
+          dest: .ci-cache/pnpm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: rustup toolchain install 1.97.0 --profile minimal && rustup default 1.97.0
+      - run: pnpm install --frozen-lockfile
+      - if: inputs.engine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sclo
+          path: .ci-cache/engine
+      - name: Put sclo.dll into the official LibreOffice
+        if: inputs.engine
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = "$env:RUNNER_TEMP\$env:LO_MSI"
+          & curl.exe -sSfL --retry 5 -o $msi "$env:LO_URL$env:LO_MSI"
+          if ($LASTEXITCODE) { throw 'download failed' }
+          if ((Get-FileHash $msi).Hash -ne $env:LO_MSI_SHA256) { throw 'SHA-256 mismatch' }
+          $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$msi`" /qn TARGETDIR=C:\lo-doorwest"
+          if ($p.ExitCode) { throw "msiexec /a failed: $($p.ExitCode)" }
+          Remove-Item $msi
+          Copy-Item .ci-cache\engine\sclo.dll C:\lo-doorwest\program\ -Force
+          New-Item -ItemType Directory C:\lo-doorwest\doorwest-patch | Out-Null
+          Copy-Item apps\desktop\engine\windows\* C:\lo-doorwest\doorwest-patch\
+      - name: Build the installer
+        shell: powershell
+        run: |
+          $lo = if ('${{ inputs.engine }}' -eq 'true') { @('-LibreOffice', 'C:\lo-doorwest') } else { @('-NoEngine') }
+          & powershell -ExecutionPolicy Bypass -File apps\desktop\scripts\windows_release.ps1 @lo
+          if ($LASTEXITCODE) { throw "windows_release.ps1 failed: $LASTEXITCODE" }
+          Get-ChildItem build\windows\*.exe | ForEach-Object { "$($_.Name) $($_.Length) bytes, SHA-256 ``$((Get-FileHash $_).Hash.ToLower())``" } >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer${{ !inputs.engine && '-no-engine' || '' }}
+          path: build/windows/*-setup.exe
+          if-no-files-found: error
