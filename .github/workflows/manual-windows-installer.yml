@@ -115,7 +115,7 @@ jobs:
       - name: Build the installer
         shell: powershell
         run: |
-          $lo = if ('${{ inputs.engine }}' -eq 'true') { @('-LibreOffice', 'C:\lo-doorwest') } else { @('-NoEngine') }
+          [string[]]$lo = if ('${{ inputs.engine }}' -eq 'true') { @('-LibreOffice', 'C:\lo-doorwest') } else { @('-NoEngine') }
           & powershell -ExecutionPolicy Bypass -File apps\desktop\scripts\windows_release.ps1 @lo
           if ($LASTEXITCODE) { throw "windows_release.ps1 failed: $LASTEXITCODE" }
           Get-ChildItem build\windows\*.exe | ForEach-Object { "$($_.Name) $($_.Length) bytes, SHA-256 ``$((Get-FileHash $_).Hash.ToLower())``" } >> $env:GITHUB_STEP_SUMMARY
