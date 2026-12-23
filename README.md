@@ -50,6 +50,17 @@ pnpm tauri android dev   # 또는 pnpm tauri ios dev
 
 데스크톱에서 Office 문서를 열려면 LibreOffice가 필요합니다. macOS에서는 `/Applications/LibreOffice.app`을 찾습니다. Windows 설치 파일 만들기는 [docs/release-windows.md](docs/release-windows.md)에 있습니다.
 
+## 코드 서명 정책 (Code signing policy)
+
+Windows 설치 파일은 아직 서명하지 않습니다. 서명을 시작하면 아래 방식을 따르고, 서명 기관을 여기에 적습니다.
+
+- **빌드:** 이 저장소의 소스로 GitHub 제공 서버에서 만듭니다([워크플로](.github/workflows/manual-windows-installer.yml)).
+- **커밋·검토:** [rchemist](https://github.com/rchemist) 조직의 저장소 관리자. 외부에서 온 변경은 관리자가 검토한 뒤에만 합칩니다.
+- **서명 승인:** [kunner](https://github.com/kunner). 릴리스마다 직접 승인합니다.
+- **개인정보:** 앱은 사용자가 요청할 때만 다른 시스템으로 정보를 보냅니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. [개인정보처리방침](https://rchemist.io/doorwest/privacy)
+
+*In English: Windows builds are not signed yet. Once signing starts, binaries will be built from this repository on GitHub-hosted runners. Committers and reviewers: maintainers of the [rchemist](https://github.com/rchemist) organization. Approver: [kunner](https://github.com/kunner), for every release. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. AI features send content to the AI service the user chooses, under that service's own privacy policy.*
+
 ## 라이선스
 
 [MIT](LICENSE)입니다. 함께 쓰는 구성요소의 고지는 [NOTICE](NOTICE)와 [apps/desktop/NOTICE-agent.md](apps/desktop/NOTICE-agent.md)에 있습니다.
