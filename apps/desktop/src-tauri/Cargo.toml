@@ -1,0 +1,83 @@
+[package]
+name = "doorwest-desktop"
+version = "0.3.0"
+description = "도어웨스트 맥 작업대"
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "doorwest_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+# preserve_order·float_roundtrip: 남의 에이전트 설정 파일을 고쳐 쓸 때 키 순서와 수를 지킨다.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# Codex config.toml 검사(src/mcp/register.rs). tauri-build가 이미 쓰는 판. MIT OR Apache-2.0.
+toml = "1.2"
+# 메뉴 언어 판정(시스템 로케일, GUI 앱은 LANG 환경 변수가 비어 있으므로 시스템 API를 본다).
+# MIT OR Apache-2.0.
+sys-locale = "0.3"
+# Office 문서를 에이전트가 읽을 때 평평한 ODF를 해석한다. tauri가 이미 쓰는 판. MIT.
+quick-xml = "0.42"
+# 저장 바이트의 base64(웹뷰 → Rust 저장 명령). MIT OR Apache-2.0.
+base64 = "0.22"
+# 내장 MCP 서버(src/mcp): loopback HTTP. tauri가 이미 쓰는 판과 같다.
+# hyper·hyper-util·http-body-util·tokio MIT, getrandom MIT OR Apache-2.0.
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
+getrandom = "0.3"
+# GLM 프록시의 상류·한도 조회(src/glm). TLS는 macOS 보안 프레임워크를 쓴다. MIT OR Apache-2.0.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+portable-pty = "0.9"
+
+# 에이전트 CLI를 프로세스 그룹째 끝낸다(src/agent/session.rs). tauri가 이미 쓰는 판. MIT OR Apache-2.0.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# 인쇄·PDF(print.rs): WKWebView 인쇄 작업. tauri(wry)가 이미 쓰는 판과 같다. MIT.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+# GLM 키 보관(src/glm/keys.rs). `security` 명령은 키를 인자로 실어야 해서 API를 직접 부른다. MIT OR Apache-2.0.
+security-framework = "3.7"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSGeometry", "NSDictionary", "NSBundle", "NSError"] }
+block2 = "0.6"
+objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
+objc2-pdf-kit = { version = "0.3", default-features = false, features = ["std", "PDFDocument", "PDFPage", "objc2-app-kit", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPrintInfo", "NSPrintOperation", "NSWindow", "NSView", "NSResponder", "NSGraphics", "NSWorkspace", "block2", "objc2-uniform-type-identifiers"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "WKWebView", "objc2-app-kit"] }
+
+# 띄운 프로세스 묶기(src/proc.rs). tauri가 이미 쓰는 판. MIT OR Apache-2.0.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# 두 번째 실행의 파일을 떠 있는 창으로 넘긴다(macOS는 시스템이 한다). MIT OR Apache-2.0.
+tauri-plugin-single-instance = "2"
+
+# 인쇄·PDF(print_win.rs)와 WebView2 설정(webview.rs). tauri(wry)가 이미 쓰는 판과 같다. MIT OR Apache-2.0.
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = ["Data_Pdf", "Foundation", "Graphics_Imaging", "Storage", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_Memory", "Win32_UI_Controls_Dialogs"]
+
+[target.'cfg(windows)'.dependencies.webview2-com]
+version = "0.39"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+
+# debug 빌드에서도 의존 라이브러리는 최적화한다. 앱에 넣은 파일(27MB wasm·글꼴)은 압축돼
+# 있어 요청마다 풀리는데, 최적화 없는 압축 해제가 편집기 부팅을 10초 넘게 늘렸다.
+[profile.dev.package."*"]
+opt-level = 3

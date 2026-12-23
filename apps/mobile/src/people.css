@@ -1,0 +1,20 @@
+/* 사람 목록: 관계 고르기 조각 메뉴와 칩 줄의 사람 바꾸기 칩.
+ * 목록·입력 행은 app.css의 .group/.row/.box/.mi-field를 그대로 빌려 쓰고, 색도 변수를 따른다. */
+
+/* 사람 시트의 관계 고르기: 아이·배우자·부모·기타 */
+.mi-seg { display: flex; gap: 6px; }
+.mi-seg button {
+  flex: 1; min-height: calc(44px * var(--fs)); padding: 8px 6px; border: 0; border-radius: 10px; line-height: 1.2; text-align: center; text-wrap: balance;
+  font: inherit; font-size: calc(15px * var(--fs)); font-weight: 550; color: var(--ink2);
+  background: var(--fill);
+}
+.mi-seg button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.mi-seg button:active { transform: scale(0.98); }
+
+/* 칩 줄 맨 왼쪽의 사람 바꾸기 칩(나 ▾). 값 칩과 닮되 포인트 색으로 사람 고르기임을 보인다. */
+.mi-chip.who {
+  background: color-mix(in srgb, var(--accent) 10%, var(--capsule));
+  padding-right: 11px;
+}
+.mi-chip.who b { font-size: calc(14px * var(--fs)); font-weight: 600; color: var(--accent-text); }
+.mi-chip.who span { font-size: calc(13px * var(--fs)); font-weight: 550; color: var(--accent-text); }

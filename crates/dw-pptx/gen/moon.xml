@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+moon 정정(보충 자료). ECMA-376 5판 presetShapeDefinitions.xml의 moon은 guide에 오타가 있어
+반달이 상자를 넘는다: g3 = ss²/(ss−g0), g4 = g3·2 라서 1000 상자·기본값에서 dy1 = −125가 된다(반지름이 음수).
+도형이 지나야 할 점은 연결점·조정 손잡이가 정한다 — 바깥 타원은 (l,vc)·(r,t)·(r,b), 안쪽 타원은 (r,t)·(r,b)·(g0w,vc).
+  바깥: 중심 (r,vc), 반축 (w, hd2)            → 원본 경로 그대로(moveTo (r,b), arcTo w hd2 cd4 cd2)
+  안쪽: 중심 (r,vc), 반축 (r−g0w, hd2)        → wR = w − g0w, hR = hd2, (r,t)에서 cd2만큼 거꾸로
+글자 사각형·연결점·조정 손잡이는 원본과 같다. 사용: gen/presets.mjs <원본 xml> gen/upArrow.xml gen/moon.xml
+-->
+<presetShapeDefinitons xmlns="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <moon>
+    <avLst>
+      <gd name="adj" fmla="val 50000" />
+    </avLst>
+    <gdLst>
+      <gd name="a" fmla="pin 0 adj 87500" />
+      <gd name="g0" fmla="*/ ss a 100000" />
+      <gd name="g0w" fmla="*/ g0 w ss" />
+      <gd name="g1w" fmla="+- w 0 g0w" />
+      <gd name="g12" fmla="*/ g0 9598 32768" />
+      <gd name="g12w" fmla="*/ g12 w ss" />
+      <gd name="g13" fmla="+- ss 0 g12" />
+      <gd name="q1" fmla="*/ ss ss 1" />
+      <gd name="q2" fmla="*/ g13 g13 1" />
+      <gd name="q3" fmla="+- q1 0 q2" />
+      <gd name="q4" fmla="sqrt q3" />
+      <gd name="dy4" fmla="*/ q4 hd2 ss" />
+      <gd name="g15h" fmla="+- vc 0 dy4" />
+      <gd name="g16h" fmla="+- vc dy4 0" />
+    </gdLst>
+    <ahLst>
+      <ahXY gdRefX="adj" minX="0" maxX="87500">
+        <pos x="g0w" y="vc" />
+      </ahXY>
+    </ahLst>
+    <cxnLst>
+      <cxn ang="3cd4">
+        <pos x="r" y="t" />
+      </cxn>
+      <cxn ang="cd2">
+        <pos x="l" y="vc" />
+      </cxn>
+      <cxn ang="cd4">
+        <pos x="r" y="b" />
+      </cxn>
+      <cxn ang="0">
+        <pos x="g0w" y="vc" />
+      </cxn>
+    </cxnLst>
+    <rect l="g12w" t="g15h" r="g0w" b="g16h" />
+    <pathLst>
+      <path>
+        <moveTo>
+          <pt x="r" y="b" />
+        </moveTo>
+        <arcTo wR="w" hR="hd2" stAng="cd4" swAng="cd2" />
+        <arcTo wR="g1w" hR="hd2" stAng="3cd4" swAng="-10800000" />
+        <close />
+      </path>
+    </pathLst>
+  </moon>
+</presetShapeDefinitons>

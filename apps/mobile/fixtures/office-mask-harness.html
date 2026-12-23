@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>office mask harness</title>
+<script type="module">
+import { findInOffice, maskedOfficeBytes } from '/src/office-mask.ts';
+const toB64 = (u) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+window.run = (b64, kind) => {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const before = toB64(bytes);
+  const sum = findInOffice(bytes, kind);
+  const out = maskedOfficeBytes(bytes, kind);
+  return { total: sum.total, kinds: Object.keys(sum.byKind), out: out ? toB64(out) : null, untouched: toB64(bytes) === before };
+};
+window.ready = true;
+</script>

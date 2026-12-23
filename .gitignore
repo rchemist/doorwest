@@ -1,0 +1,23 @@
+node_modules/
+# crates/dw-pptx를 wasm으로 빌드한 결과(apps/mobile/scripts/build-dw-pptx.mjs). 생성물이라 커밋하지 않는다
+apps/mobile/gen/
+dist/
+target/
+.DS_Store
+*.log
+# 측정 출력과 실제 문서는 저장소 밖에 둔다
+s0-out/
+# fastlane 실행 산출물(스테이징 복사본·보고서). 비밀 키는 저장소 밖
+fastlane/report.xml
+fastlane/README.md
+fastlane/metadata/android/ko-KR/images/featureGraphic.png
+fastlane/metadata/android/ko-KR/images/icon.png
+*.ipa
+*.aab
+*.p8
+*.jks
+*.keystore
+key.properties
+keystore.properties
+# fastlane iOS 출력(IPA)
+/build/

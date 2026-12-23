@@ -1,0 +1,12 @@
+{"type":"system","subtype":"init","session_id":"s-1","tools":["AskUserQuestion","Glob","Grep","Read","WebFetch","WebSearch","mcp__doorwest__doc_write","mcp__doorwest__doc_read"],"mcp_servers":[{"name":"doorwest","status":"connected","source":"dynamic"}],"permissionMode":"default"}
+{"type":"system","subtype":"status","status":"requesting","session_id":"s-1"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}},"session_id":"s-1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Hello there"}]},"session_id":"s-1"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","rateLimitType":"five_hour","unifiedWindows":{"five_hour":{"utilization":0.25,"resetsAt":1891000000},"seven_day":{"utilization":1.4,"resetsAt":1891500000}}},"session_id":"s-1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"mcp__doorwest__doc_write","input":{"docId":"untitled-1","position":"end","blocks":[{"type":"paragraph","text":"SECRET-BODY"},{"type":"page_break"}]}}]},"session_id":"s-1"}
+{"type":"control_request","request_id":"req-1","request":{"subtype":"can_use_tool","tool_name":"mcp__doorwest__doc_write","input":{"docId":"untitled-1"},"tool_use_id":"toolu_1"}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"{\"ok\":true,\"applied\":true,\"changeSeqBefore\":3,\"changeSeqAfter\":4}"}]},"tool_use_result":{"content":"{}","structuredContent":{"ok":true,"applied":true,"changeSeqBefore":3,"changeSeqAfter":4}},"session_id":"s-1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_2","name":"WebFetch","input":{"url":"https://example.kr/a","prompt":"p"}}]},"session_id":"s-1"}
+{"type":"control_request","request_id":"req-2","request":{"subtype":"can_use_tool","tool_name":"WebFetch","input":{"url":"https://example.kr/a","prompt":"p"},"tool_use_id":"toolu_2"}}
+{"type":"control_request","request_id":"req-3","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which color?","header":"Color","options":[{"label":"Red"},{"label":"Blue"}],"multiSelect":false}]},"tool_use_id":"toolu_3"}}
+{"type":"result","subtype":"success","is_error":false,"duration_ms":1200,"total_cost_usd":0.01,"usage":{"input_tokens":5,"output_tokens":7},"session_id":"s-1"}

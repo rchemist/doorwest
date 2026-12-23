@@ -1,0 +1,5 @@
+/* DoorWest — nom visible et descriptions d'autorisations en français. Le nom de l'app n'est pas traduit. */
+"CFBundleDisplayName" = "DoorWest";
+"CFBundleName" = "DoorWest";
+"NSCameraUsageDescription" = "Utilise l'appareil photo uniquement pour transformer des documents papier en fichiers PDF. Les photos restent uniquement sur cet appareil.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "Utilisé uniquement pour ajouter une échéance à votre calendrier. Elle n'est enregistrée que lorsque vous touchez Ajouter, et l'app ne peut pas lire votre calendrier.";

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <!-- 도어웨스트 앱 아이콘 B "문서 속의 문". 바탕 노을 #CC4419 -->
+  <rect width="100" height="100" fill="#CC4419"/>
+  <path d="M28 16 H60 L72 28 V84 H58 V58 A8 8 0 0 0 42 58 V84 H28 Z" fill="#FFFFFF"/>
+  <path d="M60 16 V28 H72 Z" fill="#000000" opacity="0.14"/>
+</svg>

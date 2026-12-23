@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>pptx engine harness</title>
+<style>body{margin:0}#pages{width:1280px}.page{position:relative;margin:0 0 8px}</style>
+<div id="pages"></div>
+<script type="module">
+// 합성 덱을 PPTX 모듈(office-pptx.ts)에 열어 찾기·인쇄·자리·고치기·저장을 단계별로 돌린다. pptx-dw.e2e.mjs가 결과를 본다. zoom.ts가 #pages를 읽으므로 모듈은 그 뒤에 부른다.
+const { open } = await import('/src/office-pptx.ts');
+const toB64 = (u) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+const ui = { loadStep: async () => {}, toast: () => {}, cssScale: () => 1 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 찾기·자리 사각형은 소수 한 자리로 둔다.
+const rd = (r) => r && { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, w: Math.round(r.w * 10) / 10, h: Math.round(r.h * 10) / 10 };
+
+/** steps: ['search',q] ['hit',page,x,y] ['print'] ['set',page,x,y,text] ['replaceAll',q,r] ['save'] ['ink',page] ['chartWasm'] */
+window.run = async (b64, steps) => {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const root = document.getElementById('pages');
+  root.replaceChildren();
+  const doc = await open(root, bytes, ui);
+  const out = { pages: doc.pages, steps: [] };
+  for (const [op, ...a] of steps) {
+    if (op === 'search') out.steps.push(doc.search(a[0]).map((h) => ({ page: h.page, rects: h.rects.map(rd) })));
+    else if (op === 'hit') {
+      const s = doc.edit.hit(a[0], a[1], a[2]);
+      out.steps.push(s && { text: s.text, rect: rd(s.rect), hint: s.hint ?? null, multiline: !!s.multiline });
+    } else if (op === 'print') {
+      const imgs = await doc.printPages();
+      out.steps.push(imgs.map((i) => ({ w: i.dataset.w, h: i.dataset.h, nw: i.naturalWidth, nh: i.naturalHeight })));
+    } else if (op === 'set') {
+      const s = doc.edit.hit(a[0], a[1], a[2]);
+      if (s) doc.edit.setText(s.id, a[3]);
+      out.steps.push(!!s);
+    } else if (op === 'replaceAll') out.steps.push(doc.edit.replaceAll(a[0], a[1]));
+    else if (op === 'save') out.steps.push(toB64(await doc.edit.save()));
+    else if (op === 'ink') {
+      // 그 쪽 캔버스가 그려질 때까지 기다린 뒤 흰색이 아닌 픽셀 수.
+      const el = root.querySelector(`.page[data-page="${a[0]}"]`);
+      el.scrollIntoView();
+      let n = 0;
+      for (let i = 0; i < 60 && !n; i++) {
+        await sleep(100);
+        const cv = el.querySelector('canvas');
+        if (!cv || !cv.width) continue;
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        for (let k = 0; k < d.length; k += 4) if (d[k + 3] && (d[k] < 245 || d[k + 1] < 245 || d[k + 2] < 245)) n++;
+      }
+      out.steps.push(n);
+    } else if (op === 'chartWasm') out.steps.push(performance.getEntriesByType('resource').some((r) => r.name.includes('dw_pptx_charts')));
+  }
+  doc.close();
+  return out;
+};
+window.ready = true;
+</script>

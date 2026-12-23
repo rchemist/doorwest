@@ -1,0 +1,5 @@
+/* DoorWest — 한국어(기본) 표시 이름·권한 설명. 기본값과 같아 ko 기기 화면은 그대로다. */
+"CFBundleDisplayName" = "도어웨스트";
+"CFBundleName" = "도어웨스트";
+"NSCameraUsageDescription" = "종이 문서를 찍어 PDF로 만들 때만 카메라를 써요. 찍은 사진은 이 기기 안에서만 처리돼요.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "제출 기한을 캘린더에 넣을 때만 써요. 일정은 직접 [추가]를 눌러야 저장되고, 앱은 캘린더 내용을 읽지 않아요.";

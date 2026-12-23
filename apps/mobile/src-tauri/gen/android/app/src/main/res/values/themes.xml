@@ -1,0 +1,6 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 앱 바탕색을 웹 화면 배경과 맞춰, 켜질 때 흰 화면이 번쩍이지 않게 한다. -->
+    <style name="Theme.doorwest_mobile" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/dw_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,99 @@
+[package]
+name = "doorwest-mobile"
+version = "0.2.6"
+description = "도어웨스트 모바일 앱"
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "doorwest_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+percent-encoding = "2"
+libc = "0.2"
+base64 = "0.22"
+sha2 = "0.10"
+# AI 연결의 주소 판정: WHATWG URL 규칙으로 해석해 IPv4 잔꾹·IDN을 정규화하고
+# host를 안정적으로 뽑는다. 순수 로직이라 호스트 시험(cargo test --lib)에서도 쓴다.
+url = "2"
+
+# 휜 종이 펴기(dewarp.rs)의 JPEG 입출력. 순수 Rust라 iOS·Android 모두에서 빌드된다.
+# jpeg-decoder 0.3.2: MIT OR Apache-2.0 · jpeg-encoder 0.7.1: (MIT OR Apache-2.0) AND IJG.
+# 둘 다 허용 목록(MIT/Apache-2.0/BSD/IJG) 안이다.
+jpeg-decoder = "0.3"
+jpeg-encoder = "0.7"
+
+# 정밀 펴기(dewarp_ml.rs): UVDoc 그물 모형(ONNX)을 기기 안에서 돌리는 실행기 tract.
+# 기본 기능(transformers: 토크나이저까지 딸려 옴)은 끈다. UVDoc에는 ONNX 연산자만 필요하다.
+# 순수 Rust(MIT/Apache-2.0 이중 라이선스)라 iOS·Android 모두에서 빌드된다.
+tract-onnx = { version = "0.23", default-features = false }
+# 작은 동기 HTTP 클라이언트 ureq(블로킹, 스레드에서 돌린다) + rustls.
+# iOS AI 연결과 정밀 펴기 모델 받기(32MB)가 쓴다. 모델 받기는 iOS·Android
+# 공통이라 모든 대상에 들어간다. rustls는 시스템 OpenSSL·시스템 신뢰 저장소 없이 돌아
+# 가지고 온 webpki 뿌리로 검증한다. default-features를 끊어 gzip·cookie 따위를 뺐다.
+# ureq·rustls 모두 MIT/Apache-2.0 이중 라이선스다.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
+# 바깥 앱으로 열기(D-AND-3·D-AND-4): 웹사이트·문의를 시스템 브라우저·메일 앱으로 연다.
+# Tauri 2 공식 플러그인(MIT OR Apache-2.0). iOS·Android·데스크톱 공통으로 쓴다.
+tauri-plugin-opener = "2"
+
+# iOS 공유 시트(UIActivityViewController)·인쇄 화면(UIPrintInteractionController)을 Rust에서 직접 띄운다.
+# tauri/wry가 이미 쓰는 판이다.
+[target.'cfg(target_os = "ios")'.dependencies]
+# AI 연결: 키를 Keychain generic password로 두는 데만 security-framework을 쓴다.
+# HTTP 클라이언트 ureq는 모델 받기와 같이 쓰므로 공통 의존성에 있다.
+# security-framework는 MIT/Apache-2.0 이중 라이선스다.
+security-framework = "3"
+# 키 항목에 kSecAttrAccessible(AfterFirstUnlockThisDeviceOnly)을 직접 얹으려면
+# Keychain 인자 사전을 직접 만들어야 해서 security-framework이 쓰는 같은 판의
+# core-foundation을 함께 쓴다.
+core-foundation = "0.10"
+core-foundation-sys = "0.8"
+# kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly 상수와 SecItemAdd 원형은 sys 쪽에 있다.
+security-framework-sys = "2"
+objc2 = { version = "0.6", features = ["exception"] }
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSRange", "NSString", "NSURL"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "block2", "UIAction", "UIActivity", "UIActivityViewController", "UIButton", "UIControl", "UIDevice", "UIGraphics", "UIImage", "UIColor", "UIMenuElement", "UIPopoverPresentationController", "UIPrintFormatter", "UIPrintInfo", "UIPrintInteractionController", "UIPrintPageRenderer", "UIPresentationController", "UIResponder", "UIView", "UIViewController"] }
+
+# macOS 판(데스크톱): 보내기를 저장 패널로 받는다. tauri 공식 플러그인(MIT/Apache-2.0).
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-dialog = "2"
+
+# Android 자체 촬영(F11c): CameraBridge.kt가 윤곽 탐지(capture_jni.rs)를 JNI로 부른다.
+# tauri/wry가 이미 쓰는 판이다(MIT/Apache-2.0).
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+
+# 기기 DEBUG 빌드(`pnpm tauri ios build --debug`)가 쓸 만하게: 숫자 루프가
+# opt-0에서 수십 초 걸린다. dev 전체를 1로 올리고 숫자·JPEG 코덱은 3으로 둔다.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package.doorwest-mobile]
+opt-level = 3
+[profile.dev.package.jpeg-decoder]
+opt-level = 3
+[profile.dev.package.jpeg-encoder]
+opt-level = 3
+
+# 호스트에서 AI HTTP 코드(ios_ai::net)를 시험할 때 쓰는 판. ureq는 모델 받기로 공통 의존성이 됐으니
+# 같은 규격으로 맞춰 둔다(중복이지만 해롭지 않다).
+# 실제 제공자 호출 시험은 #[ignore]라 `cargo test --lib -- --ignored ai_live`로만 돈다.
+[dev-dependencies]
+ureq = { version = "2", default-features = false, features = ["tls"] }

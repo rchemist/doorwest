@@ -1,0 +1,14 @@
+/* ── 문제 알리기 (dw-report) ─────────────────────────────────── */
+/* 증상 목록과 한 줄 설명 사이의 틈. .group끼리 붙으면 한 덩어리로 보인다. */
+.rp-gap { margin-top: 12px; }
+
+/* 보낼 내용 미리 보기: 앞으로 나갈 메일 본문을 그대로 보여 준다.
+   읽기 전용이지만 긁어 복사는 되게 한다(app.css의 입력 칸·고지문과 같은 방식). */
+.rp-preview {
+  padding: 14px 16px; font-size: calc(13px * var(--fs)); line-height: calc(19px * var(--fs)); color: var(--ink2);
+  white-space: pre-wrap; word-break: break-word;
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+
+/* 증상을 고르지 않은 메일 보내기 단추 */
+.rp-send:disabled { opacity: 0.45; }

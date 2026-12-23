@@ -1,0 +1,178 @@
+# dw-doc-types: 문서 형식 등록(LSItemContentTypes·UTImportedTypeDeclarations)은
+# 아래 info.properties에 둔다. XcodeGen은 Info.plist를 전면 재생성하므로
+# gen/apple/doorwest-mobile_iOS/Info.plist를 직접 고치면 재생성 때 사라진다.
+name: doorwest-mobile
+options:
+  bundleIdPrefix: io.rchemist.doorwest
+  # 시스템 화면(공유 시트·인쇄 패널)을 한국어로 띄운다.
+  developmentLanguage: ko
+  deploymentTarget:
+    iOS: 15.0
+fileGroups: [../../src]
+configs:
+  debug: debug
+  release: release
+settingGroups:
+  app:
+    base:
+      PRODUCT_NAME: 도어웨스트
+      PRODUCT_BUNDLE_IDENTIFIER: io.rchemist.doorwest
+targetTemplates:
+  app:
+    type: application
+    sources:
+      - path: Sources
+    scheme:
+      environmentVariables:
+        RUST_BACKTRACE: full
+        RUST_LOG: info
+    settings:
+      groups: [app]
+targets:
+  doorwest-mobile_iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+      # Exclude built static libs: regenerating with xcodegen after a build
+      # otherwise turns the per-configuration libapp.a copies into colliding
+      # resources ("Multiple commands produce …/libapp.a"). They are linked
+      # via LIBRARY_SEARCH_PATHS, never bundled as resources.
+      - path: Externals
+        excludes: ["**/*.a"]
+      - path: doorwest-mobile_iOS
+      - path: assets
+        buildPhase: resources
+        type: folder
+      - path: LaunchScreen.storyboard
+    info:
+      path: doorwest-mobile_iOS/Info.plist
+      properties:
+        LSRequiresIPhoneOS: true
+        CFBundleLocalizations: [ko, en, ja, zh-Hans, zh-Hant, es, fr, de, pt, pt-BR, vi]
+        UILaunchStoryboardName: LaunchScreen
+        # iOS 26은 scene 방식이 아닌 앱에서 공유 시트(UIActivityViewController)를 반쯤 화면 밖에
+        # 엉뚱한 크기로 띄운다. tao가 scene 방식을 지원하므로 단일 scene으로 켠다.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # 종이 스캔(VisionKit 문서 카메라). 권한 질문은 [종이 스캔하기]를 처음 누를 때 한 번 뜬다.
+        # 기한 캘린더 넣기(EventKitUI 새 일정 화면). iOS 17+는 권한 질문 없이 쓰기 전용으로 동작한다.
+        NSCalendarsWriteOnlyAccessUsageDescription: 제출 기한을 캘린더에 넣을 때만 써요. 일정은 직접 [추가]를 눌러야 저장되고, 앱은 캘린더 내용을 읽지 않아요.
+        NSCameraUsageDescription: 종이 문서를 찍어 PDF로 만들 때만 카메라를 써요. 찍은 사진은 이 기기 안에서만 처리돼요.
+        UIRequiredDeviceCapabilities: [arm64, metal]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleShortVersionString: 0.0.1
+        CFBundleVersion: "0.0.1"
+        # 표준 암호화(OS TLS)만 쓴다 → 수출 규정 면제. TestFlight 암호화 질문을 건너뛴다.
+        ITSAppUsesNonExemptEncryption: false
+        # 파일 앱·메일의 "공유 → 도어웨스트"에 문서를 넘기기 위한 형식 등록.
+        # 읽기 전용 우선 설계에 맞춰 Viewer 역할만 선언하고,
+        # 제자리 열기·파일 공유는 끈다(받은 문서는 앱 작업 폴더로 사본을 만들어 고친다).
+        LSSupportsOpeningDocumentsInPlace: false
+        UIFileSharingEnabled: false
+        CFBundleDocumentTypes:
+          # HWP·HWPX는 한컴 앱과 같은 UTI로 시스템이 이미 다른 이름을 붙였을 수 있어, 확장자로도 맞춘다.
+          # 순위 Owner: 열기 목록에서 범용 앱(public.data를 받는 앱)보다 앞에 놓인다.
+          - CFBundleTypeName: HWP 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [kr.hancom.hwp]
+            CFBundleTypeExtensions: [hwp]
+          - CFBundleTypeName: HWPX 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [kr.hancom.hwpx]
+            CFBundleTypeExtensions: [hwpx]
+          - CFBundleTypeName: PDF 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf]
+          - CFBundleTypeName: Word 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.openxmlformats.wordprocessingml.document]
+          - CFBundleTypeName: Excel 통합 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.openxmlformats.spreadsheetml.sheet]
+          - CFBundleTypeName: PowerPoint 프레젠테이션
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.openxmlformats.presentationml.presentation]
+          # 구형 Office(97~2003). 시스템 UTI는 마이크로소프트 것을 그대로 받는다(가져온 형식 선언은 필요 없다).
+          - CFBundleTypeName: Word 97-2003 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.microsoft.word.doc]
+          - CFBundleTypeName: Excel 97-2003 통합 문서
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.microsoft.excel.xls]
+          - CFBundleTypeName: PowerPoint 97-2003 프레젠테이션
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.microsoft.powerpoint.ppt]
+        UTImportedTypeDeclarations:
+          # 한컴 계열 앱이 선언하는 UTI를 "가져온 형식"으로 선언한다(직접 정의가 아님).
+          - UTTypeIdentifier: kr.hancom.hwp
+            UTTypeDescription: HWP 문서
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [hwp]
+              public.mime-type: [application/x-hwp]
+          - UTTypeIdentifier: kr.hancom.hwpx
+            UTTypeDescription: HWPX 문서
+            UTTypeConformsTo: [public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [hwpx]
+              public.mime-type: [application/hwp+zip]
+    entitlements:
+      path: doorwest-mobile_iOS/doorwest-mobile_iOS.entitlements
+    scheme:
+      environmentVariables:
+        RUST_BACKTRACE: full
+        RUST_LOG: info
+    settings:
+      base:
+        ENABLE_BITCODE: false
+        ARCHS: [arm64]
+        VALID_ARCHS: arm64 
+        LIBRARY_SEARCH_PATHS[arch=x86_64]: $(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)
+        LIBRARY_SEARCH_PATHS[arch=arm64]: $(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)
+        ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: true
+        EXCLUDED_ARCHS[sdk=iphoneos*]: x86_64
+        # 실행 파일 이름은 ASCII로 둔다. 한글 실행 파일 이름이면 wry의 NSBundle 조회
+        # (platform_webview_version)가 CFBundle 안에서 멈춰 시작하자마자 꺼진다(SIGTRAP).
+        # 홈 화면 이름은 PRODUCT_NAME(도어웨스트)이 그대로 쓰인다.
+        EXECUTABLE_NAME: DoorWest
+        # 출시 서명: Apple 팀 + Xcode 자동 서명(프로파일은 빌드 때 API 키로 자동 발급)
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: G9VR8GCFRQ
+      groups: [app]
+    dependencies:
+      - framework: libapp.a
+        embed: false
+      - sdk: CoreGraphics.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: Security.framework
+      - sdk: UIKit.framework
+      - sdk: WebKit.framework
+    preBuildScripts:
+      - script: |
+          pnpm tauri ios xcode-script -v --platform "${PLATFORM_DISPLAY_NAME:?}" --sdk-root "${SDKROOT:?}" --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration "${CONFIGURATION:?}" ${FORCE_COLOR} ${ARCHS:?}
+        name: Build Rust Code
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
+          - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a

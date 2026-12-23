@@ -1,0 +1,5 @@
+/* DoorWest — 日本語の表示名と権限の説明。アプリ名は翻訳しない。 */
+"CFBundleDisplayName" = "DoorWest";
+"CFBundleName" = "DoorWest";
+"NSCameraUsageDescription" = "紙の文書を撮影してPDFにするときだけカメラを使います。撮った写真はこの端末の中だけで処理されます。";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "提出期限をカレンダーに入れるときだけ使います。予定は［追加］を押したときだけ保存され、アプリはカレンダーの内容を読みません。";

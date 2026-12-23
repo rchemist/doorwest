@@ -1,0 +1,26 @@
+/* 놓은 글상자(pdf-edit.ts): 누른 자리에 글자를 놓는다. 서명(.pdf-sign)과 같은 "놓인 것" 규칙이다.
+   끌어서 옮기고, 오른쪽 위 ×로 빼고, 글상자를 다시 누르면 고친다. 쪽 종이는 언제나 희므로
+   글자 색은 화면·저장이 같은 #111113으로 고정한다(어둡게 모드와 무관). */
+.pdf-text {
+  position: absolute; z-index: 2; touch-action: none; cursor: grab;
+  font-family: 'Noto Sans KR', 'Pretendard', system-ui, sans-serif;
+  color: #111113; white-space: pre; line-height: 1;
+  outline: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px;
+}
+.pdf-text.dragging { cursor: grabbing; outline-style: solid; }
+/* 빼기 ×는 고른 것(.sel)에만 보인다. 글상자를 나란히 놓으면 옆 글상자의 ×가 글자를 가렸다(HWP와 같은 길). */
+.pdf-text:not(.sel) > .pdf-text-x, .pdf-sign:not(.sel) > .pdf-sign-x { display: none; }
+.pdf-text.sel > .pdf-text-x, .pdf-sign.sel > .pdf-sign-x { display: block; }
+
+/* 보이는 글자 자리는 그대로 두고(절대 위치라 배치를 밀지 않는다) 그 주위에 44pt 넘는 누르는 자리를
+   만든다. 작은 글자도 손가락으로 잡히게. 가상 요소가 아닌 실제 자식이어야 터치 보정이 ×로 옮기지 않는다(app.css .hit). */
+.pdf-text > .hit {
+  position: absolute; inset: -15px -16px;
+  min-width: 44px; min-height: 44px;
+}
+
+/* 빼기 단추: .pdf-sign-x와 같은 모양으로, 글상자 오른쪽 위에 얹는다. */
+.pdf-text-x {
+  position: absolute; top: -32px; right: -32px; width: 28px; height: 28px; border-radius: 14px;
+  background: var(--accent); color: var(--on-accent); font-size: 18px; line-height: 28px; text-align: center;
+}

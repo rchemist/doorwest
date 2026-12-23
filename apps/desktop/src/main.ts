@@ -1,0 +1,765 @@
+// 맥 작업대 셸: 통합 제목 표시줄·형식별 명령 영역·문서 탭·쪽 목록·AI 패널·상태 막대와
+// 네이티브 이벤트(메뉴·열기·창 닫기)를 잇는다.
+// 모바일 앱(apps/mobile)과 화면·CSS를 공유하지 않는다(설계 원칙: 환경별 최적화).
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+import { openAbout } from './about';
+import { openAgentsDialog } from './agents-dialog';
+import { macMenu, menuKind, readMenus } from './app-menu';
+import { openGlmSettings } from './glm-settings';
+import { bindMail } from './ai-mail';
+import { AiPanel } from './ai-panel';
+import { createCommandArea, type CommandArea } from './command-area';
+import type { OfficeCommandArea } from './office-command-area';
+import { HWP_FORMAT_TOGGLES, HWP_FORMAT_VALUES, HWP_TOOLBOX } from './commands';
+import { confirmDialog, notice, textDialog } from './dialog';
+import { Home, type HomeFacts } from './home';
+import type { HomeRecord } from './home-model';
+import { saveFirstPage } from './home-capture';
+import { HwpEditor } from './hwp-editor';
+import type { StudioInstance } from './hwp-sdk';
+import { startMcpBridge } from './mcp-bridge';
+import { parseStudioId } from './menu-model';
+import { UnsupportedViewer, type DocEditor } from './editors';
+import { isOfficeKind, officeBlank, type OfficeKind } from './office';
+import { OfficeEditor } from './office-editor';
+import { currentLang, t } from './i18n';
+import { svg } from './icons';
+import {
+  openDocByPath,
+  pickOpen,
+  pickSavePath,
+  pickPdfPath,
+  pendingOpenPaths,
+  readDoc,
+  saveDoc,
+  saveDocAs,
+  saveDocNew,
+  setUnsaved,
+  forceCloseWindow,
+  type DocRecord,
+} from './store';
+import { folderOf, isWindows } from './platform';
+import { printDocument, type PrintMode } from './print';
+import { Statusbar } from './statusbar';
+import { Thumbnails } from './thumbnails';
+import { Titlebar } from './titlebar';
+import { TabBar, type Tab } from './tabs';
+
+// ── 오류 번역(Rust 안정 코드 → 화면 문구) ──────
+const ERROR_TEXT: Record<string, string> = {
+  not_found: '파일을 찾을 수 없습니다',
+  too_large: '파일이 너무 큽니다',
+  io: '파일을 읽지 못했습니다',
+  not_absolute: '잘못된 경로입니다',
+  read_only: '읽기 전용 파일이라 저장하지 못했습니다. 다른 이름으로 저장해 주세요',
+  in_use: '다른 프로그램이 파일을 열고 있어 저장하지 못했습니다. 그 프로그램을 닫고 다시 저장해 주세요',
+  write_denied:
+    '문서를 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았거나 쓸 권한이 없을 수 있습니다. 바꾼 내용은 화면에 남아 있습니다',
+};
+const errorText = (code: unknown): string => t(ERROR_TEXT[String(code)] ?? '파일을 읽지 못했습니다');
+
+// ── 화면 조각 ──────────────────────────────────
+const hostEl = document.getElementById('host') as HTMLElement;
+const homeEl = document.getElementById('home') as HTMLElement;
+const appEl = document.getElementById('app') as HTMLElement;
+
+const newTabBtn = document.getElementById('new-tab') as HTMLButtonElement;
+newTabBtn.title = t('새 탭');
+newTabBtn.setAttribute('aria-label', t('새 탭'));
+newTabBtn.innerHTML = svg('plus');
+
+const tabs = new TabBar(
+  document.getElementById('tabs') as HTMLElement,
+  hostEl,
+  homeEl,
+);
+const aiPanel = new AiPanel(document.getElementById('ai-panel') as HTMLElement, tabs, (path) => {
+  void openPath(path);
+});
+const titlebar = new Titlebar({
+  onSearch: () => tabs.active()?.editor.exec('find'),
+  onToggleAi: () => aiPanel.toggle(),
+  onHomeQuery: (query) => home.setQuery(query),
+});
+aiPanel.onToggled = (open) => titlebar.setAiOpen(open);
+(document.getElementById('titlebar-host') as HTMLElement).append(titlebar.element);
+
+const commandHooks = {
+  onSave: () => void saveActiveTab(),
+  onPrint: (mode: PrintMode) => {
+    const tab = tabs.active();
+    if (tab) void printTab(tab, mode);
+  },
+  onRan: () => refreshMenu(),
+};
+const hwpCommands = createCommandArea('hwp', commandHooks);
+// Office 형식들은 영역 하나를 같이 쓴다.
+const officeCommands = createCommandArea('docx', commandHooks) as OfficeCommandArea;
+const otherCommands = createCommandArea('other', commandHooks);
+const commandAreas: CommandArea[] = [hwpCommands, officeCommands, otherCommands];
+(document.getElementById('cmd-host') as HTMLElement).append(...commandAreas.map((area) => area.element));
+
+const thumbs = new Thumbnails();
+(document.getElementById('thumbs-host') as HTMLElement).append(thumbs.element);
+
+const statusbar = new Statusbar();
+(document.getElementById('statusbar-host') as HTMLElement).append(statusbar.element);
+// 구독 한도는 상태 막대의 빈자리 앞에 둔다.
+statusbar.element.querySelector('.tb-spring')?.before(aiPanel.usage);
+
+
+// 맥의 시스템 메뉴는 열 때 물어볼 수 없어, 바뀔 만한 때마다 다시 맞춘다. Windows 메뉴는 열 때 읽는다.
+const systemMenu = isWindows ? null : macMenu(() => tabs.active());
+const refreshMenu = (): void => systemMenu?.request();
+
+const hwpOf = (tab: Tab | null): HwpEditor | null => {
+  const editor = tab?.editor;
+  return editor instanceof HwpEditor ? editor : null;
+};
+
+/** 활성 탭이 바뀌면 셸 전체(제목·명령 영역·쪽·상태)를 다시 깐다. */
+function syncShell(): void {
+  const tab = tabs.active();
+  // 열린 문서가 앞에 없으면 홈이다: 왼쪽 패널·명령 영역을 걷고 홈을 새로 읽는다.
+  const toHome = tab === null;
+  if (appEl.classList.contains('is-home') !== toHome) {
+    appEl.classList.toggle('is-home', toHome);
+    if (toHome) void home.show();
+  }
+  titlebar.setDoc(tab?.record ?? null, tab?.editor.isDirty() ?? false);
+  titlebar.setMenu(menuKind(tab), () => readMenus(tabs.active()));
+  refreshMenu();
+  for (const area of commandAreas) area.setTab(tab);
+  thumbs.setTab(tab);
+  void statusbar.setTab(tab);
+}
+
+/** 앞 탭이 Office 문서면 입력 자리를 돌려준다. AI 패널에 적는 중이면 가만둔다. */
+function focusOffice(): void {
+  const editor = tabs.active()?.editor;
+  if (editor instanceof OfficeEditor && !document.activeElement?.closest('#ai-panel')) editor.focus();
+}
+
+// ── 열기 ───────────────────────────────────────
+/** 연 탭(이미 열려 있으면 그 탭)을 돌려준다. 못 열면 report에 오류 코드를 주고 null. */
+async function openPath(
+  path: string,
+  report: (code: unknown) => void = (code) => notice(errorText(code)),
+): Promise<Tab | null> {
+  const show = (tab: Tab): Tab => {
+    tabs.activate(tabs.list().indexOf(tab));
+    return tab;
+  };
+  const existing = tabs.findByPath(path);
+  if (existing) return show(existing);
+  let record: DocRecord;
+  try {
+    record = await openDocByPath(path);
+  } catch (e) {
+    report(e);
+    return null;
+  }
+  const bytes = await readDoc(record.id).catch(() => null);
+  if (bytes === null) {
+    report('io');
+    return null;
+  }
+  // 기록의 경로는 정규화돼 있어 준 경로와 다를 수 있다.
+  const same = tabs.findByPath(record.path);
+  if (same) return show(same);
+  return openRecord(record, new Uint8Array(bytes));
+}
+
+// ── 새 문서 ─────────────────────────────────────
+// 빈 HWPX 서식(public/templates/blank.hwpx, 엔진이 만든 빈 문서)을 경로 없는 탭으로 연다.
+// 처음 저장할 때 위치를 묻는다(saveTab → saveTabAs).
+let untitledCount = 0;
+
+// Office 빈 문서는 엔진이 만든다(office_blank).
+async function newDocument(
+  format: 'hwpx' | 'hwp' | OfficeKind = 'hwpx',
+  title?: string,
+): Promise<Tab | null> {
+  let bytes: Uint8Array;
+  try {
+    if (isOfficeKind(format)) {
+      bytes = new Uint8Array(await officeBlank(format));
+    } else {
+      const res = await fetch('templates/blank.hwpx');
+      if (!res.ok) throw new Error(String(res.status));
+      bytes = new Uint8Array(await res.arrayBuffer());
+    }
+  } catch {
+    notice(t('새 문서를 만들지 못했습니다'));
+    return null;
+  }
+  untitledCount += 1;
+  const base = untitledCount === 1 ? t('제목 없음') : `${t('제목 없음')} ${untitledCount}`;
+  const record: DocRecord = {
+    id: `untitled-${Date.now()}-${untitledCount}`,
+    path: '',
+    name: `${title ?? base}.${format}`,
+    kind: format,
+    openedAt: Date.now(),
+    savedAt: null,
+  };
+  return openRecord(record, bytes);
+}
+
+/** 아직 파일로 저장한 적 없는 새 문서인가. */
+function isUntitled(tab: Tab): boolean {
+  return tab.record.path === '';
+}
+
+/** 이미 읽은 문서를 새 탭에 연다(파일에서 연 문서·새 문서 공용). */
+async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | null> {
+  const editor: DocEditor =
+    record.kind === 'hwp' || record.kind === 'hwpx'
+      ? takeSpareHwp()
+      : isOfficeKind(record.kind)
+        ? new OfficeEditor(record.kind)
+        : new UnsupportedViewer(record.kind, record.name);
+  editor.onDirty(() => onDirtyChanged());
+  // 편집기 컨테이너를 먼저 문서에 붙이고 load한다 — studio SDK는 주어진 컨테이너 안에
+  // iframe을 만들므로, 붙이지 않은(문서 밖) 컨테이너에서는 iframe이 아예 내비게이션을
+  // 시작하지 않아 load 이벤트가 영영 오지 않는다(WebKit 관찰).
+  const tab = tabs.add(record, editor);
+  // studio가 가로채 넘긴 수명주기 단축키(Cmd+S 등)는 네이티브 메뉴와 같은 흐름으로 돌린다.
+  editor.onHostShortcut?.((commandId) => void handleHostShortcut(commandId, tab));
+  if (editor instanceof OfficeEditor) {
+    editor.onStatusChanged(() => {
+      if (tabs.active() === tab) void statusbar.refresh();
+      const pos = editor.position;
+      if (pos) rememberView(tab, pos.part, pos.parts);
+    });
+  }
+  const hwp = hwpOf(tab);
+  if (hwp) {
+    // 서식 막대·상태 막대를 캐럿 이동에도 따라가게 한다(클릭·키 입력 뒤 다시 읽기).
+    const refreshSoon = () => {
+      window.setTimeout(() => {
+        if (tabs.active() === tab) {
+          void statusbar.refresh();
+          thumbs.refresh();
+        }
+      }, 350);
+    };
+    hwp.container.addEventListener('pointerup', refreshSoon);
+    hwp.container.addEventListener('keyup', refreshSoon);
+    hwp.onFormatChanged(() => {
+      if (tabs.active() === tab) void statusbar.refresh();
+      refreshMenu();
+    });
+    hwp.onInteraction(refreshMenu);
+    hwp.onContentChanged(refreshMenu);
+    // 상태 막대의 "n / m쪽"은 화면에 보이는 쪽을 따른다.
+    hwp.onVisiblePageChanged((page, pageCount) => {
+      if (tabs.active() === tab) void statusbar.refresh();
+      rememberView(tab, page, pageCount);
+    });
+  }
+  try {
+    await editor.load(bytes, record.name);
+  } catch {
+    notice(t('파일을 읽지 못했습니다'));
+    tabs.remove(tab);
+    return null;
+  }
+  syncShell();
+  focusOffice();
+  if (editor instanceof HwpEditor) warmSpareHwp();
+  scheduleFirstPage(tab, 1800);
+  return tab;
+}
+
+// ── 홈: 첫 쪽 그림·보던 쪽 ─────────────────────
+// 문서를 열 때와 저장한 뒤에 1쪽을 작은 PNG로 떠 둔다. 뒤에서 한참 쉰 뒤 돌고, 탭을 닫으면
+// 그만둔다 — 열기·저장은 이것을 기다리지 않는다. 경로 없는 새 문서는 첫 저장 뒤부터 뜬다.
+const firstPageTimers = new Map<Tab, ReturnType<typeof setTimeout>>();
+
+function scheduleFirstPage(tab: Tab, delayMs: number): void {
+  if (isUntitled(tab)) return;
+  const old = firstPageTimers.get(tab);
+  if (old !== undefined) clearTimeout(old);
+  firstPageTimers.set(
+    tab,
+    setTimeout(() => {
+      firstPageTimers.delete(tab);
+      const alive = (): boolean => tabs.list().includes(tab);
+      const id = tab.record.id;
+      void saveFirstPage(id, tab.editor, alive).then((ok) => {
+        if (ok) home.thumbChanged(id);
+      });
+    }, delayMs),
+  );
+}
+
+const viewTimers = new Map<Tab, ReturnType<typeof setTimeout>>();
+
+/** 보던 쪽을 잠깐 모았다가 적는다(스크롤이 이어지는 동안은 적지 않는다). */
+function rememberView(tab: Tab, page: number, pages: number): void {
+  if (isUntitled(tab) || page < 1 || pages < 1) return;
+  const old = viewTimers.get(tab);
+  if (old !== undefined) clearTimeout(old);
+  const id = tab.record.id;
+  viewTimers.set(
+    tab,
+    setTimeout(() => {
+      viewTimers.delete(tab);
+      void invoke('home_view_set', { id, page, pages }).catch(() => {});
+    }, 700),
+  );
+}
+
+/** 탭이 닫힐 때: 기다리던 일을 접고, 보던 쪽만 마지막으로 적는다. */
+function dropHomeWork(tab: Tab): void {
+  const timer = firstPageTimers.get(tab);
+  if (timer !== undefined) clearTimeout(timer);
+  firstPageTimers.delete(tab);
+  const view = viewTimers.get(tab);
+  if (view !== undefined) {
+    clearTimeout(view);
+    viewTimers.delete(tab);
+    const pos = viewOf(tab);
+    if (pos && !isUntitled(tab)) void invoke('home_view_set', { id: tab.record.id, page: pos.page, pages: pos.pages }).catch(() => {});
+  }
+}
+
+function viewOf(tab: Tab): { page: number; pages: number } | null {
+  const editor = tab.editor;
+  if (editor instanceof OfficeEditor) {
+    const pos = editor.position;
+    return pos ? { page: pos.part, pages: pos.parts } : null;
+  }
+  return null;
+}
+
+// ── 예비 HWP 편집기 ─────────────────────────────
+// studio 부팅(iframe·27MB wasm 컴파일·글꼴)이 문서 열기 시간의 큰 몫이다. 보이지 않는
+// 탭 자리에 하나를 미리 부팅해 두고, HWP 문서를 열면 그 편집기에 바로 싣는다.
+let spareHwp: HwpEditor | null = null;
+let spareTimer: ReturnType<typeof setTimeout> | null = null;
+
+function takeSpareHwp(): HwpEditor {
+  const editor = spareHwp ?? new HwpEditor();
+  spareHwp = null;
+  return editor;
+}
+
+/** 조금 쉬었다가(방금 연 문서의 첫 렌더를 먼저) 예비 편집기를 하나 부팅한다. */
+function warmSpareHwp(delayMs = 1500): void {
+  if (spareHwp || spareTimer !== null) return;
+  spareTimer = setTimeout(() => {
+    spareTimer = null;
+    if (!spareHwp) void bootSpareHwp().boot();
+  }, delayMs);
+}
+
+function bootSpareHwp(): HwpEditor {
+  if (!spareHwp) {
+    spareHwp = new HwpEditor();
+    tabs.stage(spareHwp);
+  }
+  return spareHwp;
+}
+
+/** 문서와 상관없는 studio 물음(도구 목록)에 쓸 studio. */
+async function toolStudio(): Promise<StudioInstance | null> {
+  for (const tab of tabs.list()) {
+    const studio = hwpOf(tab)?.studioInstance;
+    if (studio) return studio;
+  }
+  return bootSpareHwp().boot();
+}
+
+/** studio(host-shortcut-v1)에서 온 단축키 → 메뉴 항목과 같은 처리기. */
+async function handleHostShortcut(commandId: string, tab: Tab): Promise<void> {
+  switch (commandId) {
+    case 'file:save':
+      await saveTab(tab);
+      break;
+    case 'file:save-as':
+      await saveTabAs(tab);
+      break;
+    case 'file:open':
+      await pickAndOpen();
+      break;
+    case 'file:close':
+      await closeTab(tab);
+      break;
+    case 'file:print':
+      await printTab(tab, 'print');
+      break;
+    default:
+      break;
+  }
+}
+
+async function pickAndOpen(): Promise<void> {
+  try {
+    const paths = await pickOpen();
+    for (const path of paths) await openPath(path);
+  } catch (e) {
+    notice(errorText(e));
+  }
+}
+
+// ── 저장 ───────────────────────────────────────
+/** 원본 경로에 쓴다(실패는 던진다). */
+async function writeTab(tab: Tab, source: 'save' | 'ai' | 'restore'): Promise<void> {
+  // 엔진이 멈춘 탭은 바뀜이 없어 보인다 — 저장한 것으로 답하지 않는다.
+  if (tab.editor instanceof OfficeEditor && tab.editor.engineLost) await tab.editor.exportBytes();
+  // 바뀐 것이 없는 Office 문서는 다시 쓰지 않는다 — LibreOffice가 다시 적으면 원본과 달라진다.
+  if (tab.editor instanceof OfficeEditor && !tab.editor.isDirty()) return;
+  const bytes = await tab.editor.exportBytes();
+  await saveDoc(tab.record.id, bytes, source);
+  await tab.editor.markSaved(bytes);
+  onDirtyChanged();
+  scheduleFirstPage(tab, 400);
+}
+
+/** target에 새로 쓰고 탭이 그 파일을 가리키게 한다(실패는 던진다). */
+async function writeTabTo(tab: Tab, target: string, source: 'save' | 'ai' = 'save'): Promise<void> {
+  const hwp = hwpOf(tab);
+  const bytes = await tab.editor.exportBytes(target);
+  const updated = isUntitled(tab)
+    ? await saveDocNew(target, bytes, source)
+    : await saveDocAs(tab.record.id, target, bytes, source);
+  hwp?.setFormatFor(updated.name);
+  tabs.setRecord(tab, updated);
+  await tab.editor.markSaved(bytes);
+  onDirtyChanged();
+  scheduleFirstPage(tab, 400);
+}
+
+function noticeSaveFailure(e: unknown): void {
+  if (e instanceof Error && e.message === 'unsupported') {
+    notice(t('이 형식은 곧 지원할 예정입니다'));
+  } else if (e instanceof Error && e.message === 'format-mismatch') {
+    notice(t('열 때와 같은 형식으로만 저장할 수 있습니다'));
+  } else if (e === 'read_only' || e === 'in_use' || e === 'write_denied') {
+    notice(errorText(e));
+  } else {
+    notice(t('저장하지 못했습니다'));
+  }
+}
+
+async function saveTab(tab: Tab): Promise<boolean> {
+  if (isUntitled(tab)) return saveTabAs(tab);
+  try {
+    await writeTab(tab, 'save');
+    return true;
+  } catch (e) {
+    noticeSaveFailure(e);
+    return false;
+  }
+}
+
+async function saveActiveTab(): Promise<boolean> {
+  const tab = tabs.active();
+  return tab ? saveTab(tab) : false;
+}
+
+async function saveTabAs(tab: Tab): Promise<boolean> {
+  try {
+    const target = await pickSavePath(tab.record.name, folderOf(tab.record.path));
+    if (!target) return false;
+    await writeTabTo(tab, target);
+    return true;
+  } catch (e) {
+    noticeSaveFailure(e);
+    return false;
+  }
+}
+
+// ── 인쇄·PDF ────────────────────────────────────
+let printing = false;
+
+
+/** 인쇄(macOS 인쇄 창) 또는 PDF로 내보내기(저장 위치를 묻고 바로 쓴다). */
+async function printTab(tab: Tab, mode: PrintMode): Promise<void> {
+  const hwp = hwpOf(tab);
+  const office = tab.editor instanceof OfficeEditor ? tab.editor : null;
+  if (!hwp && !office) {
+    notice(t('이 형식은 곧 지원할 예정입니다'));
+    return;
+  }
+  if (printing) return;
+  printing = true;
+  try {
+    let pdfPath: string | undefined;
+    if (mode === 'pdf') {
+      const base = tab.record.name.replace(/\.[^.]+$/, '') || tab.record.name;
+      const picked = await pickPdfPath(`${base}.pdf`, folderOf(tab.record.path));
+      if (!picked) return;
+      pdfPath = picked;
+    }
+    let done = true;
+    if (hwp) done = await printDocument(hwp, mode, pdfPath);
+    else if (mode === 'pdf') await office!.exportPdf(pdfPath!);
+    else done = await office!.print();
+    // Windows의 PrintToPdf는 쓰지 못해도 오류 없이 false만 준다.
+    if (mode === 'pdf') notice(done ? t('PDF로 저장했습니다') : t('PDF로 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았을 수 있습니다'));
+  } catch {
+    notice(mode === 'pdf' ? t('PDF로 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았을 수 있습니다') : t('인쇄하지 못했습니다'));
+  } finally {
+    printing = false;
+  }
+}
+
+function onDirtyChanged(): void {
+  tabs.sync();
+  for (const area of commandAreas) area.refresh();
+  const tab = tabs.active();
+  titlebar.setDoc(tab?.record ?? null, tab?.editor.isDirty() ?? false);
+  void setUnsaved(tabs.anyDirty()).catch(() => {});
+}
+
+// ── 닫기(탭·창) ────────────────────────────────
+async function closeTab(tab: Tab): Promise<void> {
+  if (tab.editor.isDirty()) {
+    const choice = await confirmDialog({
+      title: t('저장하지 않은 변경이 있습니다'),
+      message: tab.record.name,
+      buttons: [t('저장'), t('저장 안 함'), t('취소')],
+    });
+    if (choice === 2) return;
+    // 저장하는 동안 고친 것이 있으면 닫지 않는다.
+    if (choice === 0 && (!(await saveTab(tab)) || hwpOf(tab)?.isDirty())) return;
+  }
+  removeTab(tab);
+}
+
+function removeTab(tab: Tab): void {
+  dropHomeWork(tab);
+  tabs.remove(tab);
+  onDirtyChanged();
+}
+
+async function closeWindowConfirm(): Promise<void> {
+  const dirty = tabs.dirtyTabs();
+  if (dirty.length === 0) {
+    await forceCloseWindow();
+    return;
+  }
+  const choice = await confirmDialog({
+    title: t('저장하지 않은 변경이 있습니다'),
+    message: dirty.map((tab) => tab.record.name).join('\n'),
+    buttons: [t('저장'), t('저장 안 함'), t('취소')],
+  });
+  if (choice === 2) return;
+  if (choice === 0) {
+    for (const tab of dirty) {
+      // 저장 실패, 또는 저장하는 동안 고친 것이 있으면 창을 닫지 않는다.
+      if (!(await saveTab(tab)) || hwpOf(tab)?.isDirty()) return;
+    }
+  }
+  await forceCloseWindow();
+}
+
+// ── 메뉴·네이티브 이벤트 ───────────────────────
+/** 삽입·서식 메뉴 id → 명령 표에서 studio 실행으로 옮긴다. */
+function runMenuCommand(id: string, tab: Tab): boolean {
+  if (tab.editor instanceof OfficeEditor) {
+    if (id !== 'insert-table') return tab.editor.run(id);
+    officeCommands.openTablePanel();
+    return true;
+  }
+  const hwp = hwpOf(tab);
+  if (!hwp) return false;
+  const cmd = [...HWP_TOOLBOX, ...HWP_FORMAT_TOGGLES, ...HWP_FORMAT_VALUES].find((c) => c.id === id);
+  if (!cmd?.studioId) return false;
+  hwp.runCommand(cmd.studioId, cmd.params, cmd.allowDialog ?? false);
+  return true;
+}
+
+async function onMenu(id: string): Promise<void> {
+  // AI 패널 입력 칸에서의 ⌘Z·⌘⇧Z는 문서가 아니라 적던 글을 되돌린다.
+  if ((id === 'undo' || id === 'redo') && document.activeElement?.closest('#ai-panel')) {
+    document.execCommand(id);
+    return;
+  }
+  aiPanel.releaseFocus();
+  const tab = tabs.active();
+  switch (id) {
+    case 'app:save':
+      if (tab) await saveTab(tab);
+      break;
+    case 'app:save-as':
+      if (tab) await saveTabAs(tab);
+      break;
+    case 'app:new':
+      await newDocument();
+      break;
+    case 'app:open':
+      await pickAndOpen();
+      break;
+    case 'app:close-tab':
+      if (tab) await closeTab(tab);
+      break;
+    case 'app:print':
+      if (tab) await printTab(tab, 'print');
+      break;
+    case 'app:export-pdf':
+      if (tab) await printTab(tab, 'pdf');
+      break;
+    case 'undo':
+      tab?.editor.undo();
+      break;
+    case 'redo':
+      tab?.editor.redo();
+      break;
+    case 'find':
+      tab?.editor.exec('find');
+      break;
+    case 'zoom-in':
+    case 'zoom-out':
+    case 'zoom-actual':
+    case 'zoom-fit':
+      if (tab) {
+        tab.editor.exec(id);
+        // 확대/축소는 더티를 만들지 않아 onDirty가 안 오므로 막대를 직접 다시 읽는다.
+        window.setTimeout(() => void statusbar.refresh(), 400);
+      }
+      break;
+    case 'size-up':
+    case 'size-down':
+      if (tab) tab.editor.exec(id);
+      break;
+    case 'toggle-side': {
+      const el = document.getElementById('side') as HTMLElement;
+      el.hidden = !el.hidden;
+      break;
+    }
+    case 'toggle-thumbs': {
+      const el = document.getElementById('thumbs-host') as HTMLElement;
+      el.hidden = !el.hidden;
+      break;
+    }
+    case 'connect-agents':
+      await openAgentsDialog();
+      break;
+    case 'settings':
+      await openGlmSettings();
+      break;
+    case 'licenses':
+      await showLicenses();
+      break;
+    case 'about':
+      await openAbout(() => void showLicenses());
+      break;
+    case 'toggle-ai':
+      aiPanel.toggle();
+      break;
+    default: {
+      // studio에만 있는 메뉴 항목. 사용자가 직접 고른 것이라 대화상자를 여는 명령도 허용한다.
+      const studio = parseStudioId(id);
+      if (studio) hwpOf(tab)?.runCommand(studio.command, studio.params, true);
+      // 삽입·서식 메뉴는 명령 표 하나로 실행한다. 아직 화면이 없는 항목은
+      // 조용히 둔다.
+      else if (tab) runMenuCommand(id, tab);
+      break;
+    }
+  }
+  // 맥은 체크 항목을 누르면 표시가 저 혼자 뒤집히므로 내용이 같아도 다시 그린다.
+  systemMenu?.forget();
+  refreshMenu();
+}
+
+async function showLicenses(): Promise<void> {
+  try {
+    textDialog(t('오픈소스 라이선스'), await invoke<string>('licenses_text'));
+  } catch {
+    notice(t('라이선스 문서를 읽지 못했습니다'));
+  }
+}
+
+function handleOpenPaths(paths: string[]): void {
+  void (async () => {
+    for (const path of paths) await openPath(path);
+  })();
+}
+
+// ── 시작 ───────────────────────────────────────
+const home = new Home(homeEl, {
+  open: (path) => void openPath(path),
+  pickAndOpen: () => void pickAndOpen(),
+  create: (kind) => void newDocument(kind),
+  resume: (record, facts, withChat) => void resumeDocument(record, facts, withChat),
+  ask: (text, files) => aiPanel.ask(text, files),
+  agentName: () => aiPanel.choiceName,
+  agentId: () => aiPanel.choiceId,
+  openAgentSettings: () => void openAgentsDialog(),
+});
+
+appEl.classList.add('is-home');
+
+/** 홈의 "이어서 열기": 열고 보던 쪽으로 간다. 대화도 함께면 AI 패널을 그 대화로 연다. */
+async function resumeDocument(record: HomeRecord, facts: HomeFacts | null, withChat: boolean): Promise<void> {
+  const tab = await openPath(record.path);
+  if (!tab) return;
+  if (withChat && facts?.session) aiPanel.openResumed(facts.session.agent, facts.session.profile);
+  const page = facts?.page;
+  if (!page) return;
+  // 편집기가 막 떴을 때는 쪽 이동이 먼저 지나갈 수 있어 한 번 더 확인한다.
+  const go = async (): Promise<boolean> => {
+    const editor = tab.editor;
+    if (editor instanceof HwpEditor) return editor.gotoPage(page);
+    if (editor instanceof OfficeEditor) {
+      await editor.showPart(page - 1);
+      return true;
+    }
+    return true;
+  };
+  if (!(await go())) window.setTimeout(() => void go(), 600);
+}
+tabs.onCloseClick = (tab) => void closeTab(tab);
+tabs.onRecord = (tab) => void bindMail(tab.docId, tab.record.path).catch(() => {});
+tabs.onChange = () => {
+  aiPanel.tabChanged();
+  syncShell();
+  focusOffice();
+};
+newTabBtn.addEventListener('click', () => tabs.showHome());
+
+void (async () => {
+  await listen<{ id: string }>('menu', ({ payload }) => void onMenu(payload.id));
+  // 탭이 바뀌기 전에는 syncShell이 돌지 않으므로, 홈의 메뉴는 여기서 채운다.
+  titlebar.setMenu(menuKind(tabs.active()), () => readMenus(tabs.active()));
+  refreshMenu();
+  await listen<string[]>('open-paths', ({ payload }) => handleOpenPaths(payload));
+  await listen<{ paths: string[]; x: number; y: number }>('files-dropped', ({ payload }) => {
+    if (!aiPanel.acceptDrop(payload.paths, payload.x, payload.y)) handleOpenPaths(payload.paths);
+  });
+  // ⌘K: 홈의 문서 이름 찾기.
+  document.addEventListener('keydown', (e) => {
+    if ((isWindows ? e.ctrlKey && !e.metaKey : e.metaKey && !e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && titlebar.focusHomeSearch()) {
+      e.preventDefault();
+    }
+  });
+  await listen('close-request', () => void closeWindowConfirm());
+  // 내장 MCP 서버의 도구 호출(바깥 에이전트).
+  await startMcpBridge({
+    tabs,
+    openPath,
+    newDocument,
+    save: (tab) => writeTab(tab, 'ai'),
+    saveAs: (tab, path) => writeTabTo(tab, path, 'ai'),
+    close: removeTab,
+    toolStudio,
+    currentRequest: () => aiPanel.currentRequest(),
+    beforeWrite: (tab, request) => aiPanel.beforeWrite(tab, request),
+  }).catch((e) => console.error('DW mcp bridge failed', e));
+  // 웹뷰가 뜨기 전에 도착한 열기 요청(Finder 두 번 클릭 등)을 몰아 받는다.
+  const pending = await pendingOpenPaths().catch(() => [] as string[]);
+  handleOpenPaths(pending);
+  // 열 문서가 없으면 첫 HWP 문서를 빨리 열도록 예비 편집기를 바로 부팅한다.
+  if (pending.length === 0) warmSpareHwp(300);
+  // 첫 화면이 홈이면 최근 문서로 바로 그린다(열 문서가 대기 중이면 그 탭이 앞에 온다).
+  if (tabs.active() === null) void home.show();
+})();
+
+// 언어 판별 결과를 확인 로그로 남긴다(스모크 시험에서 본다).
+console.debug(`DW ui boot lang=${currentLang()}`);

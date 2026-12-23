@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- 보충 정의: ECMA-376 5판 presetShapeDefinitions.xml에는 upArrow가 빠져 있다
+     (같은 표의 ST_ShapeType 열거에는 있다). upArrow는 downArrow를 위아래로 뒤집은 것이다. 같은 파일의 downArrow에서
+       t↔b(사각형·경로점의 y)  y1 = t + dy1  y2 = y1 + dy2  |  연결점 각도 3cd4↔cd4
+     로 얻는다(가로축 그대로). 대각선 전치는 rightArrow가 되므로 쓰지 않는다.
+     속성은 downArrow와 같은 adj1(축 두께의 절반, 0..100000)·adj2(머리 길이, 0..100000·h/ss)를 쓰며 기본값은 50000이다.
+     형식은 gen/presets.mjs가 읽는 것과 같다. -->
+<presetShapeDefinitons xmlns="http://schemas.openxmlformats.org/drawingml/2006/main">
+<upArrow>
+    <avLst>
+      <gd name="adj1" fmla="val 50000" />
+      <gd name="adj2" fmla="val 50000" />
+    </avLst>
+    <gdLst>
+      <gd name="maxAdj2" fmla="*/ 100000 h ss" />
+      <gd name="a1" fmla="pin 0 adj1 100000" />
+      <gd name="a2" fmla="pin 0 adj2 maxAdj2" />
+      <gd name="dy1" fmla="*/ ss a2 100000" />
+      <gd name="y1" fmla="+- t dy1 0" />
+      <gd name="dx1" fmla="*/ w a1 200000" />
+      <gd name="x1" fmla="+- hc 0 dx1" />
+      <gd name="x2" fmla="+- hc dx1 0" />
+      <gd name="dy2" fmla="*/ x1 dy1 wd2" />
+      <gd name="y2" fmla="+- y1 dy2 0" />
+    </gdLst>
+    <cxnLst>
+      <cxn ang="3cd4">
+        <pos x="hc" y="t" />
+      </cxn>
+      <cxn ang="cd2">
+        <pos x="l" y="y1" />
+      </cxn>
+      <cxn ang="cd4">
+        <pos x="hc" y="b" />
+      </cxn>
+      <cxn ang="0">
+        <pos x="r" y="y1" />
+      </cxn>
+    </cxnLst>
+    <rect l="x1" t="y1" r="x2" b="y2" />
+    <pathLst>
+      <path>
+        <moveTo>
+          <pt x="l" y="y1" />
+        </moveTo>
+        <lnTo>
+          <pt x="x1" y="y1" />
+        </lnTo>
+        <lnTo>
+          <pt x="x1" y="b" />
+        </lnTo>
+        <lnTo>
+          <pt x="x2" y="b" />
+        </lnTo>
+        <lnTo>
+          <pt x="x2" y="y1" />
+        </lnTo>
+        <lnTo>
+          <pt x="r" y="y1" />
+        </lnTo>
+        <lnTo>
+          <pt x="hc" y="t" />
+        </lnTo>
+        <close />
+      </path>
+    </pathLst>
+  </upArrow>
+</presetShapeDefinitons>

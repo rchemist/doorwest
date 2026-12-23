@@ -1,0 +1,5 @@
+/* DoorWest — tên hiển thị và mô tả quyền bằng tiếng Việt. Tên ứng dụng không dịch. */
+"CFBundleDisplayName" = "DoorWest";
+"CFBundleName" = "DoorWest";
+"NSCameraUsageDescription" = "Chỉ dùng máy ảnh để chuyển tài liệu giấy thành tệp PDF. Ảnh chỉ được xử lý trên thiết bị này.";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "Chỉ dùng để thêm hạn nộp vào lịch của bạn. Lịch chỉ được lưu khi bạn nhấn Thêm, và ứng dụng không thể đọc lịch của bạn.";

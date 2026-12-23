@@ -1,0 +1,5 @@
+/* DoorWest — 繁體中文顯示名稱和權限說明。應用程式名稱不翻譯。 */
+"CFBundleDisplayName" = "DoorWest";
+"CFBundleName" = "DoorWest";
+"NSCameraUsageDescription" = "僅在拍攝紙本文件並製成PDF時使用相機。拍攝的照片僅在本裝置上處理。";
+"NSCalendarsWriteOnlyAccessUsageDescription" = "僅在將截止日期加入行事曆時使用。只有在您點選「加入」後才會儲存行程，應用程式不會讀取您的行事曆內容。";

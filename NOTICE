@@ -1,0 +1,58 @@
+도어웨스트 (DoorWest)
+Copyright (c) 2026 rchemist — MIT License (LICENSE)
+
+이 배포물에는 다음 제3자 구성요소가 들어 있습니다.
+
+- Tauri NSIS 설치 템플릿(CLI 2.13.0, Windows 설치 파일) — Apache License 2.0 또는 MIT License — https://github.com/tauri-apps/tauri
+  apps/desktop/src-tauri/windows/installer.nsi 에 두 곳을 고쳐 둡니다(파일 머리에 출처).
+- rhwp (@rhwp/core) — MIT License — https://github.com/edwardkim/rhwp
+  0.9.1에 표 칸 오른쪽 탭 겹침 수정을 더한 빌드를 apps/mobile/vendor/rhwp-core/ 에 둡니다(docs/architecture.md 참고).
+  고지는 apps/mobile/vendor/rhwp-core/LICENSE 및 notices/ 에 있으며 배포판 고지 파일에 포함합니다.
+- PDF.js (pdfjs-dist) — Apache License 2.0 — https://github.com/mozilla/pdf.js
+  고지는 node_modules/pdfjs-dist/LICENSE 에 있으며 배포판 고지 파일에 포함합니다.
+- pdf-lib — MIT License — https://github.com/Hopding/pdf-lib
+  @pdf-lib/fontkit(MIT), @pdf-lib/standard-fonts(MIT), @pdf-lib/upng(MIT), pako(MIT), tslib(0BSD) 포함.
+  고지는 apps/mobile/src/notices/pdf-lib-licenses.md 에 있습니다.
+- @cantoo/pdf-lib (pdf-lib 포크, 암호 PDF 풀기·잠그기) — MIT License — https://github.com/cantoo-scribe/pdf-lib
+  fflate(MIT), culori(MIT), node-html-better-parser(MIT), tslib(0BSD) 포함.
+  고지는 apps/mobile/src/notices/cantoo-pdf-lib-licenses.md 에 있습니다.
+- docx-preview 0.4.1 — Apache License 2.0 — https://github.com/VolodymyrBaydalka/docxjs
+  JSZip 3.10.2(MIT 또는 GPLv3 중 MIT), pako(MIT), lie(MIT), immediate(MIT), setimmediate(MIT) 포함.
+  고지는 node_modules/docx-preview/LICENSE 와 apps/mobile/src/notices/docx-preview-licenses.md 에 있습니다.
+- SheetJS Community Edition 0.20.3 (xlsx) — Apache License 2.0 — https://sheetjs.com
+  https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz 에서 받아 버전과 무결성 해시를 고정합니다(pnpm-lock.yaml).
+  고지는 node_modules/xlsx/LICENSE 에 있으며 배포판 고지 파일에 포함합니다.
+  옛 XLS(BIFF)를 읽고, 옛 DOC·PPT의 OLE 복합 문서(CFB, 내장 cfb 1.2.2, Apache-2.0)를 푸는 데도 씁니다.
+  DOC·PPT의 글자 위치는 마이크로소프트가 공개한 [MS-DOC]·[MS-PPT] 명세(Open Specifications Promise)를 보고 직접 구현했고, 외부 코드는 가져오지 않았습니다.
+- Pretendard — SIL Open Font License 1.1 — https://github.com/orioncactus/pretendard
+  apps/mobile/src/fonts/Pretendard-LICENSE.txt
+- Noto Sans KR, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Serif KR (@fontsource) — SIL Open Font License 1.1
+  (네 패키지의 LICENSE는 서로 같습니다)
+  apps/mobile/src/fonts/NotoSansKR-Form.woff 는 Noto Sans KR Regular의 한글·라틴·라틴 확장·베트남어 부분 집합,
+  NotoSansJP-Form.woff 는 Noto Sans JP Regular의 가나·JIS X 0208 제1수준 한자·CJK 문장부호·라틴 부분 집합,
+  NotoSansSC-Form.woff 는 Noto Sans SC Regular의 GB2312 한자·CJK 문장부호·라틴 부분 집합,
+  NotoSansTC-Form.woff 는 Noto Sans TC Regular의 Big5 상용자·차상용자 일부·CJK 문장부호·라틴 부분 집합입니다
+  (만든 방법: apps/mobile/src/fonts/build-form-font.py). Noto에는 예약 글꼴 이름이 없습니다.
+- 나눔명조 Bold·나눔 붓글씨(NHN Corporation), 송명(The Song Myung Project Authors) — SIL Open Font License 1.1
+  @fontsource 패키지에서 받아 한글 KS X 1001 음절 2,350자만 남긴 부분 집합입니다(apps/mobile/src/fonts/Stamp-*.woff2,
+  만든 방법: apps/mobile/src/fonts/build-stamp-fonts.py). 고지는 apps/mobile/src/fonts/*-LICENSE.txt 에 있습니다. 예약 글꼴 이름은 없습니다.
+- LibreOffice 26.8.3.1 (LibreOfficeKit, 빌드 861effc5289d539f15c4c18d1ba8579ffd78728b, 데스크톱 Office 문서 엔진) — Mozilla Public License 2.0
+  — 소스: https://github.com/LibreOffice/core/tree/libreoffice-26.8.3.1 (배포본: https://www.libreoffice.org/download/)
+  macOS판은 바꾸지 않은 바이너리를 그대로 씁니다. Windows판은 program\sclo.dll 하나만 고쳐 빌드한 것으로 바꾸고 나머지는 공식 배포본 그대로입니다
+  (고친 곳·원본 소스·빌드 방법: apps/desktop/engine/windows/SOURCE.md 와 같은 폴더의 패치). macOS 배포판(DMG)은 The Document Foundation의 공식 macOS 배포본(CPU 종류별, SHA-256 확인)을
+  앱 안 Contents/Resources/LibreOffice.app에 담고 코드 서명만 우리 것으로 바꿉니다. 라이선스 전문(MPL-2.0과 묶음 구성요소 고지)·소스 주소는
+  앱 안 Contents/Resources/licenses/LibreOffice/ 와 앱의 도움말 > 오픈소스 라이선스 화면에 있습니다. 개발 빌드는 설치돼 있는 것을 불러옵니다.
+  함수표 선언(apps/desktop/src-tauri/src/engine/lok/ffi.rs)은 include/LibreOfficeKit/LibreOfficeKit.h(MPL-2.0)를 보고 옮겼습니다.
+  LibreOffice는 The Document Foundation의 상표이며 앱 이름과 화면 문구에는 쓰지 않고 라이선스 고지에서만 이름을 밝힙니다.
+- Tauri — MIT 또는 Apache-2.0 — https://tauri.app
+- Google Play 인앱 리뷰 (com.google.android.play:review 2.0.2, Android 전용) — Play Core Software Development Kit Terms of Service
+  — https://developer.android.com/guide/playcore/license
+  core-common(같은 약관), play-services-basement·play-services-tasks(Android Software Development Kit License) 포함.
+  고지는 apps/mobile/src/notices/play-review.md 에 있습니다.
+- dw-pptx (crates/dw-pptx, PPTX 보기 엔진) — 직접 구현(저장소 라이선스). 외부 코드를 가져오지 않았다.
+  wasm에 묶이는 Rust 크레이트: miniz_oxide(MIT·Zlib·Apache-2.0 중 MIT), adler2(0BSD·MIT·Apache-2.0 중 MIT),
+  wasm-bindgen·wasm-bindgen-shared·cfg-if(MIT·Apache-2.0 중 MIT). 고지는 apps/mobile/src/notices/dw-pptx-licenses.md 에 있습니다.
+  프리셋 도형 표(crates/dw-pptx/src/geom/presets_gen.rs)는 ECMA International의 ECMA-376 5판 1부 부록
+  presetShapeDefinitions.xml에서 crates/dw-pptx/gen/presets.mjs 로 생성한 결과만 넣고, 원본 XML은 저장소에 두지 않는다.
+  같은 표의 upArrow(부록에 정의가 없음)와 moon(부록 guide의 오타 정정)은 gen/upArrow.xml·gen/moon.xml 이 대신한다.
+  생성 파일 머리에 각 원본의 sha256을 적는다.

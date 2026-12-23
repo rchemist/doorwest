@@ -1,0 +1,46 @@
+# 도어웨스트 DoorWest
+
+**모든 문서의 문을 엽니다.**
+
+메일로 받은 HWP·PDF·Office 문서를 폰과 PC에서 무료로 열고, 고치고, 다시 보내는 오픈소스 앱입니다.
+
+- 무료이고 광고가 없습니다.
+- 서버가 없습니다. 문서는 사용자가 보낼 때만 기기 밖으로 나갑니다.
+- 받은 형식 그대로 저장합니다.
+- PDF 열기와 서명은 모바일 앱에서만 됩니다.
+
+이름은 "문(門)·서(西)"에서 왔습니다.
+
+## 구성
+
+| 폴더 | 내용 |
+|---|---|
+| `apps/mobile` | Android·iOS 앱 (Tauri 2) |
+| `apps/desktop` | macOS·Windows 앱 (Tauri 2) |
+| `crates/dw-pptx` | PPTX 보기 엔진 (Rust → WebAssembly) |
+| `docs/architecture.md` | 구조와 문서 엔진 |
+
+문서 엔진은 HWP·HWPX에 [rhwp](https://github.com/edwardkim/rhwp)를, 데스크톱의 DOCX·XLSX·PPTX에 [LibreOffice](https://www.libreoffice.org/)를 씁니다. rhwp는 [우리 포크](https://github.com/rchemist/rhwp)에서 빌드합니다.
+
+## 개발
+
+Node.js, pnpm, Rust가 필요합니다. 모바일 앱에는 [Tauri의 준비물](https://tauri.app/start/prerequisites/)(Android SDK, Xcode)과 `wasm32-unknown-unknown` 대상도 필요합니다.
+
+```sh
+pnpm install
+
+# 데스크톱
+cd apps/desktop
+pnpm tauri dev
+pnpm test
+
+# 모바일
+cd apps/mobile
+pnpm tauri android dev   # 또는 pnpm tauri ios dev
+```
+
+데스크톱에서 Office 문서를 열려면 LibreOffice가 필요합니다. macOS에서는 `/Applications/LibreOffice.app`을 찾습니다. Windows 설치 파일 만들기는 [docs/release-windows.md](docs/release-windows.md)에 있습니다.
+
+## 라이선스
+
+[MIT](LICENSE)입니다. 함께 쓰는 구성요소의 고지는 [NOTICE](NOTICE)와 [apps/desktop/NOTICE-agent.md](apps/desktop/NOTICE-agent.md)에 있습니다.

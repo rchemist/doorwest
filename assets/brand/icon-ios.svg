@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <!-- iOS 앱 아이콘: 모서리는 OS가 깎으므로 꽉 찬 정사각형으로 둔다 -->
+  <rect width="100" height="100" fill="#CC4419"/>
+  <path d="M28 16 H60 L72 28 V84 H58 V58 A8 8 0 0 0 42 58 V84 H28 Z" fill="#FFFFFF"/>
+  <path d="M60 16 V28 H72 Z" fill="#000000" opacity="0.14"/>
+</svg>

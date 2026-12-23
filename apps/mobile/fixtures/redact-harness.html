@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>redact harness</title>
+<script type="module">
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { findPdfPii, redactPdf } from '/src/pdf-redact.ts';
+GlobalWorkerOptions.workerSrc = workerUrl;
+window.run = async (b64) => {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const pdf = await getDocument({ data: bytes.slice() }).promise;
+  const found = await findPdfPii(pdf);
+  const out = await redactPdf(bytes, pdf, found);
+  // 결과 첫 쪽을 그려 상자 한가운데가 검은지 본다
+  const pdf2 = await getDocument({ data: out.slice() }).promise;
+  const page = await pdf2.getPage(1);
+  const vp = page.getViewport({ scale: 1 });
+  const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+  await page.render({ canvas: c, viewport: vp }).promise;
+  const ctx = c.getContext('2d');
+  const dark = found[0]?.boxes.map((b) => { const d = ctx.getImageData(Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2), 1, 1).data; return d[0] + d[1] + d[2]; }) ?? [];
+  let s = ''; for (const x of out) s += String.fromCharCode(x);
+  return { pages: found.map((f) => ({ page: f.page, n: f.findings.length, kinds: f.findings.map((x) => x.kind), boxes: f.boxes.length })), dark, numPages: pdf2.numPages, out: btoa(s) };
+};
+window.ready = true;
+</script>

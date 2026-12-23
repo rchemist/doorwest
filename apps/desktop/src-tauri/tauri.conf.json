@@ -1,0 +1,93 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "도어웨스트",
+  "version": "0.3.0",
+  "identifier": "io.rchemist.doorwest",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1430",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "도어웨스트",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 800,
+        "minHeight": 560,
+        "dragDropEnabled": true,
+        "backgroundThrottling": "disabled",
+        "hiddenTitle": true,
+        "titleBarStyle": "Overlay"
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "category": "Productivity",
+    "resources": {
+      "../../../NOTICE": "licenses/NOTICE.txt"
+    },
+    "copyright": "© Rchemist Co.,ltd.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "hardenedRuntime": true
+    },
+    "fileAssociations": [
+      {
+        "ext": ["hwp"],
+        "name": "HWP",
+        "role": "Editor",
+        "rank": "Default"
+      },
+      {
+        "ext": ["hwpx"],
+        "name": "HWPX",
+        "role": "Editor",
+        "rank": "Default"
+      },
+      {
+        "ext": ["pdf"],
+        "name": "PDF",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["docx", "doc"],
+        "name": "Word",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["xlsx", "xls"],
+        "name": "Excel",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["pptx", "ppt"],
+        "name": "PowerPoint",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["odt", "ods", "odp"],
+        "name": "OpenDocument",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ]
+  }
+}

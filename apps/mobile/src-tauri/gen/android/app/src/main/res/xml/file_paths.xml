@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+  <external-path name="my_images" path="." />
+  <cache-path name="my_cache_images" path="." />
+  <!-- ShareBridge가 다른 앱으로 보내는 작업 사본 -->
+  <files-path name="out" path="out/" />
+  <files-path name="docs" path="docs/" />
+</paths>

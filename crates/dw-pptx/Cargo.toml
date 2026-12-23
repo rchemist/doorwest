@@ -1,0 +1,53 @@
+[package]
+name = "dw-pptx"
+version = "0.0.0"
+edition = "2021"
+description = "DoorWest's own PPTX engine (parse, lay out, edit, save). Built to wasm for the mobile webview."
+license = "MIT"
+publish = false
+
+# 이 크레이트는 저장소의 다른 Cargo 프로젝트(src-tauri)와 별개의 루트다.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# 네이티브(cargo test)는 차트까지 함께 시험한다. wasm 빌드는 --no-default-features로 코어와 차트를 따로 만든다.
+default = ["chart"]
+# 차트 해석·배치(src/chart). 코어 wasm에는 넣지 않는다.
+chart = []
+# 코어 wasm 경계(src/wasm.rs, src/text/wasm.rs). 차트 없음.
+wasm = ["dep:wasm-bindgen"]
+# 차트 wasm 경계(src/chart/wasm.rs). 코어 경계는 넣지 않는다. 슬라이드에 차트가 있을 때만 웹뷰가 늦게 불러온다.
+wasm-charts = ["chart", "dep:wasm-bindgen"]
+
+[[test]]
+name = "chart_p5"
+required-features = ["chart"]
+
+[[example]]
+name = "p5_svg"
+required-features = ["chart"]
+
+[dependencies]
+miniz_oxide = "0.9.1"
+wasm-bindgen = { version = "0.2", optional = true }
+
+[dev-dependencies]
+# Deterministic real-font widths for local line-break checks (examples/p3_dump.rs). Never shipped.
+ttf-parser = "0.25"
+# Reference UAX #14 implementation for the differential test of the compact line breaker.
+unicode-linebreak = "0.1.5"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+# wasm-pack이 바이너리를 -Oz로 한 번 더 줄인다(binaryen). 크기 관문은 apps/mobile/scripts/build-dw-pptx.mjs.
+[package.metadata.wasm-pack.profile.release]
+# rustc 1.87+가 bulk-memory·nontrapping-fptoint를 기본으로 내므로 binaryen에도 켜 준다(웹뷰 Chrome 75+·Safari 15+).
+wasm-opt = ["-Oz", "--enable-bulk-memory", "--enable-bulk-memory-opt", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-mutable-globals", "--enable-multivalue", "--enable-reference-types"]

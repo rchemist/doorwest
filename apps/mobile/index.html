@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title data-i18n="도어웨스트">도어웨스트</title>
+  <link rel="stylesheet" href="/src/app.css" />
+</head>
+<body>
+  <!-- 홈: 받은 문서 없이 켰을 때 -->
+  <section id="home" class="screen" hidden>
+    <header class="home-head">
+      <span class="brand">
+        <svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.4" fill="#CC4419"/><path d="M28 16 H60 L72 28 V84 H58 V58 A8 8 0 0 0 42 58 V84 H28 Z" fill="#fff"/><path d="M60 16 V28 H72 Z" fill="#000" opacity="0.14"/></svg>
+        <span data-i18n="도어웨스트">도어웨스트</span>
+      </span>
+      <button type="button" class="icon-btn" id="btn-settings" data-i18n-attr="aria-label:설정" aria-label="설정">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+    <div id="home-scroll" class="home-scroll">
+      <p id="fav-label" class="fav-label" data-i18n="즐겨찾기" hidden>즐겨찾기</p>
+      <ul id="fav-list" class="recents" hidden></ul>
+      <h1 class="home-title" data-i18n="최근 문서">최근 문서</h1>
+      <p id="recents-empty" class="empty"><span data-i18n="메일이나 메신저의 첨부를 눌러 도어웨스트로 열거나,">메일이나 메신저의 첨부를 눌러 도어웨스트로 열거나,</span><br /><span data-i18n="아래 버튼으로 파일을 고르세요.">아래 버튼으로 파일을 고르세요.</span><br /><button type="button" class="link" id="btn-sample-empty" data-i18n="견본 문서로 연습해 보기">견본 문서로 연습해 보기</button></p>
+      <ul id="recents" class="recents"></ul>
+    </div>
+    <button type="button" class="fab" id="btn-open">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      <span data-i18n="열기">열기</span>
+    </button>
+    <input type="file" id="file-input" accept=".hwp,.hwpx,.pdf,.docx,.xlsx,.pptx,.doc,.xls,.ppt" hidden />
+  </section>
+
+  <!-- 문서 보기·고치기 -->
+  <section id="viewer" class="screen" hidden>
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="btn-back" data-i18n-attr="aria-label:뒤로" aria-label="뒤로">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="title">
+        <span id="doc-name"></span>
+        <span id="doc-status"></span>
+      </div>
+      <button type="button" class="icon-btn" id="btn-reader" data-i18n-attr="aria-label:읽기 모드" aria-label="읽기 모드" aria-pressed="false" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-fav" data-i18n-attr="aria-label:즐겨찾기에 넣기" aria-label="즐겨찾기에 넣기" hidden></button>
+      <button type="button" class="icon-btn" id="btn-undo" data-i18n-attr="aria-label:되돌리기" aria-label="되돌리기" disabled hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-redo" data-i18n-attr="aria-label:다시 하기" aria-label="다시 하기" disabled hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+      </button>
+      <button type="button" class="pill-btn" id="btn-done" data-i18n="완료" hidden>완료</button>
+      <span class="icon-spacer" id="right-spacer"></span>
+    </header>
+    <main id="pages"></main>
+    <nav class="capsule" id="capsule">
+      <button type="button" class="cap primary" id="btn-edit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+        <span data-i18n="고치기">고치기</span>
+      </button>
+      <button type="button" class="cap" id="btn-share">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span data-i18n="공유">공유</span>
+      </button>
+      <button type="button" class="cap" id="btn-more">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg>
+        <span data-i18n="더보기">더보기</span>
+      </button>
+    </nav>
+    <!-- 고치기 도구 막대: 고친 동안 캡슐 자리에 뜬다. 도구 = 문서를 누르면 일어날 일. -->
+    <nav class="toolbar" id="toolbar" data-i18n-attr="aria-label:고치기 도구" aria-label="고치기 도구">
+      <button type="button" class="tool" data-tool="text" aria-pressed="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4.5h14V6"/><path d="M12 4.5V19"/><path d="M9 19h6"/></svg>
+        <span data-i18n="글자">글자</span>
+      </button>
+      <button type="button" class="tool" data-tool="mark" aria-pressed="false">
+        <span class="tool-ico" id="tool-mark-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.4"/></svg></span>
+        <span id="tool-mark-label" data-i18n="표시">표시</span>
+      </button>
+      <button type="button" class="tool" data-tool="sign" aria-pressed="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c2.5 0 3.5-9 6-9 2 0 0 8 2.5 8 1.6 0 2.2-3 3.5-3 1 0 1 2 2.5 2H21"/><path d="M3 21h18"/></svg>
+        <span data-i18n="서명">서명</span>
+      </button>
+      <button type="button" class="tool" data-tool="photo" aria-pressed="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4.5 18l5-5 3.5 3.5 2.5-2.5 4 4"/></svg>
+        <span data-i18n="사진">사진</span>
+      </button>
+      <button type="button" class="tool" data-tool="redact" aria-pressed="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><rect x="6" y="10" width="12" height="4" rx="1" fill="currentColor"/></svg>
+        <span data-i18n="가리기">가리기</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- 아래에서 올라오는 시트 -->
+  <div id="scrim" hidden></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden></div>
+
+  <!-- 도어웨스트 정보 -->
+  <section id="about" class="screen" hidden></section>
+
+  <!-- 처음 켰을 때 안내(홈 아이콘으로 처음 켤 때만) -->
+  <section id="onboarding" class="screen" hidden></section>
+
+  <div id="toast" role="status" hidden></div>
+
+  <!-- 지운 문서를 되돌리는 알림: 실제 지우기는 이 알림이 닫힐 때까지 미뤄진다 -->
+  <div id="undo-toast" role="status" hidden>
+    <span class="undo-msg"></span>
+    <button type="button" class="undo-btn" data-i18n="되돌리기">되돌리기</button>
+  </div>
+  <script type="module" src="/src/boot.ts"></script>
+</body>
+</html>

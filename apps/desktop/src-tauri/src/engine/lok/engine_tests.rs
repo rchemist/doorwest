@@ -1,0 +1,1084 @@
+//! 설치된 LibreOffice로 여는 통합 시험. 합성 문서를 임시 폴더에 만든다.
+//! LibreOffice는 내려놓을 수 없어 시험 프로세스의 평소 끝내기에서 죽을 수 있다 —
+//! 그래서 자식 프로세스에서 돌리고 `_exit`로 끝낸다. 설치돼 있지 않으면 건너뛴다.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use super::agent::{self, Reply};
+use super::office::{library, DocEvent, Office, TILE_PX};
+
+const CHILD: &str = "DW_LOK_TEST_CHILD";
+const NS: &str = r#"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2""#;
+
+fn flat(kind: &str, styles: &str, body: &str) -> Vec<u8> {
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><office:document {NS} office:mimetype="application/vnd.oasis.opendocument.{kind}">{styles}<office:body><office:{kind}>{body}</office:{kind}></office:body></office:document>"#
+    )
+    .into_bytes()
+}
+
+/// 쪽마다 제목 한 줄과 문장 열두 줄.
+pub(super) fn long_text(pages: usize) -> Vec<u8> {
+    let styles = r#"<office:automatic-styles><style:style style:name="Break" style:family="paragraph"><style:paragraph-properties fo:break-before="page"/></style:style></office:automatic-styles>"#;
+    let mut body = String::new();
+    for page in 1..=pages {
+        let style = if page > 1 {
+            r#" text:style-name="Break""#
+        } else {
+            ""
+        };
+        body.push_str(&format!(
+            "<text:p{style}>합성 문서 {page}쪽 Synthetic page {page}</text:p>"
+        ));
+        for line in 0..12 {
+            body.push_str(&format!(
+                "<text:p>{page}-{line} 시험용으로 만든 문장입니다. The quick brown fox jumps over the lazy dog.</text:p>"
+            ));
+        }
+    }
+    flat("text", styles, &body)
+}
+
+fn sheets() -> Vec<u8> {
+    let cell = |text: &str| {
+        format!(
+            r#"<table:table-row><table:table-cell office:value-type="string"><text:p>{text}</text:p></table:table-cell></table:table-row>"#
+        )
+    };
+    flat(
+        "spreadsheet",
+        "",
+        &format!(
+            r#"<table:table table:name="첫째">{}</table:table><table:table table:name="Second">{}</table:table>"#,
+            cell("항목"),
+            cell("second sheet")
+        ),
+    )
+}
+
+fn slides(count: usize) -> Vec<u8> {
+    let pages: String = (1..=count)
+        .map(|i| format!(r#"<draw:page draw:name="p{i}"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>슬라이드 {i}</text:p></draw:text-box></draw:frame></draw:page>"#))
+        .collect();
+    flat("presentation", "", &pages)
+}
+
+fn painted(pixels: &[u8]) -> bool {
+    pixels
+        .chunks_exact(4)
+        .any(|p| p[3] != 0 && p[..3] != [255, 255, 255])
+}
+
+fn run(app: &Path, root: &Path) {
+    let events = Arc::new(Mutex::new(Vec::<(u64, DocEvent)>::new()));
+    let sink = events.clone();
+    let t0 = Instant::now();
+    let mut office = Office::init(
+        app,
+        &root.join("profile"),
+        &root.join("work"),
+        move |k, e| sink.lock().unwrap().push((k, e)),
+    )
+    .expect("init");
+    println!("lok init ms={}", t0.elapsed().as_millis());
+
+    // 평평한 ODF를 열어 MS 형식으로 낸 뒤 그 파일을 다시 연다.
+    let mut round = |name: &str, source: Vec<u8>, format: &str| -> (u64, Vec<u8>) {
+        let (key, _) = office.open(&source, name).expect("open source");
+        let bytes = office.export(key, format).expect("export");
+        office.close(key);
+        assert_eq!(&bytes[..2], b"PK", "{format} is a zip package");
+        let t0 = Instant::now();
+        let (key, _) = office
+            .open(&bytes, &format!("합성 문서.{format}"))
+            .expect("reopen");
+        println!("lok open {format} ms={}", t0.elapsed().as_millis());
+        (key, bytes)
+    };
+
+    let (docx, _) = round("long.fodt", long_text(300), "docx");
+    let (xlsx, _) = round("book.fods", sheets(), "xlsx");
+    let (pptx, _) = round("deck.fodp", slides(3), "pptx");
+
+    let text = office.info(docx).unwrap();
+    assert_eq!((text.doc_type, text.page_rects.len()), ("text", 300));
+    let [px, py, ..] = text.page_rects[0];
+    office.set_view(docx, 3840, [0, 0, 20000, 15000]).unwrap();
+    let t0 = Instant::now();
+    let first = office.paint(docx, 0, px as i32, py as i32, 3840).unwrap();
+    println!("lok first tile ms={}", t0.elapsed().as_millis());
+    assert_eq!(first.len(), TILE_PX * TILE_PX * 4);
+    assert!(painted(&first), "first page has ink");
+    let [lx, ly, ..] = text.page_rects[299];
+    let t0 = Instant::now();
+    assert!(
+        painted(&office.paint(docx, 0, lx as i32, ly as i32, 3840).unwrap()),
+        "last page has ink"
+    );
+    println!("lok last page tile ms={}", t0.elapsed().as_millis());
+
+    // 문서가 여럿 열린 채로 시트·슬라이드를 오간다.
+    let sheet = office.info(xlsx).unwrap();
+    assert_eq!(sheet.doc_type, "sheet");
+    assert_eq!(sheet.part_names, ["첫째", "Second"]);
+    let one = office.paint(xlsx, 0, 0, 0, 3840).unwrap();
+    assert_eq!(office.set_part(xlsx, 1).unwrap().part, 1);
+    let two = office.paint(xlsx, 1, 0, 0, 3840).unwrap();
+    assert!(
+        painted(&one) && painted(&two) && one != two,
+        "sheets differ"
+    );
+
+    let deck = office.info(pptx).unwrap();
+    assert_eq!((deck.doc_type, deck.parts), ("slides", 3));
+    let one = office.paint(pptx, 0, 0, 0, deck.width as i32).unwrap();
+    let three = office.paint(pptx, 2, 0, 0, deck.width as i32).unwrap();
+    assert!(
+        painted(&one) && painted(&three) && one != three,
+        "slides differ"
+    );
+    assert!(office.set_part(pptx, 3).is_err());
+
+    let pdf = office.export(docx, "pdf").unwrap();
+    assert_eq!(&pdf[..5], b"%PDF-");
+    // 한글 글꼴을 찾지 못하면 네모로 그려진다 — PDF에 담긴 글꼴 이름으로 확인한다.
+    let font: &[u8] = if cfg!(windows) {
+        b"+MalgunGothic"
+    } else {
+        b"AppleSDGothicNeo-"
+    };
+    assert!(
+        pdf.windows(font.len()).any(|w| w == font),
+        "Korean text uses a Korean font"
+    );
+    assert!(office.open(b"PK\x03\x04 broken", "broken.docx").is_err());
+    for key in [docx, xlsx, pptx] {
+        office.close(key);
+        assert!(office.info(key).is_err());
+    }
+    assert_eq!(
+        std::fs::read_dir(root.join("work").join(std::process::id().to_string()))
+            .unwrap()
+            .count(),
+        0,
+        "working copies removed"
+    );
+    println!("lok events={}", events.lock().unwrap().len());
+}
+
+/// 시험에 쓸 LibreOffice. 없으면 까닭을 적고 건너뛴다.
+pub(super) fn installed() -> Option<PathBuf> {
+    let app = PathBuf::from(
+        std::env::var_os("DOORWEST_LIBREOFFICE")
+            .unwrap_or_else(|| super::commands::DEFAULT_APP.into()),
+    );
+    if library(&app).is_file() {
+        return Some(app);
+    }
+    eprintln!("skipped: LibreOffice is not installed at {}", app.display());
+    None
+}
+
+/// 엔진 프로세스에 주는 환경 변수.
+pub(super) fn engine_env(_root: &Path, _app: &Path) -> Vec<(String, String)> {
+    #[allow(unused_mut)]
+    let mut envs: Vec<(String, String)> = super::profile::ENVS
+        .iter()
+        .map(|&(name, value)| (name.into(), value.into()))
+        .collect();
+    #[cfg(not(windows))]
+    {
+        let config = super::profile::write_font_config(_root, _app).unwrap();
+        envs.push(("FONTCONFIG_FILE".into(), config.to_str().unwrap().into()));
+    }
+    envs
+}
+
+/// LibreOffice를 내려놓을 수 없어 시험 하나마다 자식 프로세스를 띄운다.
+pub(super) fn in_child(name: &str, run: fn(&Path, &Path)) {
+    let Some(app) = installed() else { return };
+    if let Some(root) = std::env::var_os(CHILD) {
+        let result = std::panic::catch_unwind(|| run(&app, Path::new(&root)));
+        super::helper::exit(if result.is_ok() { 0 } else { 1 })
+    }
+    let root = std::env::temp_dir().join(format!(
+        "dw-lok-{}-{}",
+        name.replace("::", "-"),
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            &format!("engine::lok::{name}"),
+            "--nocapture",
+            // 재기 시험(ignore)도 자식에서 돈다.
+            "--include-ignored",
+        ])
+        .env(CHILD, &root)
+        .envs(engine_env(&root, &app))
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for line in text.lines().filter(|l| l.starts_with("lok ")) {
+        println!("{line}");
+    }
+    assert!(output.status.success(), "{text}");
+}
+
+#[test]
+fn open_paint_save_with_installed_libreoffice() {
+    in_child(
+        "engine_tests::open_paint_save_with_installed_libreoffice",
+        run,
+    );
+}
+
+#[test]
+fn type_and_run_commands_with_installed_libreoffice() {
+    in_child(
+        "engine_tests::type_and_run_commands_with_installed_libreoffice",
+        edit,
+    );
+}
+
+const SHIFT: i32 = 0x1000;
+const MOD1: i32 = 0x2000;
+const END: i32 = 1029;
+const LEFT: i32 = 1026;
+const RETURN: i32 = 1280;
+const TAB: i32 = 1282;
+const BACKSPACE: i32 = 1283;
+
+struct Session {
+    office: Office,
+    events: Arc<Mutex<Vec<(u64, DocEvent)>>>,
+    /// 지난 [`Self::mark`] 때의 기록 수 — 알림은 그 뒤에 온 것만 센다.
+    since: usize,
+}
+
+impl Session {
+    /// 엔진의 알림은 그 주 루프에서 늦게 온다 — 올 때까지만 기다린다. 문서 `key`가 [`Self::mark`]
+    /// 뒤에 보낸 알림만 센다. 앞서 온 같은 종류의 알림이나 닫은 문서의 늦은 알림은 세지 않는다.
+    fn wait(&self, key: u64, what: &str, found: impl Fn(&DocEvent) -> bool) -> DocEvent {
+        let limit = Instant::now() + Duration::from_secs(30);
+        loop {
+            if let Some(event) = self.recorded(key).into_iter().find(|e| found(e)) {
+                return event;
+            }
+            assert!(
+                Instant::now() < limit,
+                "no event: {what}{}",
+                self.describe(key)
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn state(&self, key: u64, text: &str) {
+        self.wait(
+            key,
+            text,
+            |e| matches!(e, DocEvent::State { text: t } if t == text),
+        );
+    }
+
+    /// 이다음 동작이 일으킨 알림만 세도록 기록 위치를 옮긴다.
+    fn mark(&mut self) {
+        self.since = self.events.lock().unwrap().len();
+    }
+
+    /// 문서 `key`가 기록 위치 뒤에 보낸 알림.
+    fn recorded(&self, key: u64) -> Vec<DocEvent> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .skip(self.since)
+            .filter(|(k, _)| *k == key)
+            .map(|(_, e)| e.clone())
+            .collect()
+    }
+
+    /// 기다림에 실패한 문서의 알림을 차례로 — 실패한 경우에만 메시지에 들어간다.
+    fn describe(&self, key: u64) -> String {
+        self.recorded(key)
+            .iter()
+            .map(|e| format!("\nlok event {e:?}"))
+            .collect()
+    }
+
+    fn open(&mut self, source: Vec<u8>, name: &str, format: &str) -> u64 {
+        let (key, _) = self.office.open(&source, name).expect("open source");
+        let bytes = self.office.export(key, format).expect("export");
+        self.office.close(key);
+        let (key, _) = self
+            .office
+            .open(&bytes, &format!("합성.{format}"))
+            .expect("reopen");
+        self.office
+            .set_view(key, 3840, [0, 0, 20000, 15000])
+            .unwrap();
+        key
+    }
+
+    fn key(&mut self, key: u64, character: char, code: i32) {
+        self.office
+            .post_key(key, false, character as i32, code)
+            .unwrap();
+        self.office
+            .post_key(key, true, character as i32, code)
+            .unwrap();
+    }
+
+    /// 화면의 IME처럼: 조합 중인 글을 차례로 보이고 마지막 글을 확정한다.
+    fn compose(&mut self, key: u64, steps: &[&str]) {
+        for step in steps {
+            self.office.ext_text(key, false, step).unwrap();
+        }
+        self.office
+            .ext_text(key, true, steps.last().unwrap())
+            .unwrap();
+    }
+
+    fn saved(&mut self, key: u64, format: &str) -> String {
+        exported(&mut self.office, key, format)
+    }
+
+    /// `want`가 저장 결과에 나타날 때까지(입력은 비동기로 반영된다).
+    fn saved_with(&mut self, key: u64, format: &str, want: &str) -> String {
+        let limit = Instant::now() + Duration::from_secs(30);
+        loop {
+            let text = self.saved(key, format);
+            if text.contains(want) {
+                return text;
+            }
+            assert!(
+                Instant::now() < limit,
+                "{want:?} not in {text}{}",
+                self.describe(key)
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+fn edit(app: &Path, root: &Path) {
+    let events = Arc::new(Mutex::new(Vec::<(u64, DocEvent)>::new()));
+    let sink = events.clone();
+    let office = Office::init(
+        app,
+        &root.join("profile"),
+        &root.join("work"),
+        move |k, e| sink.lock().unwrap().push((k, e)),
+    )
+    .expect("init");
+    let mut s = Session {
+        office,
+        events,
+        since: 0,
+    };
+    edit_text(&mut s);
+    edit_sheet(&mut s);
+    edit_slides(&mut s);
+}
+
+fn edit_text(s: &mut Session) {
+    let doc = s.open(flat("text", "", "<text:p>Hello</text:p>"), "a.fodt", "docx");
+    let page = s.office.info(doc).unwrap().page_rects[0];
+    // 첫 배치가 "전부 무효"를 보내면 그린 기록이 지워진다 — 화면처럼 한 번 더 그린다.
+    for _ in 0..2 {
+        s.office
+            .paint(doc, 0, page[0] as i32, page[1] as i32, 3840)
+            .unwrap();
+        s.office.settle(doc).unwrap();
+    }
+    s.mark();
+    s.key(doc, '\0', END);
+    s.compose(doc, &[" "]);
+    // 한글 조합: ㅎ → 하 → 한, 다음 음절을 치다가 지우고 다시 친다.
+    s.compose(doc, &["ㅎ", "하", "한"]);
+    s.compose(doc, &["ㄱ", "그", "글", "그", "ㄱ", "그", "글"]);
+    s.saved_with(doc, "txt", "Hello 한글");
+    // 그린 타일에는 친 뒤 다시 그리라는 알림이 온다.
+    s.wait(doc, "tiles", |e| matches!(e, DocEvent::Tiles { .. }));
+    s.state(doc, ".uno:ModifiedStatus=true");
+    s.wait(doc, "cursor", |e| {
+        matches!(e, DocEvent::Cursor { rect: Some(_) })
+    });
+    s.key(doc, '\0', BACKSPACE);
+    s.compose(doc, &["글"]);
+    s.saved_with(doc, "txt", "Hello 한글");
+
+    // 저장한 뒤에는 바뀜 표시를 내리고, 다음 편집에서 다시 올라온다.
+    s.mark();
+    s.office
+        .uno(
+            doc,
+            ".uno:Modified",
+            Some(r#"{"Modified":{"type":"boolean","value":false}}"#),
+        )
+        .unwrap();
+    s.state(doc, ".uno:ModifiedStatus=false");
+
+    // 낱말을 골라 굵게.
+    s.key(doc, '\0', MOD1 | SHIFT | LEFT);
+    s.wait(
+        doc,
+        "selection",
+        |e| matches!(e, DocEvent::Selection { rects } if !rects.is_empty()),
+    );
+    assert_eq!(
+        s.office.selection(doc, "text/plain;charset=utf-8").unwrap(),
+        "한글"
+    );
+    s.office.uno(doc, ".uno:Bold", None).unwrap();
+    s.state(doc, ".uno:Bold=true");
+    s.state(doc, ".uno:ModifiedStatus=true");
+    s.saved_with(doc, "fodt", r#"fo:font-weight="bold""#);
+    s.office.uno(doc, ".uno:Undo", None).unwrap();
+    let limit = Instant::now() + Duration::from_secs(30);
+    while s.saved(doc, "fodt").contains(r#"fo:font-weight="bold""#) {
+        assert!(Instant::now() < limit, "undo did not remove bold");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    s.office.uno(doc, ".uno:Redo", None).unwrap();
+    s.saved_with(doc, "fodt", r#"fo:font-weight="bold""#);
+
+    s.key(doc, '\0', END);
+    assert!(s
+        .office
+        .paste(doc, "text/plain;charset=utf-8", " 붙임".as_bytes())
+        .unwrap());
+    s.saved_with(doc, "txt", "한글 붙임");
+    s.key(doc, '\r', RETURN);
+    s.office
+        .uno(
+            doc,
+            ".uno:InsertTable",
+            Some(r#"{"Columns":{"type":"long","value":3},"Rows":{"type":"long","value":2}}"#),
+        )
+        .unwrap();
+    s.saved_with(doc, "fodt", "<table:table ");
+    let fonts = s.office.command_values(doc, ".uno:CharFontName").unwrap();
+    assert!(fonts.contains("commandValues"), "{fonts:.200}");
+    s.office.close(doc);
+}
+
+fn edit_sheet(s: &mut Session) {
+    let doc = s.open(sheets(), "a.fods", "xlsx");
+    s.mark();
+    // A2에 11, Tab으로 B2에 22, Enter.
+    s.key(doc, '\0', 1024);
+    for c in ['1', '1'] {
+        s.key(doc, c, 0);
+    }
+    s.key(doc, '\t', TAB);
+    for c in ['2', '2'] {
+        s.key(doc, c, 0);
+    }
+    s.key(doc, '\r', RETURN);
+    s.saved_with(doc, "fods", "<text:p>22</text:p>");
+    s.state(doc, ".uno:ModifiedStatus=true");
+    let cell = s.wait(doc, "cell cursor", |e| {
+        matches!(e, DocEvent::Cell { rect: Some(_) })
+    });
+    println!("lok cell {cell:?}");
+    let headers = s
+        .office
+        .command_values(
+            doc,
+            ".uno:ViewRowColumnHeaders?x=0&y=0&width=20000&height=15000",
+        )
+        .unwrap();
+    println!("lok headers {headers:.600}");
+    assert!(headers.contains("columns"));
+    // 칸을 고치는 중에 저장해도 그 값이 담기는가.
+    for c in ['3', '3'] {
+        s.key(doc, c, 0);
+    }
+    s.compose(doc, &["ㅎ", "하", "한"]);
+    std::thread::sleep(Duration::from_millis(300));
+    let saved = s.saved(doc, "fods");
+    println!(
+        "lok save while editing: digits={} hangul={}",
+        saved.contains("33"),
+        saved.contains("한")
+    );
+    s.office.close(doc);
+}
+
+fn edit_slides(s: &mut Session) {
+    let doc = s.open(slides(2), "a.fodp", "pptx");
+    s.mark();
+    // 문서를 연 직후 글상자(2cm, 2cm, 20×3cm) 안 글을 누른다. 1cm = 567 twip.
+    // 열기가 보기 활성화까지 기다리지 않으면 그 뒤에 끝난 활성화가 이 글 편집을 닫아버린다.
+    let (x, y) = (2 * 567 + 400, 2 * 567 + 250);
+    for (kind, buttons) in [(0, 1), (1, 1)] {
+        s.office.post_mouse(doc, kind, x, y, 1, buttons, 0).unwrap();
+    }
+    for (kind, buttons) in [(0, 1), (1, 1)] {
+        s.office.post_mouse(doc, kind, x, y, 2, buttons, 0).unwrap();
+    }
+    s.wait(doc, "cursor", |e| {
+        matches!(e, DocEvent::Cursor { rect: Some(_) })
+    });
+    s.key(doc, '\0', END);
+    s.compose(doc, &[" "]);
+    s.compose(doc, &["ㅈ", "제", "젬", "제", "제", "제목"]);
+    s.saved_with(doc, "fodp", "제목");
+    s.state(doc, ".uno:ModifiedStatus=true");
+    s.office.close(doc);
+}
+
+fn start(app: &Path, root: &Path) -> Office {
+    Office::init(app, &root.join("profile"), &root.join("work"), |_, _| {}).expect("init")
+}
+
+/// 빈 문서를 만들어 연다.
+fn create(office: &mut Office, format: &str) -> u64 {
+    let bytes = agent::blank(office, format).expect("blank");
+    let (key, _) = office
+        .open(&bytes, &format!("새 문서.{format}"))
+        .expect("open");
+    key
+}
+
+fn tool(office: &mut Office, key: u64, name: &str, input: Value) -> Reply {
+    let reply = agent::call(office, key, name, &input, true).expect(name);
+    println!(
+        "lok {name} steps={} {:.400}",
+        reply.undo_steps,
+        reply.content.replace('\n', " ")
+    );
+    reply
+}
+
+fn ok(office: &mut Office, key: u64, name: &str, input: Value) -> Reply {
+    let reply = tool(office, key, name, input);
+    assert!(!reply.is_error, "{name}: {}", reply.content);
+    reply
+}
+
+/// 읽기 결과의 JSON(`<document_content>` 안).
+fn read(office: &mut Office, key: u64, name: &str, input: Value) -> Value {
+    let reply = ok(office, key, name, input);
+    assert!(!reply.applied);
+    let body = reply
+        .content
+        .strip_prefix("<document_content>\n")
+        .and_then(|c| c.strip_suffix("\n</document_content>"))
+        .expect("wrapped");
+    serde_json::from_str(body).unwrap()
+}
+
+fn step(office: &mut Office, key: u64, command: &str, times: u32) {
+    for _ in 0..times {
+        office.uno(key, command, None).unwrap();
+        office.settle(key).unwrap();
+    }
+}
+
+/// Windows의 LibreOffice는 txt를 시스템 코드페이지로 내보낸다.
+#[cfg(windows)]
+fn ansi_text(bytes: &[u8]) -> String {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn MultiByteToWideChar(
+            page: u32,
+            flags: u32,
+            from: *const u8,
+            from_len: i32,
+            to: *mut u16,
+            to_len: i32,
+        ) -> i32;
+    }
+    let mut wide = vec![0u16; bytes.len()];
+    let len = i32::try_from(bytes.len()).unwrap();
+    // SAFETY: 두 버퍼의 길이를 그대로 넘긴다. UTF-16 글자 수는 바이트 수를 넘지 않는다.
+    let used = unsafe { MultiByteToWideChar(0, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), len) };
+    String::from_utf16_lossy(&wide[..used as usize])
+}
+
+fn exported(office: &mut Office, key: u64, format: &str) -> String {
+    let bytes = office.export(key, format).unwrap();
+    #[cfg(windows)]
+    if format == "txt" {
+        return ansi_text(&bytes);
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// 내보낸 파일을 다시 열어 같은 내용을 읽는다.
+fn reopen(office: &mut Office, key: u64, format: &str) -> u64 {
+    let bytes = office.export(key, format).expect("save");
+    assert_eq!(&bytes[..2], b"PK", "{format}");
+    office.close(key);
+    let (key, _) = office
+        .open(&bytes, &format!("다시.{format}"))
+        .expect("reopen");
+    key
+}
+
+fn rendered(office: &mut Office, key: u64, page: usize) {
+    let picture = agent::render(office, key, page).unwrap().expect("render");
+    if let Some(dir) = std::env::var_os("DW_RENDER_DUMP") {
+        let name = format!("{}x{}-{}.rgba", picture.width, picture.height, key);
+        std::fs::write(Path::new(&dir).join(name), &picture.rgba).unwrap();
+    }
+    assert_eq!(picture.rgba.len(), picture.width * picture.height * 4);
+    assert!(painted(&picture.rgba), "page {page} has ink");
+    println!("lok render {}x{}", picture.width, picture.height);
+}
+
+fn texts(value: &Value) -> Vec<String> {
+    value["paragraphs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["text"].as_str().unwrap().to_string())
+        .collect()
+}
+
+fn agent_text(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let o = &mut office;
+    let doc = create(o, "docx");
+    let empty = exported(o, doc, "txt");
+    let written = ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "end", "blocks": [
+        { "type": "heading", "level": 1, "text": "사업 개요" },
+        { "type": "paragraph", "text": "첫 문단입니다." },
+        { "type": "paragraph", "text": "둘째 문단입니다." },
+        { "type": "table", "header": true, "columnWidths": [1, 2, 1], "align": ["left", "left", "right"],
+          "rows": [["항목", "내용", "금액"], ["인건비", "개발", "100"], ["경비", "출장", "20"]] },
+    ] }),
+    );
+    assert!(written.applied && written.undo_steps >= 1);
+    let outline = read(o, doc, "get_outline", json!({}));
+    assert_eq!(outline["items"][0]["title"], "사업 개요");
+    assert_eq!(outline["items"][0]["level"], 1);
+    let body = read(o, doc, "read_paragraphs", json!({}));
+    assert_eq!(
+        texts(&body)[..3],
+        ["사업 개요", "첫 문단입니다.", "둘째 문단입니다."]
+    );
+    let page = read(o, doc, "read_page_text", json!({ "page": 1 }));
+    assert!(
+        page["text"]
+            .as_str()
+            .unwrap()
+            .contains("[table 1] 인건비 | 개발 | 100"),
+        "{page}"
+    );
+    let info = read(o, doc, "get_document_info", json!({}));
+    assert_eq!(info["tableCount"], 1);
+    let hits = read(o, doc, "search_text", json!({ "query": "문단" }));
+    assert_eq!(hits["totalHits"], 2);
+
+    // 한 쓰기의 단계를 되돌리면 처음 상태, 다시 하면 돌아온다.
+    step(o, doc, ".uno:Undo", written.undo_steps);
+    assert_eq!(
+        exported(o, doc, "txt"),
+        empty,
+        "undo restores the blank document"
+    );
+    step(o, doc, ".uno:Redo", written.undo_steps);
+    assert!(exported(o, doc, "txt").contains("둘째 문단입니다."));
+
+    // 자리: 끝(제목·쪽 나눔), 처음, 문단 뒤.
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "end", "blocks": [
+        { "type": "page_break" },
+        { "type": "heading", "level": 2, "text": "추진 일정" },
+        { "type": "bullets", "items": ["착수", "종료"] },
+    ] }),
+    );
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "start", "blocks": [{ "type": "paragraph", "text": "머리말 문단" }] }),
+    );
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "after", "after": "첫 문단입니다.", "blocks": [{ "type": "paragraph", "text": "끼운 문단" }] }),
+    );
+    let body = texts(&read(o, doc, "read_paragraphs", json!({})));
+    println!("lok body {body:?}");
+    let at = |t: &str| {
+        body.iter()
+            .position(|b| b == t)
+            .unwrap_or_else(|| panic!("{t} in {body:?}"))
+    };
+    assert_eq!(at("머리말 문단"), 0);
+    assert_eq!(at("끼운 문단"), at("첫 문단입니다.") + 1);
+    assert!(at("추진 일정") > at("둘째 문단입니다.") && at("착수") > at("추진 일정"));
+    let outline = read(o, doc, "get_outline", json!({}));
+    assert_eq!(outline["items"].as_array().unwrap().len(), 2, "{outline}");
+    assert_eq!(outline["items"][1]["page"], 2, "{outline}");
+
+    // 고치기.
+    let replaced = ok(
+        o,
+        doc,
+        "replace_text",
+        json!({ "find": "끼운", "replace": "넣은" }),
+    );
+    assert_eq!(replaced.undo_steps, 1);
+    let refused = tool(
+        o,
+        doc,
+        "replace_text",
+        json!({ "find": "문단", "replace": "글" }),
+    );
+    assert!(refused.is_error && !refused.applied);
+    ok(
+        o,
+        doc,
+        "replace_text",
+        json!({ "find": "문단", "replace": "단락", "occurrence": 2 }),
+    );
+    assert!(exported(o, doc, "txt").contains("첫 단락입니다."));
+    let all = ok(
+        o,
+        doc,
+        "replace_all",
+        json!({ "find": "문단", "replace": "글월" }),
+    );
+    assert!(all.applied);
+    assert!(!exported(o, doc, "txt").contains("문단"));
+    let formatted = ok(
+        o,
+        doc,
+        "format_text",
+        json!({ "find": "둘째", "bold": true, "italic": true,
+        "underline": true, "strikethrough": true, "fontSize": 17, "textColor": "#ff0000", "highlightColor": "#ffff00" }),
+    );
+    assert_eq!(formatted.undo_steps, 7);
+    let fodt = exported(o, doc, "fodt");
+    for want in [
+        r#"fo:font-weight="bold""#,
+        r#"fo:font-style="italic""#,
+        r##"fo:color="#ff0000""##,
+        r##"fo:background-color="#ffff00""##,
+        r#"fo:font-size="17pt""#,
+        "style:text-underline-style",
+        "style:text-line-through-style",
+    ] {
+        assert!(fodt.contains(want), "{want}");
+    }
+    let styled = ok(
+        o,
+        doc,
+        "set_style_format",
+        json!({ "style": "Heading 1", "fontSize": 23, "alignment": "center" }),
+    );
+    assert!(styled.applied);
+    let fodt = exported(o, doc, "fodt");
+    let heading = fodt.split(r#"style:name="Heading_20_1""#).nth(1).unwrap();
+    let heading = &heading[..heading.find("</style:style>").unwrap()];
+    println!("lok heading style {heading}");
+    assert!(heading.contains(r#"fo:font-size="23pt""#), "{heading}");
+    let table = ok(
+        o,
+        doc,
+        "insert_table",
+        json!({ "position": "end", "columns": 2, "cells": ["a1", "b1", "a2", "b2"] }),
+    );
+    assert!(table.applied);
+    assert_eq!(
+        read(o, doc, "get_document_info", json!({}))["tableCount"],
+        2
+    );
+    let proposal = agent::call(
+        o,
+        doc,
+        "replace_all",
+        &json!({ "find": "a1", "replace": "z" }),
+        false,
+    )
+    .unwrap();
+    assert!(!proposal.applied && !proposal.is_error);
+    for name in ["set_cell_text", "run_command", "list_fields"] {
+        let reply = tool(o, doc, name, json!({}));
+        assert!(reply.is_error && !reply.applied, "{name}");
+    }
+    ok(o, doc, "get_selection", json!({}));
+
+    rendered(o, doc, 1);
+    assert!(agent::render(o, doc, 99).unwrap().is_err());
+    let doc = reopen(o, doc, "docx");
+    let outline = read(o, doc, "get_outline", json!({}));
+    assert_eq!(outline["items"][0]["title"], "사업 개요", "{outline}");
+    assert_eq!(&o.export(doc, "pdf").unwrap()[..5], b"%PDF-");
+    o.close(doc);
+}
+
+fn agent_sheet(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let o = &mut office;
+    let doc = create(o, "xlsx");
+    let written = ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "start", "blocks": [{ "type": "table",
+        "header": true, "rows": [["품목", "값"], ["연필", "10"], ["공책", "20"], ["합계", "=SUM(B2:B3)"]] }] }),
+    );
+    assert_eq!(written.undo_steps, 9);
+    let bold = exported(o, doc, "fods");
+    assert!(
+        bold.contains(r#"fo:font-weight="bold""#),
+        "header row is bold"
+    );
+    assert!(
+        written.content.contains(r#""value":"30""#),
+        "{}",
+        written.content
+    );
+    let page = read(o, doc, "read_page_text", json!({ "page": 1 }));
+    assert_eq!(page["usedRange"], "A1:B4");
+    assert!(
+        page["text"]
+            .as_str()
+            .unwrap()
+            .contains("B4: 30 (=SUM(B2:B3))"),
+        "{page}"
+    );
+    assert_eq!(
+        read(o, doc, "get_outline", json!({}))["sheets"][0]["name"],
+        "Sheet1"
+    );
+    assert_eq!(
+        read(o, doc, "search_text", json!({ "query": "공책" }))["hits"][0]["cell"],
+        "A3"
+    );
+    step(o, doc, ".uno:Undo", written.undo_steps);
+    assert_eq!(
+        read(o, doc, "read_page_text", json!({ "page": 1 }))["rows"],
+        0
+    );
+    step(o, doc, ".uno:Redo", written.undo_steps);
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "end", "blocks": [{ "type": "paragraph", "text": "끝줄" }] }),
+    );
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "cell": "D2", "sheet": "Sheet1", "blocks": [{ "type": "table", "rows": [["=B2*2"]] }] }),
+    );
+    let page = read(o, doc, "read_page_text", json!({ "page": 1 }));
+    let text = page["text"].as_str().unwrap();
+    assert!(
+        text.contains("A5: 끝줄") && text.contains("D2: 20 (=B2*2)"),
+        "{text}"
+    );
+    ok(
+        o,
+        doc,
+        "replace_all",
+        json!({ "find": "연필", "replace": "만년필" }),
+    );
+    assert!(read(o, doc, "read_page_text", json!({ "page": 1 }))["text"]
+        .as_str()
+        .unwrap()
+        .contains("A2: 만년필"));
+    assert!(
+        tool(
+            o,
+            doc,
+            "format_text",
+            json!({ "find": "만년필", "bold": true })
+        )
+        .is_error
+    );
+    rendered(o, doc, 1);
+    let doc = reopen(o, doc, "xlsx");
+    let page = read(o, doc, "read_page_text", json!({ "page": 1 }));
+    assert!(
+        page["text"].as_str().unwrap().contains("(=SUM(B2:B3))"),
+        "{page}"
+    );
+    assert_eq!(&o.export(doc, "pdf").unwrap()[..5], b"%PDF-");
+    o.close(doc);
+}
+
+/// 첫 슬라이드 위 1/4(제목 줄)에서 글자가 차지하는 가로 폭.
+fn title_width(office: &mut Office, key: u64) -> usize {
+    let picture = agent::render(office, key, 1).unwrap().expect("render");
+    // 가장자리의 쪽 테두리는 뺀다.
+    let columns: Vec<usize> = (8..picture.width - 8)
+        .filter(|&x| {
+            (8..picture.height / 4).any(|y| {
+                let p = &picture.rgba[(y * picture.width + x) * 4..][..4];
+                p[3] > 128 && p[0] < 128 && p[1] < 128 && p[2] < 128
+            })
+        })
+        .collect();
+    columns.last().unwrap() - columns.first().unwrap()
+}
+
+fn agent_slides(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let o = &mut office;
+    let doc = create(o, "pptx");
+    let written = ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "end", "blocks": [
+        { "type": "heading", "level": 1, "text": "첫 장 제목" },
+        { "type": "bullets", "items": ["하나", "둘"] },
+        { "type": "heading", "level": 1, "text": "둘째 장" },
+        { "type": "paragraph", "text": "본문 한 줄" },
+    ] }),
+    );
+    let outline = read(o, doc, "get_outline", json!({}));
+    assert_eq!(
+        outline["slides"],
+        json!([{ "slide": 1, "title": "첫 장 제목" }, { "slide": 2, "title": "둘째 장" }])
+    );
+    assert_eq!(
+        read(o, doc, "read_page_text", json!({ "page": 1 }))["text"],
+        "하나\n둘"
+    );
+    let fodp = exported(o, doc, "fodp");
+    let frame = fodp.split("<office:body").nth(1).unwrap();
+    let height = frame
+        .split(r#"presentation:class="outline""#)
+        .next()
+        .unwrap();
+    let height = height.rsplit(r#"svg:height=""#).next().unwrap();
+    let height = super::odf::length_twips(height.split('"').next().unwrap()).unwrap();
+    assert!(height > 4000, "body placeholder is {height} twips high");
+    // 글은 자리 표시자에 들어가고 새 글상자는 생기지 않는다.
+    let frames = |xml: String| {
+        xml.matches("<draw:text-box").count() - xml.matches("presentation:class=\"notes\"").count()
+    };
+    assert_eq!(
+        frames(
+            exported(o, doc, "fodp")
+                .split("<office:body")
+                .nth(1)
+                .unwrap()
+                .to_string()
+        ),
+        4
+    );
+    step(o, doc, ".uno:Undo", written.undo_steps);
+    let outline = read(o, doc, "get_outline", json!({}));
+    assert_eq!(
+        outline["slides"],
+        json!([{ "slide": 1, "title": "" }]),
+        "undo restores the blank deck"
+    );
+    step(o, doc, ".uno:Redo", written.undo_steps);
+    assert_eq!(
+        read(o, doc, "get_outline", json!({}))["slides"][1]["title"],
+        "둘째 장"
+    );
+
+    // 있는 장의 제목·본문 바꾸기, 가운데에 장 더하기.
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "end", "slide": 2, "blocks": [
+        { "type": "heading", "level": 1, "text": "바꾼 제목" }, { "type": "paragraph", "text": "바꾼 본문" }] }),
+    );
+    ok(
+        o,
+        doc,
+        "insert_blocks",
+        json!({ "position": "after", "after": "1", "blocks": [
+        { "type": "heading", "level": 1, "text": "사이 장" }] }),
+    );
+    let outline = read(o, doc, "get_outline", json!({}));
+    let titles: Vec<&str> = outline["slides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["첫 장 제목", "사이 장", "바꾼 제목"]);
+    assert_eq!(
+        read(o, doc, "read_page_text", json!({ "page": 3 }))["text"],
+        "바꾼 본문"
+    );
+    let replaced = ok(
+        o,
+        doc,
+        "replace_all",
+        json!({ "find": "바꾼", "replace": "고친" }),
+    );
+    assert!(replaced.applied);
+    assert_eq!(
+        read(o, doc, "read_page_text", json!({ "page": 3 }))["text"],
+        "고친 본문"
+    );
+    assert!(
+        tool(
+            o,
+            doc,
+            "insert_table",
+            json!({ "position": "end", "columns": 1, "cells": ["x"] })
+        )
+        .is_error
+    );
+    rendered(o, doc, 1);
+    let live = title_width(o, doc);
+    let doc = reopen(o, doc, "pptx");
+    // 저장한 파일을 다시 열어도 글 크기가 같다.
+    let saved = title_width(o, doc);
+    assert!(
+        live.abs_diff(saved) * 10 < live,
+        "title is {live}px before save and {saved}px after"
+    );
+    assert_eq!(
+        read(o, doc, "get_document_info", json!({}))["slideCount"],
+        3
+    );
+    assert_eq!(
+        read(o, doc, "read_page_text", json!({ "page": 1 }))["text"],
+        "하나\n둘"
+    );
+    assert_eq!(&o.export(doc, "pdf").unwrap()[..5], b"%PDF-");
+    o.close(doc);
+}
+
+#[test]
+fn agent_tools_on_a_text_document() {
+    in_child("engine_tests::agent_tools_on_a_text_document", agent_text);
+}
+
+#[test]
+fn agent_tools_on_a_spreadsheet() {
+    in_child("engine_tests::agent_tools_on_a_spreadsheet", agent_sheet);
+}
+
+#[test]
+fn agent_tools_on_a_presentation() {
+    in_child("engine_tests::agent_tools_on_a_presentation", agent_slides);
+}

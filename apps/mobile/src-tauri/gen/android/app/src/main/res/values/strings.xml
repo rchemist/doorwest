@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">"도어웨스트"</string>
+    <string name="main_activity_title">"도어웨스트"</string>
+    <string name="default_doc_name">"문서"</string>
+</resources>

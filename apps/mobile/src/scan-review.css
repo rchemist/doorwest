@@ -1,0 +1,332 @@
+/* 쪽 정리 화면(scan-review.ts): 스캔한 쪽을 옮기고·빼고, "휜 종이 펴기"를 정하는 전체 화면.
+   다른 시트·화면과 같은 토큰(--bg·--surface·--hair·--fs)을 쓰므로 밝은·어두운 모드와 글자 배율을 따라간다. */
+.scanrv {
+  position: fixed; inset: 0; z-index: 20; /* 진행 카드(.dw-progress)·알림(#toast, z 30) 아래 */
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  background: var(--bg); color: var(--ink);
+}
+.scanrv-bar {
+  min-height: calc(56px * var(--fs)); padding: 0 8px 0 4px;
+  display: flex; align-items: center; gap: 4px;
+  border-bottom: 1px solid var(--hair); background: var(--surface); flex-shrink: 0;
+}
+.scanrv-cancel {
+  min-width: calc(52px * var(--fs)); min-height: calc(44px * var(--fs)); padding: 0 8px; flex-shrink: 0; white-space: nowrap;
+  border-radius: 12px; font-size: calc(16px * var(--fs)); font-weight: 600; color: var(--ink2);
+}
+.scanrv-cancel:active { background: var(--fill); }
+.scanrv-title { flex: 1; text-align: center; font-size: calc(17px * var(--fs)); font-weight: 700; letter-spacing: -0.02em; }
+.scanrv-make {
+  min-height: calc(44px * var(--fs)); padding: 8px 16px; border-radius: 18px; flex-shrink: 0;
+  background: var(--accent); color: var(--on-accent); font-size: calc(16px * var(--fs)); font-weight: 600;
+  line-height: 1.2; text-align: center; text-wrap: balance; /* 두 줄로 접혀도 가장자리에 닿지 않게 */
+}
+.scanrv-make:disabled { opacity: 0.4; }
+.scanrv-make:active:not(:disabled) { transform: scale(0.98); }
+
+/* 2열 썬네일: 쪽 전체가 보이게(짧은 쪽은 여백), 쪽마다 번호와 단추 한 줄. */
+.scanrv-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.scanrv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 16px 18px; }
+.scanrv-cell { position: relative; border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: var(--page-shadow); }
+.scanrv-thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain; background: var(--canvas); }
+.scanrv-num {
+  position: absolute; top: 8px; left: 8px; min-width: calc(26px * var(--fs)); height: calc(26px * var(--fs));
+  padding: 0 7px; border-radius: calc(13px * var(--fs)); background: var(--ink); color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(14px * var(--fs)); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.scanrv-ops { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-top: 1px solid var(--hair); }
+.scanrv-move { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.scanrv-ops button {
+  min-width: 0; min-height: calc(44px * var(--fs)); padding: 8px 6px; border-radius: 10px; text-wrap: balance;
+  background: var(--fill); color: var(--ink); font-size: calc(13px * var(--fs)); font-weight: 600; line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; text-align: center;
+  overflow-wrap: anywhere; /* 좁은 폭·큰 글자에서 긴 낱말이 단추 밖으로 나가지 않게 줄을 바꾼다 */
+}
+.scanrv-ops button svg { flex: none; width: calc(16px * var(--fs)); height: calc(16px * var(--fs)); }
+.scanrv-ops button:disabled { opacity: 0.35; }
+.scanrv-ops button:active:not(:disabled) { background: var(--hair); }
+.scanrv-ops [data-act='remove'] { color: var(--accent-text); }
+
+/* 아래 고정 칸: 되돌리기 알림(지운 문서 알림 #undo-toast와 같은 모양) → 펴기 스위치 → 안내 한 줄. */
+.scanrv-foot {
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hair); background: var(--surface); flex-shrink: 0;
+}
+.scanrv-undobar {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 8px 6px 18px;
+  min-height: calc(52px * var(--fs)); border-radius: 16px;
+  background: var(--ink); color: var(--bg); font-size: calc(14px * var(--fs)); font-weight: 500; word-break: keep-all;
+}
+.scanrv-undobar[hidden] { display: none; }
+.scanrv-undo-msg { flex-grow: 1; }
+.scanrv-undo-btn {
+  flex-shrink: 0; padding: 10px 12px; line-height: 1.2; text-align: center; text-wrap: balance; min-height: calc(44px * var(--fs));
+  font-size: calc(14px * var(--fs)); font-weight: 700; color: color-mix(in srgb, var(--accent) 40%, var(--bg));
+}
+.scanrv-undo-btn:active { opacity: 0.7; }
+.scanrv-switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: calc(44px * var(--fs)); font-size: calc(16px * var(--fs)); font-weight: 600; cursor: pointer;
+}
+.scanrv-switch input {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0;
+  width: 51px; height: 31px; border-radius: 16px; background: var(--seg); box-shadow: inset 0 0 0 2px var(--hair);
+  position: relative; margin: 0; transition: background 0.15s, box-shadow 0.15s; cursor: inherit;
+}
+.scanrv-switch input:checked { background: var(--accent); box-shadow: none; }
+.scanrv-switch input::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.scanrv-switch input:checked::after { transform: translateX(20px); }
+.scanrv-help { margin: 0; font-size: calc(13px * var(--fs)); line-height: calc(18px * var(--fs)); color: var(--ink3); }
+
+/* 버릴지 묻는 시트: 쪽 정리 화면 안의 아래에서 올라오는 작은 시트. */
+.scanrv-scrim { position: absolute; inset: 0; z-index: 3; background: rgba(0, 0, 0, 0.32); }
+.scanrv-sheet {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0;
+  padding: 18px 16px calc(14px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0; background: var(--surface); box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+}
+.scanrv-sheet h2 { margin: 0 8px 16px; font-size: calc(20px * var(--fs)); font-weight: 700; letter-spacing: -0.025em; word-break: keep-all; }
+.scanrv-sheet-body p { margin: 0 8px 10px; font-size: calc(15px * var(--fs)); line-height: calc(23px * var(--fs)); color: var(--ink2); word-break: keep-all; }
+.scanrv-sheet-body p:last-child { margin-bottom: 16px; }
+.scanrv-sheet-ops { display: flex; flex-direction: column; gap: 4px; }
+.scanrv-sheet-ops button { min-height: calc(56px * var(--fs)); padding: 10px 12px; border-radius: 16px; line-height: 1.2; text-align: center; text-wrap: balance; font-size: calc(16px * var(--fs)); font-weight: 650; }
+.scanrv-sheet-ops button:active { opacity: 0.85; }
+.scanrv-sheet-ops [data-act='discard'] { background: var(--fill); color: var(--accent-text); }
+.scanrv-sheet-ops [data-act='keep'] { background: var(--accent); color: var(--on-accent); }
+/* 받기 시트: [받기]가 기본 단추, [취소]는 나머지 */
+.scanrv-sheet-ops [data-act='get'] { background: var(--accent); color: var(--on-accent); }
+.scanrv-sheet-ops [data-act='cancel'] { background: var(--fill); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scanrv-switch input, .scanrv-switch input::after { transition: none; }
+}
+
+/* 아주 좁은 폰(320px): 가장자리·칸 사이를 줄여 단추 글자에 자리를 더 준다 */
+@media (max-width: 360px) {
+  .scanrv-grid { gap: 8px; padding: 12px 10px 16px; }
+  .scanrv-ops { padding: 6px; gap: 4px; }
+  .scanrv-move { gap: 4px; }
+  /* 단추 안: 아이콘 위·글자 아래로 쌓아 낱말이 중간에서 꺾이지 않게 한다 */
+  .scanrv-move button { flex-direction: column; gap: 0; padding: 8px 2px; font-size: calc(11.5px * var(--fs)); }
+  .scanrv-move button svg { width: calc(14px * var(--fs)); height: calc(14px * var(--fs)); }
+  .scanrv-move button span { max-width: 100%; text-align: center; }
+  /* 머리줄: 제목을 윗줄에 통째로 두고 [취소]·[PDF 만들기]는 아랫줄에 둔다(겹치지 않게) */
+  .scanrv-bar { flex-wrap: wrap; padding: 4px 8px; row-gap: 0; }
+  .scanrv-title { order: -1; flex: 1 0 100%; padding-top: 2px; }
+  .scanrv-cancel { margin-right: auto; }
+}
+
+/* ── 자체 촬영 화면(capture-screen.ts): 네이티브 미리보기 위를 웹이 그린다 ── */
+/* 미리보기가 웹뷰 뒤에 깔리는 동안 페이지 바탕을 투명으로 둔다. */
+html.camera-on, html.camera-on body { background: transparent !important; }
+/* 바탕만 투명해서는 안 된다 — 그 밑에 깔린 홈·문서 화면이 미리보기 위로 비쳐 보인다.
+   미리보기가 보이는 동안에는 다른 화면을 거둔다(layout은 그대로 둬 다시 열 때 흔들리지 않게). */
+html.camera-on #home, html.camera-on #viewer { visibility: hidden; }
+
+.cap-screen {
+  position: fixed; inset: 0; z-index: 20; /* 진행 카드(.dw-progress)·알림(#toast, z 30) 아래 */
+  display: flex; flex-direction: column;
+  color: #fff; background: transparent; /* 띠는 검게 가리고, 사이 미리보기는 뒤의 네이티브가 나온다 */
+}
+.cap-screen [hidden] { display: none !important; }
+/* 확인 시트는 밝은 바탕이므로 글자색을 본문색으로 되돌린다(루트의 흰 기본색을 상속하지 않게). */
+.cap-screen .scanrv-sheet { color: var(--ink); }
+
+/* 윤곽: 얇은 흰 선 + 네 모서리 굵고 둥근 괄호. 채움·펄스 없음(목업). */
+.cap-quad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cap-quad-line { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.cap-corner { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 윗띠: 검은 바탕(안전 영역 포함). 닫기(X+글자) | 자동 촬영 캡슐 | 손전등. */
+.cap-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: #000; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+}
+.cap-topbtn {
+  min-width: calc(56px * var(--fs)); min-height: 52px; border: 0; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: rgba(255, 255, 255, 0.85); font-size: calc(10.5px * var(--fs)); font-weight: 600; white-space: nowrap;
+}
+.cap-topbtn svg { width: 22px; height: 22px; }
+.cap-topbtn:active { opacity: 0.72; }
+.cap-topbtn[aria-pressed='true'] { color: #ffd60a; } /* 손전등 켬 */
+.cap-auto {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff;
+  font-size: calc(12.5px * var(--fs)); font-weight: 600; white-space: nowrap;
+}
+.cap-auto:active { opacity: 0.72; }
+.cap-auto-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffd60a; }
+.cap-auto[aria-pressed='false'] { color: rgba(255, 255, 255, 0.55); }
+.cap-auto[aria-pressed='false'] .cap-auto-dot { opacity: 0; }
+
+/* 미리보기 칸: 위·아래 검은 띠 사이. 바탕은 투명(네이티브 미리보기)이다. */
+.cap-view { position: relative; flex: 1; min-height: 0; }
+
+/* 안내 한 줄(aria-live): 평소에는 미리보기 아래 흰 글자+그림자, 찍은 직후만 위쪽 어두운 알약. */
+.cap-hint {
+  position: absolute; left: 0; right: 0; bottom: 16px; margin: 0; z-index: 1;
+  text-align: center; font-size: calc(14px * var(--fs)); font-weight: 600; color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); word-break: keep-all; pointer-events: none;
+}
+.cap-hint-shot {
+  left: 50%; right: auto; transform: translateX(-50%); top: 12px; bottom: auto;
+  width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 16px;
+  background: rgba(0, 0, 0, 0.55); text-shadow: none; font-size: calc(13px * var(--fs)); white-space: nowrap;
+}
+.cap-hint:empty { display: none; }
+
+/* 아랫띠: 검은 바탕. 모드 글자 고르기 + 사진/겹썸네일 · 셔터(78pt) · 완료 알약. */
+.cap-bottom {
+  display: flex; flex-direction: column; gap: 14px; background: #000;
+  padding: 12px 24px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+/* 모드 고르기(한 쪽 | 책 두 쪽): 글자만, 고른 쪽은 노랑. */
+.cap-modes { display: flex; justify-content: center; gap: 22px; }
+.cap-modes button {
+  border: 0; background: transparent; color: rgba(255, 255, 255, 0.55);
+  font-size: calc(13px * var(--fs)); font-weight: 600; padding: 6px 4px; white-space: nowrap;
+}
+.cap-modes button[aria-pressed='true'] { color: #ffd60a; }
+
+.cap-ops { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.cap-left { justify-self: start; display: flex; align-items: center; min-width: 64px; min-height: 62px; }
+/* 첫 장 전: 사진 타일(테두리 상자+사진 글자). */
+.cap-import {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 64px; min-height: 62px; border: 0; background: transparent; padding: 0;
+  color: rgba(255, 255, 255, 0.85); font-size: calc(10.5px * var(--fs)); font-weight: 600;
+}
+.cap-import:active { opacity: 0.72; }
+.cap-import-tile {
+  width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, 0.5);
+  display: flex; align-items: center; justify-content: center;
+}
+.cap-import-tile svg { width: 22px; height: 22px; }
+/* 찍은 뒤: 겹썸네일 + 노랑 개수 알약. 누르면 정리 화면(검토 흐름)으로 간다. */
+.cap-stack { position: relative; width: 56px; height: 62px; border: 0; background: transparent; padding: 0; }
+.cap-stack:active { opacity: 0.72; }
+.cap-stack-back {
+  position: absolute; left: 6px; top: 2px; width: 44px; height: 52px; border-radius: 6px;
+  background: #d9d3c7; transform: rotate(-8deg);
+}
+.cap-stack-top {
+  position: absolute; left: 6px; top: 2px; width: 44px; height: 52px; border-radius: 6px;
+  background: #f2eee6; border: 2px solid #fff; box-sizing: border-box; overflow: hidden;
+}
+.cap-done-thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cap-done-count {
+  position: absolute; right: -4px; top: -6px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 11px; background: #ffd60a; color: #000;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+/* 셔터 78pt: 흰 테두리+흰 속, 자동 세기는 노랑 고리. */
+.cap-shutter {
+  position: relative; width: 78px; height: 78px; border-radius: 50%; justify-self: center;
+  border: 4px solid #fff; background: transparent; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.cap-shutter::after { content: ''; width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform 0.12s; }
+.cap-shutter:active::after { transform: scale(0.9); }
+.cap-ring { position: absolute; inset: -8px; width: 86px; height: 86px; transform: rotate(-90deg); pointer-events: none; }
+.cap-ring-bar { fill: none; stroke: #ffd60a; stroke-width: 4; stroke-linecap: round; opacity: 0; transition: opacity 0.15s; }
+/* 완료: 노랑 알약. 첫 장 전에는 가린다. */
+.cap-done {
+  justify-self: end; height: 40px; padding: 0 18px; border-radius: 20px; border: 0;
+  background: #ffd60a; color: #000; font-size: calc(15px * var(--fs)); font-weight: 700; white-space: nowrap;
+}
+.cap-done:active { opacity: 0.85; }
+.cap-done:disabled { opacity: 0.45; }
+
+/* 찍었을 때 하얗게 한 번 번쩍(줄인 움직임이면 생략). */
+.cap-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
+.cap-flash.run { animation: cap-flash 180ms ease-out; }
+@keyframes cap-flash { from { opacity: 0.85; } to { opacity: 0; } }
+
+/* 권한 거절 화면: 미리보기 없이 뜬다(불투명 바탕, 버림 묻기와 같은 단추 규모). */
+.cap-denied {
+  position: absolute; inset: 0; z-index: 4; padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: var(--bg); color: var(--ink);
+}
+.cap-denied-msg { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 600; text-align: center; word-break: keep-all; }
+.cap-denied-ops { display: flex; flex-direction: column; gap: 4px; width: min(320px, 100%); }
+.cap-denied-ops button { min-height: calc(48px * var(--fs)); padding: 10px 12px; border-radius: 14px; font-size: calc(16px * var(--fs)); font-weight: 650; text-align: center; }
+.cap-denied-ops button:active { opacity: 0.85; }
+.cap-denied-ops [data-act='settings'] { background: var(--accent); color: var(--on-accent); }
+.cap-denied-ops [data-act='close'] { background: var(--fill); color: var(--ink); }
+
+/* 아주 좁은 폰(320px): 띠 안쪽 여백·글자 크기를 줄여 단추가 화면 안에 다 들어간다 */
+@media (max-width: 360px) {
+  .cap-top { padding-left: 8px; padding-right: 8px; gap: 4px; }
+  .cap-topbtn { min-width: calc(48px * var(--fs)); }
+  .cap-auto { padding: 0 10px; }
+  .cap-bottom { padding-left: 16px; padding-right: 16px; }
+  .cap-modes { gap: 16px; }
+  .cap-import, .cap-left { min-width: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-flash.run { animation: none; } /* 번쩍 없음 */
+  .cap-ring-bar, .cap-shutter::after { transition: none; }
+}
+
+/* ── 모서리 고치기 편집기(scan-corners.ts): 원본 사진 위에서 네 꼭짓점을 끌어 맞춘다.
+   사진이 화면을 채우므로 촬영 화면처럼 어두운 바탕·흰 글자를 쓴다. ── */
+.cnr {
+  position: fixed; inset: 0; z-index: 21; /* 쪽 정리(20) 위, 진행 카드·알림(30) 아래 */
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  background: #111; color: #fff;
+}
+.cnr [hidden] { display: none !important; }
+.cnr-bar {
+  min-height: calc(56px * var(--fs)); padding: 0 8px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 4px;
+}
+.cnr-btn {
+  min-width: calc(52px * var(--fs)); min-height: calc(44px * var(--fs)); padding: 0 10px; border-radius: 12px;
+  color: #fff; font-size: calc(15px * var(--fs)); font-weight: 600; white-space: nowrap;
+}
+.cnr-btn:disabled { opacity: 0.4; }
+.cnr-btn:active:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+.cnr-title { flex: 1; text-align: center; font-size: calc(16px * var(--fs)); font-weight: 700; letter-spacing: -0.02em; }
+.cnr-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.cnr-stage { position: relative; flex: none; touch-action: none; }
+.cnr-photo { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.cnr-quad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cnr-quad-fill { fill: rgba(52, 199, 89, 0.18); }
+.cnr-quad-line { fill: none; stroke: rgb(52, 199, 89); stroke-width: 2.5; stroke-linejoin: round; }
+/* 손잡이: 보이는 점(18px)과 손가락·키보드 영역(44px)을 나눈다. 끌기는 포인터 이벤트라 touch-action: none이 필요하다. */
+.cnr-h {
+  position: absolute; width: calc(44px * var(--fs)); height: calc(44px * var(--fs));
+  transform: translate(-50%, -50%); border-radius: 50%; touch-action: none;
+  display: grid; place-items: center;
+}
+.cnr-h::after {
+  content: ''; width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95); border: 2.5px solid rgb(52, 199, 89);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.cnr-h:active::after { background: rgb(52, 199, 89); }
+.cnr-h:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.cnr-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); flex-shrink: 0; }
+.cnr-apply {
+  width: 100%; min-height: calc(52px * var(--fs)); border-radius: 16px;
+  background: var(--accent); color: var(--on-accent); font-size: calc(17px * var(--fs)); font-weight: 700;
+}
+.cnr-apply:disabled { opacity: 0.4; }
+.cnr-apply:active:not(:disabled) { transform: scale(0.99); }
+/* 확대경: 끌고 있는 꼭짓점 주변을 2.5배로. 자리는 편집기가 손가락에서 먼 쪽에 정한다. */
+.cnr-loupe {
+  position: fixed; width: 110px; height: 110px; border-radius: 50%; overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.9); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  pointer-events: none; z-index: 2; background: #222;
+}
+.cnr-loupe canvas { width: 110px; height: 110px; display: block; }

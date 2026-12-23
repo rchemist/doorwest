@@ -1,0 +1,80 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "title": "도어웨스트",
+        "width": 1100,
+        "height": 900,
+        "minWidth": 420,
+        "minHeight": 600,
+        "dragDropEnabled": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "category": "Productivity",
+    "copyright": "© Rchemist Co.,ltd.",
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "hardenedRuntime": true
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "hwp"
+        ],
+        "name": "HWP",
+        "role": "Editor",
+        "rank": "Default"
+      },
+      {
+        "ext": [
+          "hwpx"
+        ],
+        "name": "HWPX",
+        "role": "Editor",
+        "rank": "Default"
+      },
+      {
+        "ext": [
+          "pdf"
+        ],
+        "name": "PDF",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "docx",
+          "doc"
+        ],
+        "name": "Word",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "xlsx",
+          "xls"
+        ],
+        "name": "Excel",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "pptx",
+          "ppt"
+        ],
+        "name": "PowerPoint",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ]
+  }
+}

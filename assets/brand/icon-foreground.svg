@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-18 -18 136 136">
+  <!-- Android 적응형 아이콘 전경(108dp 캔버스, 안전 영역 안) -->
+  <path d="M28 16 H60 L72 28 V84 H58 V58 A8 8 0 0 0 42 58 V84 H28 Z" fill="#FFFFFF"/>
+  <path d="M60 16 V28 H72 Z" fill="#000000" opacity="0.14"/>
+</svg>

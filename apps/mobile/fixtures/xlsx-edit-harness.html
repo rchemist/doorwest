@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>xlsx edit harness</title>
+<div id="pages"></div>
+<script type="module">
+const { open } = await import('/src/office-xlsx.ts'); // zoom.ts가 #pages를 읽으므로 먼저 둔다
+const toB64 = (u) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+// 수식 칸을 값으로 고친 뒤 되돌리기(undoText) → 저장 바이트의 시트 XML을 돌려준다. steps: [['set'|'undo', id, text], ...]
+window.run = async (b64, steps) => {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const root = document.createElement('div');
+  document.body.appendChild(root);
+  const doc = await open(root, bytes, { loadStep: async () => {}, toast: () => {}, cssScale: () => 1 });
+  const ed = doc.edit;
+  for (const [op, id, text] of steps) (op === 'undo' ? ed.undoText : ed.setText).call(ed, id, text);
+  return toB64(await ed.save());
+};
+window.ready = true;
+</script>

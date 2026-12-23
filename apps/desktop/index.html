@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>도어웨스트</title>
+    <link rel="stylesheet" href="/src/app.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="titlebar-host"></div>
+      <div id="cmd-host"></div>
+      <div id="tabbar"><div id="tabs"></div><button id="new-tab" type="button"></button></div>
+      <div id="main">
+        <div id="side">
+          <div id="thumbs-host"></div>
+        </div>
+        <section id="host"><div id="home"></div></section>
+        <aside id="ai-panel" hidden></aside>
+      </div>
+      <div id="statusbar-host"></div>
+    </div>
+    <div id="print-host" aria-hidden="true"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
