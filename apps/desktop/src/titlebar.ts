@@ -1,6 +1,7 @@
 // 위쪽 통합 제목 표시줄(모든 형식 공용): 창 단추 자리 + 형식 배지·파일 이름·편집됨 +
 // 오른쪽 위험 칩 자리(W1R까지 숨김)·찾기·AI 단추(목업 Main.dc.html).
-// 창 끌기는 data-tauri-drag-region으로, 단추에는 개별 drag를 끈다.
+// 창 끌기는 data-tauri-drag-region="deep"으로 막대 전체에 건다. 단추와 입력 칸은 Tauri가 알아서 뺀다.
+// 끌기에는 권한 core:window:allow-start-dragging이 따로 필요하다(core:default에 없다).
 import { isWindows, shortcutLabel } from './platform';
 import type { Menu, MenuKind } from './menu-model';
 import { WinMenu } from './win-menu';
@@ -46,19 +47,20 @@ export class Titlebar {
   constructor(hooks: TitlebarHooks) {
     this.element = document.createElement('header');
     this.element.id = 'titlebar';
-    this.element.setAttribute('data-tauri-drag-region', '');
+    this.element.setAttribute('data-tauri-drag-region', 'deep');
 
     // 창 단추(닫기·축소·확대)는 macOS가 그린다(titleBarStyle Overlay). 여기에는 그 자리만
     // 비워 둔다 — 앱이 따로 그리면 실제 단추와 겹쳐 두 벌로 보인다.
     const lights = document.createElement('div');
     lights.className = 'lights';
-    lights.setAttribute('data-tauri-drag-region', '');
     // Windows는 창 단추가 네이티브 제목 막대에 있어 이 자리에 앱 메뉴를 둔다.
-    if (isWindows) this.winMenu = new WinMenu();
+    if (isWindows) {
+      this.winMenu = new WinMenu();
+      this.winMenu.element.setAttribute('data-tauri-drag-region', 'false');
+    }
 
     const center = document.createElement('div');
     center.className = 'title-center';
-    center.setAttribute('data-tauri-drag-region', '');
     this.badgeEl = document.createElement('span');
     this.badgeEl.className = 'kind-badge';
     this.nameEl = document.createElement('span');

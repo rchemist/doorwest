@@ -506,3 +506,35 @@ mod dialog_tests {
         assert_eq!(start_dir(&Some(tmp.to_string_lossy().into_owned())), Some(tmp));
     }
 }
+
+#[cfg(test)]
+mod permission_tests {
+    use tauri::ipc::{CallbackFn, InvokeBody};
+    use tauri::test::{get_ipc_response, mock_builder, INVOKE_KEY};
+    use tauri::webview::InvokeRequest;
+
+    /// 제목 막대를 끌면 Tauri가 이 명령을 부른다. 권한 파일이 막으면 창이 움직이지 않는다.
+    #[test]
+    fn the_main_window_may_be_dragged() {
+        let mut context = tauri::generate_context!(test = true);
+        context.config_mut().app.windows.clear();
+        let app = mock_builder().build(context).unwrap();
+        let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        let url = if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" };
+        let answer = get_ipc_response(
+            &window,
+            InvokeRequest {
+                cmd: "plugin:window|start_dragging".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: url.parse().unwrap(),
+                body: InvokeBody::default(),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        );
+        assert!(answer.is_ok(), "{answer:?}");
+    }
+}

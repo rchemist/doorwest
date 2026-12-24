@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-desktop"
-version = "0.3.0"
+version = "0.3.1"
 description = "도어웨스트 맥 작업대"
 license = "MIT"
 edition = "2021"
@@ -69,6 +69,7 @@ features = ["Data_Pdf", "Foundation", "Graphics_Imaging", "Storage", "Storage_St
 version = "0.39"
 
 [dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.release]

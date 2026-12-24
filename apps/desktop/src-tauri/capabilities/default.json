@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "주 창의 기본 권한",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
 }
