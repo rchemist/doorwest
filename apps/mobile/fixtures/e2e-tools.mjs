@@ -17,6 +17,10 @@ const outDir = path.resolve(process.argv[2] ?? path.join(app, '.e2e-out'));
 mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
+// E2E_SHARD=k/n(0부터): 서로 독립인 시험 묶음을 n개로 나눠 k번째 몫만 한다. 없으면 전부.
+const [shardNo, shardCount] = (process.env.E2E_SHARD ?? '0/1').split('/').map(Number);
+let unit = 0;
+const mine = () => unit++ % shardCount === shardNo;
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`); };
 
 // ── 엔진(Node): 시험 문서의 글자 자리 찾기와 저장본 확인 ──
@@ -376,6 +380,7 @@ async function wrapSuite() {
   const SETS = [['ko-KR', 'ko'], ['en-US', 'en'], ['de-DE', 'de'], ['fr-FR', 'fr'], ['es-ES', 'es'], ['pt-BR', 'pt'], ['vi-VN', 'vi']];
   for (const width of (process.env.E2E_WRAP_W ?? '320,360,390').split(',').map(Number)) {
     for (const [tag, lang] of SETS.filter(([, l]) => !process.env.E2E_WRAP_LANGS || process.env.E2E_WRAP_LANGS.split(',').includes(l))) {
+      if (!mine()) continue;
       const label = (area, fs) => `${area} @${width} --fs ${fs} (${lang})`;
       const snap = async (page, area, sel, expect, extras = []) => {
         for (const fs of [1, 1.3]) {
@@ -493,7 +498,7 @@ if (process.env.E2E_EN_SMOKE) {
 async function savedBytes(page) { return Buffer.from(await page.evaluate(() => window.__savedB64()), 'base64'); }
 
 // ── HWP: 표시 도구 ──
-{
+if (mine()) {
   const src = readFileSync(path.join(here, 'consent-checkbox.hwp'));
   const d = openHwp(src);
   const info = JSON.parse(d.getPageInfo(0));
@@ -557,7 +562,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── HWP: 한 번에 채우기 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('field-trip-form.hwp');
   await page.evaluate(() => localStorage.setItem('dw.myinfo.v2', JSON.stringify({ people: [
     { id: 'me', relation: 'me', fields: { name: '김도어', phone: '010-1111-2222' } },
@@ -583,7 +588,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── HWP: 한 번에 채우기 — 아이가 없으면 학생 칸은 처음에 꺼 둔다(부모 이름이 학생 칸에 들어가지 않게) ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('field-trip-form.hwp');
   await page.evaluate(() => localStorage.setItem('dw.myinfo.v2', JSON.stringify({ people: [
     { id: 'me', relation: 'me', fields: { name: '김도어', phone: '01011112222', birth: '19800210' } },
@@ -606,7 +611,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── HWP: 이름 도장 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('field-trip-form.hwp');
   await page.evaluate(() => localStorage.setItem('dw.myinfo.v2', JSON.stringify({ people: [
     { id: 'me', relation: 'me', fields: { name: '김도어' } },
@@ -673,7 +678,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── HWP·PDF: "(인)·(서명)" 자리 찾기 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('sign-form.hwp');
   await page.click('#btn-edit');
   await sleep(500);
@@ -703,7 +708,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
   check('stamp centered on (인) line', !!kim && Math.abs(cy - (kim.y - 5)) < 16 && cx > kim.x + 20, `img c=(${cx.toFixed(0)},${cy.toFixed(0)}) 김=(${kim?.x},${kim?.y})`);
   await ctx.close();
 }
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await page.click('#btn-edit');
   await sleep(600);
@@ -723,7 +728,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── PDF: 표시 도구(그림 ✓) ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await shot(page, 'pdf-0-open');
   await page.click('#btn-edit', { timeout: 8000 });
@@ -762,7 +767,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── HWP: 보내기 전 점검 ──
-{
+if (mine()) {
   const src = readFileSync(path.join(here, 'pii-form.hwp'));
   const { ctx, page } = await openWith('pii-form.hwp');
   await page.click('#btn-share');
@@ -783,7 +788,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── HWP: 점검 시트의 미리 보기는 보내지 않고 찾은 자리를 강조한다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.hwp');
   await page.click('#btn-share');
   await page.click('[data-send="orig"]');
@@ -797,7 +802,7 @@ async function savedBytes(page) { return Buffer.from(await page.evaluate(() => w
 }
 
 // ── PDF로 보내기에도 점검: HWP는 가린 사본을 조판, DOCX는 인쇄 쪽 글자를 가린다 ──
-for (const file of ['pii-form.hwp', 'pii-form.docx']) {
+if (mine()) for (const file of ['pii-form.hwp', 'pii-form.docx']) {
   const { ctx, page } = await openWith(file);
   await page.click('#btn-share');
   await page.click('[data-send="pdf"]');
@@ -812,7 +817,7 @@ for (const file of ['pii-form.hwp', 'pii-form.docx']) {
 }
 
 // ── HWP: 번호 없는 문서는 점검 시트 없이 바로 보낸다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp');
   await page.click('#btn-share');
   await page.click('[data-send="orig"]');
@@ -823,7 +828,7 @@ for (const file of ['pii-form.hwp', 'pii-form.docx']) {
 }
 
 // ── PDF: 보내기 전 점검 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.pdf');
   await page.click('#btn-share');
   await page.click('[data-send="orig"]');
@@ -843,7 +848,7 @@ for (const file of ['pii-form.hwp', 'pii-form.docx']) {
 }
 
 // ── DOCX: 보내기 전 점검 ──
-{
+if (mine()) {
   const src = readFileSync(path.join(here, 'pii-form.docx'));
   const { ctx, page } = await openWith('pii-form.docx');
   await page.click('#btn-share');
@@ -861,7 +866,7 @@ for (const file of ['pii-form.hwp', 'pii-form.docx']) {
 }
 
 // ── PDF: 직접 가리기 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await page.click('#btn-edit', { timeout: 8000 });
   await sleep(800);
@@ -920,7 +925,7 @@ const jpegSize = (bytes) => {
   }
   return null;
 };
-{
+if (mine()) {
   const srcLen = readFileSync(path.join(here, 'resume-form.hwp')).length;
   const { ctx, page } = await openWith('resume-form.hwp');
   await page.click('#btn-edit');
@@ -978,7 +983,7 @@ const jpegSize = (bytes) => {
   check('photo fills the cell (≥ 80% width)', !!inside && imgC.w >= cell.w * 0.8, imgC ? `${(imgC.w / cell.w).toFixed(2)}` : '');
   await ctx.close();
 }
-{
+if (mine()) {
   // 칸이 아닌 자리를 누르면 띄워 놓는다(끌고 크기를 바꿀 수 있는 틀)
   const { ctx, page } = await openWith('resume-form.hwp');
   await page.click('#btn-edit');
@@ -995,7 +1000,7 @@ const jpegSize = (bytes) => {
   await shot(page, 'photo-5-float');
   await ctx.close();
 }
-{
+if (mine()) {
   const srcLen = readFileSync(path.join(here, 'consent-nofield.pdf')).length;
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await page.click('#btn-edit');
@@ -1025,7 +1030,7 @@ const jpegSize = (bytes) => {
 }
 
 // ── PDF: 글상자 지우기 ×는 고른 것만 보이고, 사진·서명은 글자를 피해 빈 곳에 놓인다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await page.click('#btn-edit');
   await sleep(700);
@@ -1071,7 +1076,7 @@ const jpegSize = (bytes) => {
 }
 
 // ── HWP: 가리기 도구는 흐림 + 안내 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp');
   await page.click('#btn-edit', { timeout: 8000 });
   await sleep(500);
@@ -1084,7 +1089,7 @@ const jpegSize = (bytes) => {
 }
 
 // ── 사본 붙여 보내기: HWP 신청서 + 합성 신분증 1장 → PDF 한 파일, 마지막 쪽에 가린 사본 ──
-{
+if (mine()) {
   const pdflib = await import('pdf-lib');
   const nativePdf = readFileSync(path.join(here, 'consent-nofield.pdf'));
   const baseCount = (await pdflib.PDFDocument.load(nativePdf)).getPageCount();
@@ -1168,7 +1173,7 @@ const jpegSize = (bytes) => {
 }
 
 // ── 구형 Office: XLS는 XLSX 표 화면, DOC·PPT는 "글자만 보기" ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('legacy-sheet.xls');
   const st = await page.textContent('#doc-status');
   check('XLS opens in the sheet viewer (2 sheets, read-only)', (await page.locator('.xlsx-table').count()) === 1 && st.includes('XLS') && st.includes('시트 2개') && st.includes('읽기 전용'), st);
@@ -1185,7 +1190,7 @@ const jpegSize = (bytes) => {
   check('XLS as PDF: printed cells masked, other cells kept', !t.includes('1234568') && !t.includes('123456-01') && t.includes('1******') && t.includes('홍길동') && t.includes('92.5'), `len=${t.length}`);
   await ctx.close();
 }
-{
+if (mine()) {
   const { ctx, page } = await openWith('legacy-form.doc');
   const st = await page.textContent('#doc-status');
   check('DOC opens as text-only view', (await page.locator('.legacy-page').count()) >= 1 && st.includes('DOC') && st.includes('글자만 보기') && st.includes('읽기 전용'), st);
@@ -1203,7 +1208,7 @@ const jpegSize = (bytes) => {
   check('DOC find highlights a hit', (await page.locator('.find-hit').count()) >= 1);
   await ctx.close();
 }
-{
+if (mine()) {
   // PDF 찾기: PDF.js 글자 조각에서 찾아 쪽 위에 하이라이트를 얹는다(공백 차이는 무시)
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await page.click('#btn-more');
@@ -1226,7 +1231,7 @@ const jpegSize = (bytes) => {
   check('PDF find says none for missing text', (await page.locator('.find-hit').count()) === 0 && (await page.textContent('.find-count')) === '없음');
   await ctx.close();
 }
-{
+if (mine()) {
   // 원래 형식(DOC) 보내기: 번호는 가릴 수 없으니 가리기 단추 없이 안내하고, 그대로 보내거나 취소만
   const { ctx, page } = await openWith('legacy-form.doc');
   await page.click('#btn-share');
@@ -1240,7 +1245,7 @@ const jpegSize = (bytes) => {
   check('DOC cancel sends nothing', (await page.evaluate(() => window.__sharedCopy ?? 0)) === 0);
   await ctx.close();
 }
-{
+if (mine()) {
   const { ctx, page } = await openWith('legacy-form.doc');
   await page.click('#btn-share');
   await page.click('[data-send="pdf"]');
@@ -1252,7 +1257,7 @@ const jpegSize = (bytes) => {
   check('DOC as PDF: numbers masked, phone and text kept', !t.includes('1234568') && !t.includes('123456-01') && t.includes('1******') && t.includes('010-1234-5678') && t.includes('홍길동') && t.includes('글자만보여드려요'), `len=${t.length}`);
   await ctx.close();
 }
-{
+if (mine()) {
   const { ctx, page } = await openWith('legacy-slides.ppt');
   const st = await page.textContent('#doc-status');
   check('PPT opens as text-only slides', (await page.locator('.legacy-page').count()) === 2 && st.includes('PPT') && st.includes('글자만 보기') && st.includes('2장') === false, st);
@@ -1260,14 +1265,14 @@ const jpegSize = (bytes) => {
   check('PPT shows slide text', txt.includes('학부모 안내') && txt.includes('글상자 안의 글자') && txt.includes('둘째 장 제목'));
   await ctx.close();
 }
-{
+if (mine()) {
   // 이름과 내용이 어긋난 문서: .doc 이름의 DOCX(ZIP)는 DOCX로 연다
   const { ctx, page } = await openWith('pii-form.docx', { asName: 'resume.doc' });
   const st = await page.textContent('#doc-status');
   check('.doc named DOCX opens as DOCX', (await page.locator('.docx-page').count()) >= 1 && st.includes('DOCX'), st);
   await ctx.close();
 }
-{
+if (mine()) {
   // 못 읽는 구형 문서(깨진 .doc): 열기 실패 대신 안내와 돌아갈 길
   const bad = path.join(outDir, 'bad.doc');
   writeFileSync(bad, Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(600, 7)]));
@@ -1280,7 +1285,7 @@ const jpegSize = (bytes) => {
 }
 
 // ── 제출 기한 띠: 찾으면 띠·목록·캘린더 넘기기·홈 D-n, 기한 말이 없으면 아무것도 안 뜬다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('notice-deadline.hwp');
   await page.waitForSelector('.deadline-band', { timeout: 8000 }).catch(() => {});
   const band = page.locator('.deadline-band');
@@ -1336,7 +1341,7 @@ const jpegSize = (bytes) => {
   check('home D-n stays after closing the band', /D-(day|\d+)/.test(await rowSub('notice-deadline.hwp')));
   await ctx.close();
 }
-{
+if (mine()) {
   const { ctx, page } = await openWith('notice-nodeadline.hwp');
   await sleep(3000);
   check('no band when the date has no deadline word', (await page.locator('.deadline-band').count()) === 0);
@@ -1345,13 +1350,13 @@ const jpegSize = (bytes) => {
   check('no D-n on home when nothing found', !/D[-+]/.test(await page.evaluate(() => document.querySelector('#recents li .sub')?.textContent ?? '')));
   await ctx.close();
 }
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await sleep(3000);
   check('no band for PDF without dates', (await page.locator('.deadline-band').count()) === 0);
   await ctx.close();
 }
-{
+if (mine()) {
   const f = path.join(outDir, 'notice.docx');
   writeFileSync(f, (await import('./ooxml-fixtures.mjs')).noticeDocx());
   const { ctx, page } = await openWith('notice.docx', { from: f });
@@ -1361,7 +1366,7 @@ const jpegSize = (bytes) => {
 }
 
 // ── 읽기 모드: header reader로 흐름형 읽기 화면, 글자 크기, 쪽 보기로 돌아가면 자리 유지, 문서는 그대로 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('field-trip-form.hwp');
   check('header reader button shown for HWP (44px+)', await page.locator('#btn-reader').isVisible() && (await page.locator('#btn-reader').boundingBox()).width >= 44);
   check('header reader button starts unpressed', (await page.getAttribute('#btn-reader', 'aria-pressed')) === 'false');
@@ -1414,8 +1419,8 @@ const jpegSize = (bytes) => {
   check('edit-less read round trip leaves the document unchanged', (await page.textContent('#doc-status')).includes('읽기 전용'));
   await ctx.close();
 }
-{
-  // 여러 쪽 문서: 보던 쪽에서 읽기 시작, 읽다가 돌아가면 읽던 자리의 쪽으로
+// 여러 쪽 합성 문서(읽기 화면·읽어 주기 묶음이 같이 쓴다).
+function writeLongDoc() {
   const d = rh.HwpDocument.createEmpty();
   d.createBlankDocument();
   const sayj = (r) => { const j = JSON.parse(r); if (j.ok === false) throw new Error(r); return j; };
@@ -1424,11 +1429,15 @@ const jpegSize = (bytes) => {
     sayj(d.insertText(0, p, 0, line));
     sayj(d.splitParagraph(0, p, [...line].length));
   }
-  const longBytes = Buffer.from(d.exportHwp());
+  const f = path.join(outDir, 'reader-long.hwp');
+  writeFileSync(f, Buffer.from(d.exportHwp()));
+  return { d, f };
+}
+if (mine()) {
+  // 여러 쪽 문서: 보던 쪽에서 읽기 시작, 읽다가 돌아가면 읽던 자리의 쪽으로
+  const { d, f } = writeLongDoc();
   const pages = d.pageCount();
   const pageOfOrd = (o) => JSON.parse(d.getPageOfPosition(0, o)).page;
-  const f = path.join(outDir, 'reader-long.hwp');
-  writeFileSync(f, longBytes);
   const { ctx, page } = await openWith('reader-long.hwp', { from: f });
   check('long fixture has several pages', pages >= 4, `${pages}`);
   // 쪽 보기에서 3쪽(인덱스 2)으로 스크롤
@@ -1523,7 +1532,7 @@ const pageIndexNow = (page) => page.evaluate(() => {
   return [...document.querySelectorAll('#pages > .page')].findIndex((e) => e.getBoundingClientRect().bottom > top);
 });
 const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el = document.querySelectorAll('#pages > .page')[k]; document.getElementById('pages').scrollTop = el.offsetTop - 64; }, i); await sleep(500); };
-{
+if (mine()) {
   // DOCX: 문단·글자가 읽기 화면에 나오고, 베타 안내는 없고, 쪽 보기로 돌아간다
   const { ctx, page } = await openWith('pii-form.docx');
   check('header reader shown for DOCX', await page.locator('#btn-reader').isVisible());
@@ -1544,7 +1553,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('no header reader while editing DOCX', !(await page.locator('#btn-reader').isVisible()));
   await ctx.close();
 }
-{
+if (mine()) {
   // 여러 쪽 DOCX: 보던 쪽에서 읽기 시작, 돌아가면 읽던 쪽으로(쪽 구획 근사)
   const f = path.join(outDir, 'paged.docx');
   writeFileSync(f, (await import('./ooxml-fixtures.mjs')).pagedDocx(8));
@@ -1566,7 +1575,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('DOCX returning lands on the page being read (±1)', Math.abs(back - 2) <= 1, `back=${back} ord=${t0}`);
   await ctx.close();
 }
-{
+if (mine()) {
   // PDF: 베타 안내 상시, 본문 글자, 줄·문단 묶기, 쪽 보기 복귀
   const { ctx, page } = await openWith('consent-nofield.pdf');
   await sleep(800);
@@ -1592,7 +1601,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('beta note hidden again after closing', await page.locator('#reader .rd-note').isHidden());
   await ctx.close();
 }
-{
+if (mine()) {
   // 여러 쪽 PDF(시험 중 생성): 쪽 번호가 정확히 유지된다
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -1622,7 +1631,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('PDF returning lands on exactly the page being read', at === 6 && back === 6, `read=${at} back=${back}`);
   await ctx.close();
 }
-{
+if (mine()) {
   // 글자 없는 PDF(그림만): 막다른 길 없이 토스트로 알리고 읽기 화면은 열지 않는다
   const pdf = await PDFDocument.create();
   const png = await pdf.embedPng(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
@@ -1638,7 +1647,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('image-only PDF: page view still usable', (await page.locator('.page canvas').count()) >= 1 && await page.locator('#capsule').isVisible());
   await ctx.close();
 }
-{
+if (mine()) {
   // ── 읽어 주기: 가짜 OS 다리(window.DoorWestSpeech)로 읽는 순서·강조·멈춤을 본다 ──
   const fake = () => {
     window.__sp = { speaks: [], stops: 0 };
@@ -1755,9 +1764,9 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('row hides when the speech bridge disappears', await page.locator('#reader .rd-voice').isHidden());
   await ctx.close();
 }
-{
+if (mine()) {
   // 긴 문서: 읽는 동안 뒤쪽 덩어리가 도착해도 끊기지 않고 문서 순서대로 이어 읽는다
-  const f = path.join(outDir, 'reader-long.hwp');
+  const { f } = writeLongDoc();
   const { ctx, page } = await openWith('reader-long.hwp', { from: f });
   await page.evaluate(() => { window.__sp = { speaks: [], stops: 0 }; window.DoorWestSpeech = { speak: (t, r, id) => { window.__sp.speaks.push({ t, r, id }); return true; }, stop: () => { window.__sp.stops++; } }; });
   // 뒤쪽 덩어리는 reader.ts의 idle()(requestIdleCallback)로만 이어 붙는다. 재생을 누를 때까지 그 호출을 붙잡아
@@ -1781,7 +1790,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('long doc: stops by itself at the end', (await page.textContent('#reader .rd-play')).trim() === '읽어 주기');
   await ctx.close();
 }
-{
+if (mine()) {
   // 아직 읽기 모드가 없는 Office 형식에서는 header reader가 없다
   for (const [file, as] of [['legacy-sheet.xls', 'XLS'], ['legacy-slides.ppt', 'PPT'], ['legacy-form.doc', 'DOC']]) {
     const { ctx, page } = await openWith(file);
@@ -1798,7 +1807,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── AI에게 넘기기: 더보기 → 시트·미리 보기 가림·질문 바꾸기·복사하기 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.hwp');
   // 복사하기가 쓰는 clipboard를 시험 안에서 가짜로 받는다(보이는 글과 복사되는 글이 같은지 본다).
   await page.evaluate(() => {
@@ -1838,7 +1847,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
   check('AI send shares the preview as text, not a file', sent.n === 1 && sent.files === 0 && sent.text === previewNow, JSON.stringify({ n: sent.n, files: sent.files, len: String(sent.text).length }));
   await ctx.close();
 }
-{
+if (mine()) {
   // 글자가 없는 문서(그림만 PDF): 시트가 뜨지 않고 토스트로 알린다
   const pdf = await PDFDocument.create();
   const png = await pdf.embedPng(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
@@ -1855,7 +1864,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── AI에게 넘기기 "파일로": [글로|파일로] 고르기 — 파일로는 문서 전체 PDF를 공유 화면으로 ──
-{
+if (mine()) {
   // 연결된 상태(여기서 물어보기 단추가 보이는지 본다) + print_doc 목이 끝낼 수 있게 기본 PDF 바이트
   const { ctx, page } = await openWith('pii-form.hwp', {
     aiStore: { provider: 'openai', format: 'openai', baseUrl: '', model: 'mock-model-a', hasKey: true },
@@ -1903,7 +1912,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── AI에게 넘기기 "파일로": PDF 문서는 작업 사본을 그대로, 가린 뒤 보낸다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.pdf');
   await page.click('#btn-more');
   await page.click('[data-act="ai"]');
@@ -1927,7 +1936,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── AI 연결: 설정 연결 → 읽기 요약 → 더보기 묻기. 목 네이티브(ai_*)로 키 없이 시험한다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.hwp');
   const closeSheet = () => page.evaluate(() => document.getElementById('scrim').click());
   // 키 없이: 더보기 시트는 예전 그대로(여기서 물어보기 없음), 설정에는 AI 행만 보인다
@@ -2098,7 +2107,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── AI 확인 시트 글로·파일로: 파일로는 PDF를 첨부로, 막히면 시트 안에서 글로 보내기 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.hwp', {
     aiStore: { provider: 'openai', format: 'openai', baseUrl: '', model: 'mock-model-a', hasKey: true },
     nativePdfB64: readFileSync(path.join(here, 'consent-nofield.pdf')).toString('base64'),
@@ -2177,7 +2186,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 넘기기도 파일로 물어보기: 질문은 두 갈래, 막히면 미리 보기와 함께 글로 보내기 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.hwp', {
     aiStore: { provider: 'openai', format: 'openai', baseUrl: '', model: 'mock-model-a', hasKey: true },
     nativePdfB64: readFileSync(path.join(here, 'consent-nofield.pdf')).toString('base64'),
@@ -2227,7 +2236,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 연결 안 됨: 두 갈래에서 모두 물어보기 단추가 없다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.hwp', {
     nativePdfB64: readFileSync(path.join(here, 'consent-nofield.pdf')).toString('base64'),
   });
@@ -2245,7 +2254,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 아래 캡슐 맞추기: 320/360/390/430px에서 삐져나가지 않고, 넘친 단추는 더보기 맨 위로 ──
-{
+if (mine()) {
   const capsuleFit = (page) => page.evaluate(() => {
     const cap = document.getElementById('capsule');
     return {
@@ -2308,7 +2317,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 글자 크기(Q5): --fs 2배에서 앱 글자가 잘리지 않는다(FAB·머리줄·도구·시트 줄) ──
-{
+if (mine()) {
   const noClip = (page, sel) => page.$$eval(sel, (els) => els.length > 0 && els.every((el) => el.scrollHeight <= el.clientHeight + 1));
   const { ctx, page } = await openWith('consent-checkbox.hwp');
   await page.click('#btn-back');
@@ -2340,7 +2349,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 // ── 쪽 정리: 가짜 스캔 3쪽 → 옮기기·빼기·되돌리기 → [PDF 만들기] → 2쪽 PDF가 새 순서로 열린다 ──
 // 네이티브 카메라는 invoke 목(scan_document/scan_read/scan_clean), OCR·펴기는 창 문풀(window.__dwScanNative)로 갈아 낀다.
 // 임의 접근 대기는 모두 단언 대상 그 자체를 기다리는 waitForSelector·waitForFunction으로 한다.
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   // 합성 스캔 3장(600×800 JPEG, 코드로 생성): 쪽마다 다른 바탕색(빨강·초록·파랑) + 흰 큰 번호.
   // 결과 PDF에서 그림을 꺼내 바탕색 픽셀로 쪽 순서를 확인한다.
@@ -2490,7 +2499,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 
 // ── 정밀 펴기: 스위치 하나(정밀만), 받기 시트·진행, 쪽 판정(원본 되돌림), 설정의 지우기 행 ──
 // 가짜 네이티브: 정밀로 펴면 .flat.jpg 경로를 돌려주고(어두운 같은 색 판). 받기·지우기는 창 상태로 흉내 낸다.
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   await page.evaluate(() => {
     const mk = (css, label) => {
@@ -2724,7 +2733,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 // ── 자체 촬영: 가짜 카메라 다리(window.__dwCameraFake)로 자동 촬영·같은 쪽 두 번 금지·수동·버림 묻기·[완료]→정리 화면 ──
 // 프레임은 시험이 window.__camEmit(frame)으로 직접 밀어 넣는다(네이티브가 분석 프레임을 주는 자리). 임의 접근 대기는
 // 단언 대상 그 자체를 기다리는 waitForFunction으로 한다.
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   await page.evaluate(() => {
     const mk = (css, label) => {
@@ -2890,7 +2899,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 촬영 화면 반응형(cam-ui): 320px·큰 글자(--fs 1.3)에서도 띠 단추가 화면 안에 다 들어간다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true, width: 320 });
   await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 600; c.height = 800;
@@ -2951,7 +2960,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 
 // ── 책 두 쪽: 책 모드로 찍으면 scan_split 목이 가른 왼쪽·오른쪽 두 쪽(왼쪽 먼저).
 // 가르기가 실패하면(깨진 입력처럼 null) 찍은 그대로 한 쪽으로 들어간다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   await page.evaluate(() => {
     const mk = (css, label) => {
@@ -3033,7 +3042,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 책 두 쪽 가르기 실패: scan_split이 null을 돌려주면 찍은 그대로 한 쪽 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 600; c.height = 800;
@@ -3084,7 +3093,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 }
 
 // ── 자체 촬영 대체·권한: 가짜 카메라가 unavailable이면 OS 스캐너로, denied면 권한 화면 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 600; c.height = 800;
@@ -3139,7 +3148,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 
 // ── 모서리 고치기: 자체 촬영 쪽의 [모서리 고치기] → 편집기에서 꼭짓점 끌기·적용 → 다시 자른 쪽으로 갈아낌.
 // 끌기는 가짜 포인터 이벤트(dispatchEvent)로 보낸다 — 실제 손가락 경로와 같은 창 이벤트를 쓴다. ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true });
   await page.evaluate(() => {
     const mk = (css, label) => {
@@ -3354,6 +3363,7 @@ const scrollToPage = async (page, i) => { await page.evaluate((k) => { const el 
 
 // ── 쪽 정리 화면 단추(좁은 폭·큰 글자): 320px, --fs 1.3에서 de·en·fr·es 단추 글자가 단추 밖으로 나가지 않는다 ──
 for (const [tag, lang] of [['de-DE', 'de'], ['en-US', 'en'], ['fr-FR', 'fr'], ['es-ES', 'es']]) {
+  if (!mine()) continue;
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true, width: 320, locale: tag });
   await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 300; c.height = 400;
@@ -3435,7 +3445,7 @@ for (const [tag, lang] of [['de-DE', 'de'], ['en-US', 'en'], ['fr-FR', 'fr'], ['
 }
 
 // ── 큰 글자(--fs 1.3, 360px): 상단 막대가 커져도 문서 첫 쪽·읽기 도구 줄이 막대 밑으로 가려지지 않는다 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { width: 360 });
   await page.evaluate(() => document.documentElement.style.setProperty('--fs', '1.3'));
   await sleep(400);
@@ -3453,7 +3463,7 @@ for (const [tag, lang] of [['de-DE', 'de'], ['en-US', 'en'], ['fr-FR', 'fr'], ['
 }
 
 // ── 썸네일 뒷채우기: Office 문서도 열지 않고 홈에서 그림이 생긴다(빌드에서 형식 모듈 import가 404 나던 결함) ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('pii-form.docx', { noDoc: true, home: true, extraDocs: ['pii-form.docx'] });
   const ok = await page.waitForFunction(() => document.querySelector('#recents li .thumb img[src^="blob:"]') !== null, null, { timeout: 20000 })
     .then(() => true, () => false);
@@ -3462,7 +3472,7 @@ for (const [tag, lang] of [['de-DE', 'de'], ['en-US', 'en'], ['fr-FR', 'fr'], ['
 }
 
 // ── 폴더: 만들기·이름 바꾸기·옮기기·지우기·정렬·뒤로·썸네일 ──
-{
+if (mine()) {
   const { ctx, page } = await openWith('consent-checkbox.hwp', { noDoc: true, home: true, extraDocs: ['field-trip-form.hwp', 'pii-form.hwp'] });
   const invokeIn = (cmd, a) => page.evaluate(([c, x]) => window.__TAURI_INTERNALS__.invoke(c, x), [cmd, a]);
   const longPress = async (loc) => {
