@@ -1,8 +1,9 @@
-# build.ps1이 Cygwin bash로 부른다: build.sh <작업 폴더(C:/…)> <동시 작업 수> <공식 LibreOffice 폴더>
+# build.ps1이 Cygwin bash로 부른다: build.sh <작업 폴더(C:/…)> <동시 작업 수> <공식 LibreOffice 폴더> <포크 주소> <커밋>
 # program/sclo.dll 하나만 LibreOffice의 정식 빌드 규칙(gbuild)과 옵션으로 만든다.
 set -e -o pipefail
 exec 2>&1
 WORK=$1; JOBS=$2; OFFICIAL=$(/usr/bin/cygpath -u "$3"); U=$(/usr/bin/cygpath -u "$WORK")
+REPO=$4 COMMIT=$5
 export PATH=$U/bin:/usr/bin:/cygdrive/c/Windows/System32:/cygdrive/c/Windows
 export HOME=$U TMP=$WORK/tmp TEMP=$WORK/tmp
 # 한국어 Windows(코드 페이지 949)에서도 외부 라이브러리의 UTF-8 소스를 바르게 읽는다. LibreOffice 쪽은 원래 -utf-8이다.
@@ -11,12 +12,21 @@ chmod +x "$U/bin/make.exe"
 
 cd "$U"
 if [ ! -d src ]; then
-  rm -rf src.tmp; mkdir src.tmp
-  tar -C src.tmp --strip-components=1 -xf dl/libreoffice-26.8.3.1.tar.xz
+  rm -rf src.tmp; git init -q src.tmp
+  git -C src.tmp config core.autocrlf false
+  git -C src.tmp fetch -q --depth 1 "$REPO" "$COMMIT"
+  git -C src.tmp checkout -q --detach FETCH_HEAD
+  [ "$(git -C src.tmp rev-parse HEAD)" = "$COMMIT" ]
+  # 공식 소스 묶음과 같은 모양으로 둔다. .git이 있으면 LibreOffice의 빌드가 하위 저장소와 훅을 챙기려 한다.
+  rm -rf src.tmp/.git
+  echo 'lo_sources_ver=26.8.3.1' > src.tmp/sources.ver
+  echo "$COMMIT" > src.tmp/doorwest-commit
   mv src.tmp src
 fi
 cd src
-grep -q 'DoorWest:' sc/source/ui/unoobj/docuno.cxx || patch -p1 < ../tmp/sc-tile-device-size.patch
+if [ "$(cat doorwest-commit 2>/dev/null)" != "$COMMIT" ]; then
+  echo "$WORK/src is not $COMMIT; use another -Work folder"; exit 1
+fi
 
 # sc의 컴파일에 쓰이는 옵션은 공식 빌드와 같게 두고, sc가 쓰지 않는 것만 끈다.
 if [ ! -f config_host.mk ]; then

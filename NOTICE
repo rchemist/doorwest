@@ -39,7 +39,7 @@ Copyright (c) 2026 rchemist — MIT License (LICENSE)
 - LibreOffice 26.8.3.1 (LibreOfficeKit, 빌드 861effc5289d539f15c4c18d1ba8579ffd78728b, 데스크톱 Office 문서 엔진) — Mozilla Public License 2.0
   — 소스: https://github.com/LibreOffice/core/tree/libreoffice-26.8.3.1 (배포본: https://www.libreoffice.org/download/)
   macOS판은 바꾸지 않은 바이너리를 그대로 씁니다. Windows판은 program\sclo.dll 하나만 고쳐 빌드한 것으로 바꾸고 나머지는 공식 배포본 그대로입니다
-  (고친 곳·원본 소스·빌드 방법: apps/desktop/engine/windows/SOURCE.md 와 같은 폴더의 패치). macOS 배포판(DMG)은 The Document Foundation의 공식 macOS 배포본(CPU 종류별, SHA-256 확인)을
+  (고친 소스: https://github.com/rchemist/libreoffice-core 의 doorwest-26.8.3 브랜치, 빌드 방법: apps/desktop/engine/windows/SOURCE.md). macOS 배포판(DMG)은 The Document Foundation의 공식 macOS 배포본(CPU 종류별, SHA-256 확인)을
   앱 안 Contents/Resources/LibreOffice.app에 담고 코드 서명만 우리 것으로 바꿉니다. 라이선스 전문(MPL-2.0과 묶음 구성요소 고지)·소스 주소는
   앱 안 Contents/Resources/licenses/LibreOffice/ 와 앱의 도움말 > 오픈소스 라이선스 화면에 있습니다. 개발 빌드는 설치돼 있는 것을 불러옵니다.
   함수표 선언(apps/desktop/src-tauri/src/engine/lok/ffi.rs)은 include/LibreOfficeKit/LibreOfficeKit.h(MPL-2.0)를 보고 옮겼습니다.

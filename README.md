@@ -29,7 +29,7 @@
 | `crates/dw-pptx` | PPTX 보기 엔진 (Rust → WebAssembly) |
 | `docs/architecture.md` | 구조와 문서 엔진 |
 
-문서 엔진은 HWP·HWPX에 [rhwp](https://github.com/edwardkim/rhwp)를, 데스크톱의 DOCX·XLSX·PPTX에 [LibreOffice](https://www.libreoffice.org/)를 씁니다. rhwp는 [우리 포크](https://github.com/rchemist/rhwp)에서 빌드합니다.
+문서 엔진은 HWP·HWPX에 [rhwp](https://github.com/edwardkim/rhwp)를, 데스크톱의 DOCX·XLSX·PPTX에 [LibreOffice](https://www.libreoffice.org/)를 씁니다. rhwp는 [우리 포크](https://github.com/rchemist/rhwp)에서 빌드합니다. LibreOffice는 공식 배포본을 쓰고, Windows에서만 파일 하나(`sclo.dll`)를 [우리 포크](https://github.com/rchemist/libreoffice-core)에서 빌드해 바꿉니다.
 
 ## 개발
 

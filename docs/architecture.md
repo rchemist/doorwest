@@ -51,7 +51,7 @@ RHWP_WITHOUT_AI=1 RHWP_DISABLE_EXTERNAL_WEBFONTS=1 RHWP_WITHOUT_PWA=1 npm run bu
 
 ### LibreOffice
 
-데스크톱은 LibreOfficeKit으로 문서를 그립니다. 앱과 다른 프로세스에서 돌기 때문에 엔진이 멈춰도 앱은 살아 있습니다. Windows용은 스프레드시트 화면이 그려지지 않는 문제를 고친 패치를 넣어 빌드합니다. 패치와 빌드 방법은 [`apps/desktop/engine/windows`](../apps/desktop/engine/windows/SOURCE.md)에 있습니다.
+데스크톱은 LibreOfficeKit으로 문서를 그립니다. 앱과 다른 프로세스에서 돌기 때문에 엔진이 멈춰도 앱은 살아 있습니다. Windows용은 스프레드시트 화면이 그려지지 않는 문제를 고친 [포크](https://github.com/rchemist/libreoffice-core)(`doorwest-26.8.3` 브랜치)에서 `sclo.dll` 하나를 빌드해 바꿉니다. 빌드 방법은 [`apps/desktop/engine/windows`](../apps/desktop/engine/windows/SOURCE.md)에 있습니다.
 
 ## AI
 

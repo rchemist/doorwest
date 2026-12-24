@@ -6,7 +6,7 @@ Windows 설치 파일(NSIS, 사용자별 설치)을 만들고 크기와 SHA-256�
 -LibreOffice  이미 풀어 둔 LibreOffice(program\ 을 담은 폴더). 없으면 공식 MSI를 내려받아
               SHA-256을 확인하고 msiexec /a로 푼다(시스템에 설치하지 않는다).
               고쳐 빌드한 엔진은 그 폴더에 doorwest-patch\ 를 둔다: SOURCE.md(바탕이 된 원본 태그·
-              고친 소스의 주소와 커밋·빌드 방법)와 *.patch. 둘 다 licenses에 함께 담는다.
+              고친 소스의 주소와 커밋·빌드 방법). licenses의 SOURCE.txt에 그대로 적는다.
 -NoEngine     LibreOffice 없이(설치·연결 확인용).
 
 설치 폴더의 배치: <설치>\LibreOffice\program, <설치>\licenses\LibreOffice\
@@ -81,13 +81,9 @@ Mozilla Public License 2.0 — https://www.mozilla.org/MPL/2.0/
 "@
     $patch = "$LibreOffice\doorwest-patch"
     if (Test-Path $patch) {
-        $patches = @(Get-ChildItem $patch -Filter *.patch)
-        if (-not (Test-Path "$patch\SOURCE.md") -or -not $patches) { throw "$patch needs SOURCE.md and *.patch" }
-        New-Item -ItemType Directory -Force (Join-Path $licenses 'patches') | Out-Null
-        $patches | Copy-Item -Destination (Join-Path $licenses 'patches')
+        if (-not (Test-Path "$patch\SOURCE.md")) { throw "$patch needs SOURCE.md" }
         $body = @"
 이 LibreOffice는 도어웨스트가 고쳐 빌드한 것이다. The Document Foundation이 낸 바이너리가 아니다.
-적용한 패치: patches\ ($(($patches.Name) -join ', '))
 담을 때 도움말과 한국어·영어가 아닌 사전·화면 번역은 뺐다.
 $(Get-Content -Raw -Encoding utf8 "$patch\SOURCE.md")
 "@
