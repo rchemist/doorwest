@@ -45,7 +45,7 @@ function escapeRegExp(v: string): string {
 }
 
 /** 여러 쪽을 한 문서에 붙이면 id가 겹치므로 쪽마다 이름공간을 붙인다. */
-function namespaceIds(root: Element, ns: string): void {
+export function namespaceIds(root: Element, ns: string): void {
   const map = new Map<string, string>();
   for (const el of [root, ...Array.from(root.querySelectorAll('[id]'))]) {
     const id = el.getAttribute('id');

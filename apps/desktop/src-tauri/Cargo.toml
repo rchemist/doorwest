@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-desktop"
-version = "0.3.1"
+version = "0.3.2"
 description = "도어웨스트 맥 작업대"
 license = "MIT"
 edition = "2021"
@@ -27,6 +27,8 @@ sys-locale = "0.3"
 quick-xml = "0.42"
 # 저장 바이트의 base64(웹뷰 → Rust 저장 명령). MIT OR Apache-2.0.
 base64 = "0.22"
+# 버전을 날짜별로 남길 때의 지역 날짜(src/store/history.rs). tauri가 이미 쓰는 판. MIT OR Apache-2.0.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # 내장 MCP 서버(src/mcp): loopback HTTP. tauri가 이미 쓰는 판과 같다.
 # hyper·hyper-util·http-body-util·tokio MIT, getrandom MIT OR Apache-2.0.
 hyper = { version = "1", features = ["server", "http1"] }
@@ -37,6 +39,8 @@ getrandom = "0.3"
 # GLM 프록시의 상류·한도 조회(src/glm). TLS는 macOS 보안 프레임워크를 쓴다. MIT OR Apache-2.0.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
 portable-pty = "0.9"
+# 지난 버전과 지금 문서의 비교. rhwp 소스는 `node scripts/fetch-rhwp.mjs`가 저장소 .deps/에 받는다. MIT.
+dw-compare = { path = "../../../crates/dw-compare" }
 
 # 에이전트 CLI를 프로세스 그룹째 끝낸다(src/agent/session.rs). tauri가 이미 쓰는 판. MIT OR Apache-2.0.
 [target.'cfg(unix)'.dependencies]
@@ -56,7 +60,7 @@ objc2-web-kit = { version = "0.3", default-features = false, features = ["std", 
 
 # 띄운 프로세스 묶기(src/proc.rs). tauri가 이미 쓰는 판. MIT OR Apache-2.0.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # 두 번째 실행의 파일을 떠 있는 창으로 넘긴다(macOS는 시스템이 한다). MIT OR Apache-2.0.
 tauri-plugin-single-instance = "2"
 

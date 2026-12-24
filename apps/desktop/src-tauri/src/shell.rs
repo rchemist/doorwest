@@ -33,7 +33,7 @@ pub fn is_ko() -> bool {
 }
 
 /// 두 언어 문구를 고른다.
-fn l(ko: &'static str, en: &'static str) -> &'static str {
+pub(crate) fn l(ko: &'static str, en: &'static str) -> &'static str {
     if is_ko() {
         ko
     } else {

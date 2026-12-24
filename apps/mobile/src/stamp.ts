@@ -1,6 +1,6 @@
 // 이름 도장 그림 만들기: 앱에 묶은 OFL 글꼴로 캔버스에 그려 빨간 투명 PNG로 돌려준다.
 // 글꼴은 앱 안에 있고 내려받지 않는다. 부분 집합에 없는 글자는 NotoSansKR-Form 으로 대신 그린다.
-import { isLatinName, latinLines, layoutStamp, boxSide, stampName, STAMP_RED, type StampShape } from './stamp-layout';
+import { isLatinName, latinLines, layoutStamp, boxSide, stampName, STAMP_RED, STAMP_WIDTH_MM, type StampShape } from './stamp-layout';
 import myeongjoUrl from './fonts/Stamp-Myeongjo.woff2?url';
 import brushUrl from './fonts/Stamp-Brush.woff2?url';
 import songUrl from './fonts/Stamp-SongMyung.woff2?url';
@@ -15,8 +15,7 @@ export const STAMP_FONTS: { id: StampFont; label: string; family: string; url: s
 ];
 const FALLBACK_FAMILY = 'DW Stamp Fallback';
 const SIZE = 480; // 그림 한 변(px)
-/** 문서에 놓을 폭(mm). 서명(30mm)보다 훨씬 작은 실제 도장 크기. */
-export const STAMP_WIDTH_MM = 16;
+export { STAMP_WIDTH_MM }; // 문서에 놓을 폭(mm). 서명(30mm)보다 훨씬 작은 실제 도장 크기.
 
 let loading: Promise<void> | null = null;
 function loadFonts(): Promise<void> {

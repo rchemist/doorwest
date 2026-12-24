@@ -3,8 +3,9 @@
 // 칸 위치는 PDF.js page.getAnnotations()의 위젯 사각형을 쓴다. 쪽 그림(canvas) 위에 덮개를 얹는다.
 import { clearSpots, spotsInPieces, type Spot } from './sign-spots';
 import type { PDFPageProxy } from 'pdfjs-dist';
-import { getDocument } from 'pdfjs-dist';
 import type { RedactBox } from './pdf-redact';
+import { aboveLabel, boxTop, leftLabel, nearbySize, pagePieces, type Piece } from './pdf-labels';
+import { bakePdf, hanOrderFor, signPlacement, textPlacement } from './pdf-bake';
 import { pdfHooks, pdfPassword, pdfState, reloadPdf, setPdfStatus } from './pdf';
 import { hideFillChips, pickFieldHint, showFillChips } from './myinfo';
 import { signMime, type SignImage } from './sign';
@@ -40,8 +41,6 @@ type Widget = {
   readOnly?: boolean; hidden?: boolean; checkBox?: boolean; radioButton?: boolean; pushButton?: boolean;
   exportValue?: string; buttonValue?: string; maxLen?: number; alternativeText?: string;
 };
-// 쪽 글자 조각 중 라벨 찾기에 필요한 것만(화면 좌표, 배율 1). y는 바닥선, h는 글자 높이.
-type Piece = { str: string; left: number; right: number; y: number; h: number };
 
 const pagesEl = document.getElementById('pages') as HTMLElement;
 const SIGN_W_PT = (30 / 25.4) * 72; // 30mm
@@ -318,22 +317,6 @@ function tapField(f: Field) {
   paintAll(f.name);
 }
 
-// 쪽의 글자 조각을 화면 좌표(배율 1)로 옮겨 둔다. 라벨 찾기에만 쓴다. 읽지 못하면 빈 목록.
-async function pagePieces(page: PDFPageProxy, vp: ReturnType<PDFPageProxy['getViewport']>): Promise<Piece[]> {
-  const tc = await page.getTextContent();
-  const out: Piece[] = [];
-  for (const raw of tc.items as unknown[]) {
-    const it = raw as Partial<{ str: unknown; width: unknown; height: unknown; transform: unknown }> | null;
-    if (!it || typeof it.str !== 'string' || !it.str.trim()) continue;
-    if (typeof it.width !== 'number' || typeof it.height !== 'number' || !Array.isArray(it.transform)) continue;
-    // v6에는 사각형 변환이 없어 두 모서리를 각각 바꾼다(collect의 칸 사각형과 같은 길).
-    const [x1, y1] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
-    const [x2, y2] = vp.convertToViewportPoint(it.transform[4] + it.width, it.transform[5]);
-    out.push({ str: it.str, left: Math.min(x1, x2), right: Math.max(x1, x2), y: Math.max(y1, y2), h: Math.max(1, it.height) });
-  }
-  return out;
-}
-
 // 쪽 글자 조각 캐시(세션 동안). 글상자를 놀 때마다 다시 읽지 않게 한다. 정리 때 비운다.
 const piecesCache = new Map<number, Piece[]>();
 
@@ -352,66 +335,6 @@ async function piecesFor(pageIdx: number): Promise<Piece[]> {
   } catch {
     return [];
   }
-}
-
-// 누른 자리(바닥선 ±80pt) 주변 글자 높이의 중간값이 그 자리의 글자 크기다. 주변에 글자가 없으면 11pt,
-// 7~24pt로 잘라 둔다(스캔본의 큰 제목이나 작은 주석에 덜 튀게).
-function nearbySize(pieces: Piece[], y: number): number {
-  const hs = pieces.filter((p) => Math.abs(p.y - y) <= 80).map((p) => p.h).sort((a, b) => a - b);
-  if (!hs.length) return 11;
-  const mid = hs.length >> 1;
-  const median = hs.length % 2 ? hs[mid] : (hs[mid - 1] + hs[mid]) / 2;
-  return Math.min(24, Math.max(7, median));
-}
-
-// 글상자 위쪽 자리. 누른 높이에 글자 줄이 있으면 그 줄의 바닥선에 맞춘다("성명:" 옆에 쓰면 같은 줄에 앉게).
-// 저장 때 바닥선은 위 + size*0.85로 잡으므로(finishPdfEdit) 같은 비율로 되짚는다. 줄이 없으면 누른 자리가 글자 가운데.
-function boxTop(pieces: Piece[], tapY: number, size: number): number {
-  let best: Piece | null = null;
-  for (const p of pieces) {
-    if (tapY < p.y - p.h * 1.3 || tapY > p.y + p.h * 0.6) continue; // 그 줄의 글자 높이 안(조금 넉넉히)
-    if (!best || Math.abs(p.y - p.h / 2 - tapY) < Math.abs(best.y - best.h / 2 - tapY)) best = p;
-  }
-  return best ? best.y - size * 0.85 : tapY - size * 0.6;
-}
-
-// 칸 바로 왼쪽의 라벨 글자. 같은 줄에서 가까운 조각부터 이어 붙인다("성" + "명"처럼 나뉜 표도 있다).
-function leftLabel(pieces: Piece[], rect: number[]): string | null {
-  const fx = rect[0], fy = rect[1], fh = rect[3];
-  const line = pieces
-    .filter((p) => {
-      const overlap = Math.min(fy + fh, p.y + p.h * 0.25) - Math.max(fy, p.y - p.h); // 바닥선 밴드와 칸의 겹침
-      return overlap >= Math.min(fh, p.h) * 0.5 && p.right <= fx + 2 && fx - p.right <= 200;
-    })
-    .sort((a, b) => b.right - a.right); // 칸에서 가까운 것부터
-  if (!line.length) return null;
-  const parts = [line[0].str];
-  let left = line[0].left;
-  for (let k = 1; k < line.length && k < 5; k++) {
-    if (left - line[k].right > 24) break; // 많이 어긋진 조각은 다른 말로 본다
-    parts.unshift(line[k].str);
-    left = line[k].left;
-  }
-  // 조각 사이를 띄운다("Full"+"name"→"Full name"; 한글은 정규화가 공백을 걷어 "성 명"→성명 그대로).
-  return parts.join(' ').replace(/\s+/g, ' ').trim() || null;
-}
-
-// 칸 바로 위쪽의 가까운 제목·역할 글("■ 학생 정보", "Parent"). 칸 가로 범위에 겹치고
-// 바닥선이 칸 위 100pt 안에 든 조각 가운데 가장 낮은 줄을 왼쪽부터 이어 붙인다.
-function aboveLabel(pieces: Piece[], rect: number[]): string | null {
-  const [fx, fy, fw] = [rect[0], rect[1], rect[2]];
-  const near = pieces
-    .filter((p) => {
-      if (p.y > fy + 2 || fy - p.y > 100) return false;
-      const overlap = Math.min(fx + fw, p.right) - Math.max(fx, p.left);
-      return overlap >= Math.min(fw, Math.max(1, p.right - p.left)) * 0.3;
-    })
-    .sort((a, b) => b.y - a.y); // 칸에서 가까운(낮은) 줄부터
-  if (!near.length) return null;
-  const top = near[0].y;
-  const line = near.filter((p) => Math.abs(p.y - top) <= Math.max(2, p.h * 0.5));
-  line.sort((a, b) => a.left - b.left);
-  return line.map((p) => p.str).join(' ').replace(/\s+/g, ' ').trim() || null;
 }
 
 async function collect(page: PDFPageProxy, i: number, pageEl: HTMLElement) {
@@ -1031,19 +954,12 @@ export async function finishPdfEdit(save: (bytes: Uint8Array) => Promise<unknown
   const signs: SignPlacement[] = [];
   for (const p of placed) {
     const page = await st.pdf.getPage(p.page + 1);
-    const vp = page.getViewport({ scale: 1 });
-    // 화면에서 서명의 왼쪽 아래 모서리 → PDF 사용자 공간. 회전된 쪽은 그림도 같은 각도로 돌린다.
-    const [x, y] = vp.convertToPdfPoint(p.x, p.y + p.h);
-    signs.push({ page: p.page, x, y, w: p.w, h: p.h, rotate: page.rotate, png: p.sign.bytes, fmt: p.sign.fmt });
+    signs.push(signPlacement(p, page.getViewport({ scale: 1 }), page.rotate));
   }
-  // 글상자: 화면의 왼쪽 위 자리 → PDF 사용자 공간. 바닥선은 상자 위에서 대략 0.85 내려온 곳으로 본다
-  // (Noto Sans KR의 오름·내림을 대충 맞추는 값이다). 회전된 쪽은 서명과 같이 쪽의 각도로 돌려 적는다.
   const textPuts: TextPlacement[] = [];
   for (const b of texts) {
     const page = await st.pdf.getPage(b.page + 1);
-    const vp = page.getViewport({ scale: 1 });
-    const [x, y] = vp.convertToPdfPoint(b.x, b.y + b.size * 0.85);
-    textPuts.push({ page: b.page, x, y, size: b.size, text: b.text, rotate: page.rotate });
+    textPuts.push(textPlacement(b, page.getViewport({ scale: 1 }), page.rotate));
   }
   // 가린 상자: 쪽마다 모은다. 좌표는 화면(배율 1, 회전 반영) 그대로 — redactPdf가 같은 viewport로 그린다.
   const redactPages = new Map<number, RedactBox[]>();
@@ -1061,38 +977,9 @@ export async function finishPdfEdit(save: (bytes: Uint8Array) => Promise<unknown
   const t0 = performance.now();
   let res;
   try {
-    const { writePdf } = await import('./pdf-write'); // pdf-lib·fontkit은 저장할 때만 불러온다.
     const fontUrls: Record<FormFontKind, string> = { kr: krFontUrl, jp: jpFontUrl, sc: scFontUrl, tc: tcFontUrl };
     const font = async (kind: FormFontKind) => new Uint8Array(await (await fetch(fontUrls[kind])).arrayBuffer());
-    // 한자만 있는 글을 어느 글꼴로 먼저 시도할지 — 앱 언어로 정한다.
-    const locale = getLocale();
-    const hanOrder: FormFontKind[] = locale === 'ja' ? ['jp', 'sc', 'tc', 'kr']
-      : locale === 'zh-Hant' ? ['tc', 'sc', 'jp', 'kr']
-      : locale === 'zh-Hans' ? ['sc', 'tc', 'jp', 'kr']
-      : ['kr', 'sc', 'tc', 'jp'];
-    // 암호 문서: 아는 암호로 풀어 고친 뒤 같은 암호로 다시 잠근다. 암호 없이 열리지만 제한(소유자 암호)만
-    // 걸린 문서는 빈 암호로 풀고, 고친 사본은 제한 없이 둔다.
-    const password = pdfPassword();
-    let plain = src;
-    if (password !== undefined) plain = await (await import('./pdf-lock')).unlockPdf(src, password);
-    try {
-      res = await writePdf(plain, edits, signs, textPuts, font, hanOrder);
-    } catch (e) {
-      // pdf-lib의 EncryptedPDFError는 압축 빌드에서 이름이 지워지므로 문구로 가린다.
-      if (!/is encrypted/.test(String((e as Error | null)?.message)) || password !== undefined) throw e;
-      res = await writePdf(await (await import('./pdf-lock')).unlockPdf(src, ''), edits, signs, textPuts, font, hanOrder);
-    }
-    if (redactPages.size) {
-      // 고친 것까지 적은 뒤 가린 쪽을 굳힌다(서명·글상자도 그림 안에 함께 남는다).
-      const { redactPdf } = await import('./pdf-redact');
-      const task = getDocument({ data: res.bytes.slice() });
-      try {
-        const proxy = await task.promise;
-        const found = [...redactPages].map(([page, boxes]) => ({ page, findings: [], boxes }));
-        res = { ...res, bytes: await redactPdf(res.bytes, proxy, found) };
-      } finally { void task.destroy(); }
-    }
-    if (password !== undefined) res = { ...res, bytes: await (await import('./pdf-lock')).relockPdf(res.bytes, password, src) };
+    res = await bakePdf({ src, password: pdfPassword(), edits, signs, texts: textPuts, redactPages, font, hanOrder: hanOrderFor(getLocale()) });
     await save(res.bytes);
   } catch (e) {
     active = true; // 저장이 안 됐으니 고치던 내용으로 돌아간다
@@ -1106,8 +993,10 @@ export async function finishPdfEdit(save: (bytes: Uint8Array) => Promise<unknown
     teardown(); // 파일에는 저장됐다. 다시 여는 데 실패했으니 화면의 고치기 상태만 거둔다
     throw e;
   }
-  if (res.missingChars.length) ui.toast(t("이 글자는 PDF에 넣을 수 없어 빠졌어요: {chars}", { chars: res.missingChars.slice(0, 10).join("") }));
-  else if (res.failed.length) ui.toast(t("일부 칸은 넣지 못했어요"));
+  const problems: string[] = [];
+  if (res.missingChars.length) problems.push(t("이 글자는 PDF에 넣을 수 없어 빠졌어요: {chars}", { chars: res.missingChars.slice(0, 10).join("") }));
+  if (res.failed.length) problems.push(t("일부 칸은 넣지 못했어요"));
+  if (problems.length) ui.toast(problems.join(" · "));
   noteSuccess('save');
   return true;
 }

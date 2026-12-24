@@ -35,7 +35,7 @@ import {
   officeInput,
   officeOpen,
   officePaste,
-  officeRender,
+  officePagePng,
   officeSetPart,
   officeSetView,
   officeTile,
@@ -137,6 +137,16 @@ export const STOPPED_FOR_AGENT =
 function forAgent(error: unknown): never {
   throw String(error) === 'engine_crashed' ? new Error(STOPPED_FOR_AGENT) : error;
 }
+
+const searchInput = (text: string, backward: boolean): OfficeInput => ({
+  type: 'uno',
+  command: '.uno:ExecuteSearch',
+  args: unoArgs({
+    'SearchItem.SearchString': ['string', text],
+    'SearchItem.Backward': ['boolean', backward],
+    'SearchItem.Command': ['long', 0],
+  }),
+});
 
 export class OfficeEditor implements DocEditor {
   readonly container: HTMLElement;
@@ -751,6 +761,17 @@ export class OfficeEditor implements DocEditor {
     this.statusCb?.();
   }
 
+  /** 그 이름의 시트를 열고 칸(`B7`)을 고른다. */
+  async showCell(sheet: string, cell?: string): Promise<void> {
+    const part = this.info?.partNames.indexOf(sheet) ?? -1;
+    if (part < 0) return;
+    await this.showPart(part);
+    const at = cell?.match(/^([A-Z]+)([0-9]+)$/);
+    if (!at) return;
+    this.follow = true;
+    this.send({ type: 'uno', command: '.uno:GoToCell', args: unoArgs({ ToPoint: ['string', '$' + at[1] + '$' + at[2]] }) });
+  }
+
   /** 지금 보이는 쪽·시트·슬라이드(0부터). 글 문서는 화면 가운데가 걸친 쪽. */
   private currentPart(): number {
     const info = this.info;
@@ -945,20 +966,7 @@ export class OfficeEditor implements DocEditor {
   async renderPage(page: number): Promise<{ png: string; page: number; pages: number }> {
     if (this.stoppedEl) throw new Error(STOPPED_FOR_AGENT);
     if (this.key === null) throw new Error(openErrorForAgent(this.openError));
-    const data = await officeRender(this.key, page).catch(forAgent);
-    const head = new DataView(data, 0, 16);
-    const [width, height, shown, pages] = [0, 4, 8, 12].map((at) => head.getUint32(at, true));
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Could not draw the page.');
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(data, 16), width, height), 0, 0);
-    // 비어 있는 자리(투명)는 흰 종이로.
-    ctx.globalCompositeOperation = 'destination-over';
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, width, height);
-    return { png: canvas.toDataURL('image/png').split(',')[1], page: shown, pages };
+    return officePagePng(this.key, page).catch(forAgent);
   }
 
   /** 열린 문서의 엔진 키. 열지 못했으면 null. */
@@ -1369,15 +1377,14 @@ export class OfficeEditor implements DocEditor {
     if (!text) return;
     this.findNote.textContent = '';
     this.follow = true;
-    this.send({
-      type: 'uno',
-      command: '.uno:ExecuteSearch',
-      args: unoArgs({
-        'SearchItem.SearchString': ['string', text],
-        'SearchItem.Backward': ['boolean', backward],
-        'SearchItem.Command': ['long', 0],
-      }),
-    });
+    this.send(searchInput(text, backward));
+  }
+
+  /** 글 문서에서 그 글이 처음 나오는 곳을 골라 보여 준다. */
+  showText(text: string): void {
+    if (this.info?.docType !== 'text' || !text) return;
+    this.follow = true;
+    this.send({ type: 'uno', command: '.uno:GoToStartOfDoc' }, searchInput(text, false));
   }
 
   destroy(): void {

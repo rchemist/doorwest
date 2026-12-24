@@ -60,7 +60,25 @@ export interface OfficeAgentReply {
 }
 export const officeAgent = (key: number, name: string, input: object, apply: boolean) =>
   invoke<OfficeAgentReply>('office_agent', { key, name, input, apply });
-export const officeRender = (key: number, page: number) => invoke<ArrayBuffer>('office_render', { key, page });
+const officeRender = (key: number, page: number) => invoke<ArrayBuffer>('office_render', { key, page });
+
+/** 쪽·시트·슬라이드(1부터)의 PNG(base64). */
+export async function officePagePng(key: number, page: number): Promise<{ png: string; page: number; pages: number }> {
+  const data = await officeRender(key, page);
+  const head = new DataView(data, 0, 16);
+  const [width, height, shown, pages] = [0, 4, 8, 12].map((at) => head.getUint32(at, true));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not draw the page.');
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(data, 16), width, height), 0, 0);
+  // 비어 있는 자리(투명)는 흰 종이로.
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, width, height);
+  return { png: canvas.toDataURL('image/png').split(',')[1], page: shown, pages };
+}
 export const officeBlank = (format: OfficeKind) => invoke<ArrayBuffer>('office_blank', { format });
 
 export type OfficeEvent = { key: number } & (

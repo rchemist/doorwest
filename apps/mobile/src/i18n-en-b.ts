@@ -45,4 +45,10 @@ export const EN_B: Record<string, string> = {
 "그만두기": "Cancel",
 "이 글자는 PDF에 넣을 수 없어 빠졌어요: {chars}": "These characters could not be placed in the PDF and were left out: {chars}",
 "그만두는 중이에요": "Cancelling…",
+"전자 서명이 있는 PDF예요": "This PDF has a digital signature",
+"그대로 저장하면 파일을 다시 쓰게 되어 전자 서명이 더는 유효하지 않아요. 사본으로 저장하면 원본의 서명은 그대로 남아요.": "Saving rewrites the file, and its digital signature will no longer be valid. If you save a copy, the original keeps its signature.",
+"사본으로 저장": "Save a copy",
+"그대로 저장": "Save anyway",
+"사본": "copy",
+"사본에 저장했어요. 원본은 그대로예요": "Saved to a copy. The original is unchanged.",
 };

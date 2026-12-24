@@ -6,6 +6,7 @@
 import { HwpCommandArea } from './hwp-command-area';
 import { isOfficeKind } from './office';
 import { OfficeCommandArea } from './office-command-area';
+import { PdfCommandArea } from './pdf/pdf-command-area';
 import { t } from './i18n';
 import type { DocRecord } from './store';
 import type { Tab } from './tabs';
@@ -26,6 +27,7 @@ export function createCommandArea(
 ): CommandArea {
   if (kind === 'hwp' || kind === 'hwpx') return new HwpCommandArea(hooks);
   if (isOfficeKind(kind)) return new OfficeCommandArea(hooks);
+  if (kind === 'pdf') return new PdfCommandArea(hooks);
   return new PlaceholderArea();
 }
 
@@ -49,7 +51,7 @@ class PlaceholderArea implements CommandArea {
 
   setTab(tab: Tab | null): void {
     const kind = tab?.record.kind;
-    const show = kind !== undefined && kind !== 'hwp' && kind !== 'hwpx' && !isOfficeKind(kind);
+    const show = kind !== undefined && kind !== 'hwp' && kind !== 'hwpx' && kind !== 'pdf' && !isOfficeKind(kind);
     this.element.hidden = !show;
     if (show) this.element.textContent = t('이 형식의 명령 영역은 다음 단계에서 지원합니다');
     else this.element.replaceChildren();

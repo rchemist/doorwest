@@ -128,7 +128,13 @@ export async function writePdf(
           form.getTextField(e.name).setText(e.value);
           appearanceFor.set(e.name, embeddedOf(kind));
         } else if (e.kind === 'check') { const c = form.getCheckBox(e.name); if (e.on) c.check(); else c.uncheck(); }
-        else form.getRadioGroup(e.name).select(e.value);
+        else {
+          // 화면(PDF.js)이 주는 값은 단추의 켜짐 상태 이름이다. 보내기 값(/Opt)이 따로 있는 묶음은 같은 순번의 이름으로 바꾼다.
+          const group = form.getRadioGroup(e.name);
+          const options = group.getOptions();
+          const at = options.includes(e.value) ? -1 : group.acroField.getOnValues().findIndex((v) => v.decodeText() === e.value);
+          group.select(options[at] ?? e.value);
+        }
       } catch (err) {
         failed.push(e.name);
         console.warn('pdf field write failed', e.name, err);

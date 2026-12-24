@@ -8,6 +8,7 @@ import { contextStudio } from './hwp-sdk';
 import { t, tx } from './i18n';
 import { isWindows } from './platform';
 import { OfficeEditor } from './office-editor';
+import { PdfEditor } from './pdf/pdf-editor';
 import type { Tab } from './tabs';
 
 export class Statusbar {
@@ -110,8 +111,10 @@ export class Statusbar {
     return editor && typeof editor.runCommand === 'function' ? editor : null;
   }
 
-  private office(): OfficeEditor | null {
-    return this.tab?.editor instanceof OfficeEditor ? this.tab.editor : null;
+  /** 쪽 글자·배율을 스스로 아는 편집기(Office·PDF). */
+  private office(): OfficeEditor | PdfEditor | null {
+    const editor = this.tab?.editor;
+    return editor instanceof OfficeEditor || editor instanceof PdfEditor ? editor : null;
   }
 
   private showZoom(zoom: number): void {

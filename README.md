@@ -7,7 +7,6 @@
 - 무료이고 광고가 없습니다.
 - 서버가 없습니다. 문서는 사용자가 보낼 때만 기기 밖으로 나갑니다.
 - 받은 형식 그대로 저장합니다.
-- PDF 열기와 서명은 모바일 앱에서만 됩니다.
 
 ## 도어웨스트가 나은 점
 
@@ -15,7 +14,7 @@
 |---|---|
 | 비용 | 무료입니다. 광고, 유료 기능, 회원가입이 없습니다. |
 | 문서 보관 | 저희 서버가 없습니다. 문서는 기기 안에서 열고 고칩니다. 사용자가 보내거나 AI 기능을 쓸 때만 밖으로 나갑니다. |
-| 형식 | HWP·HWPX·DOCX·XLSX·PPTX를 고쳐 받은 형식 그대로 저장합니다. PDF는 폰에서 채우고 서명합니다. |
+| 형식 | HWP·HWPX·DOCX·XLSX·PPTX를 고쳐 받은 형식 그대로 저장합니다. PDF는 폰과 PC에서 채우고 서명합니다. |
 | 서류 작성 | 폰에서 칸을 채우고, 내 정보와 서명·도장을 넣고, 주민등록번호를 가려 보냅니다. |
 | 종이 서류 | 폰 카메라로 찍어 PDF로 만들고 바로 서명합니다. |
 | AI | PC에서는 쓰고 있는 Claude Code·Codex를, 폰에서는 본인의 API 키를 연결합니다. 요금은 그 서비스의 기준을 따릅니다. |
@@ -27,17 +26,17 @@
 - Android: [Google Play](https://play.google.com/store/apps/details?id=io.rchemist.doorwest)
 - iPhone·iPad: [App Store](https://apps.apple.com/kr/app/id6837432419)
 - Mac: [릴리스](https://github.com/rchemist/doorwest/releases)의 DMG(macOS 12 이상, Apple Silicon·Intel)
-- Windows: [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.0)의 설치 파일(x64, Windows 11에서 확인). 처음 실행할 때 경고 창이 뜹니다. [설치 방법](#windows에서-설치하기)을 먼저 봐 주세요.
+- Windows: [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.2)의 설치 파일(x64, Windows 11에서 확인). 처음 실행할 때 경고 창이 뜹니다. [설치 방법](#windows에서-설치하기)을 먼저 봐 주세요.
 
 소개와 자주 묻는 질문은 [rchemist.io/doorwest](https://rchemist.io/doorwest)에 있습니다.
 
 ### Windows에서 설치하기
 
-1. [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.0)에서 `DoorWest_0.3.0_x64-setup.exe`를 받습니다. 브라우저가 "일반적으로 다운로드되지 않는 파일"이라고 알리면 파일 옆 메뉴에서 유지를 고릅니다.
+1. [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.2)에서 `DoorWest_0.3.2_x64-setup.exe`를 받습니다. 브라우저가 "일반적으로 다운로드되지 않는 파일"이라고 알리면 파일 옆 메뉴에서 유지를 고릅니다.
 2. 받은 파일을 확인합니다. PowerShell에서 아래 명령을 실행해 나온 값이 릴리스 페이지의 SHA-256과 같으면 우리가 올린 파일 그대로입니다. 다르면 실행하지 말고 지워 주세요.
 
    ```powershell
-   Get-FileHash "$HOME\Downloads\DoorWest_0.3.0_x64-setup.exe" -Algorithm SHA256
+   Get-FileHash "$HOME\Downloads\DoorWest_0.3.2_x64-setup.exe" -Algorithm SHA256
    ```
 
 3. 파일을 실행합니다. "Windows의 PC 보호" 창이 뜨면 **추가 정보**를 누르고, 이어서 나오는 **실행**을 누릅니다.
@@ -73,6 +72,7 @@ Node.js, pnpm, Rust가 필요합니다. 모바일 앱에는 [Tauri의 준비물]
 pnpm install
 
 # 데스크톱
+node scripts/fetch-rhwp.mjs   # crates/dw-*가 링크하는 rhwp 소스를 .deps/에 받음(`pnpm tauri …`는 알아서 받음)
 cd apps/desktop
 pnpm tauri dev
 pnpm test

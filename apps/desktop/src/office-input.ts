@@ -173,6 +173,9 @@ const READ_ONLY_COMMANDS = new Set([
   '.uno:SelectAll',
   '.uno:Copy',
   '.uno:ExecuteSearch',
+  // 칸을 고를 뿐이다(지난 버전 비교에서 바뀐 칸으로 간다).
+  '.uno:GoToCell',
+  '.uno:GoToStartOfDoc',
   '.uno:Modified',
   // 되돌리기가 저장한 상태로 돌아갈 수 있다 — 바뀜 여부는 엔진의 알림을 따른다.
   '.uno:Undo',

@@ -673,5 +673,11 @@ const D: Record<string, string> = {
 "만들기": "Tạo",
 "폴더": "Thư mục",
 "고르기|지우기": "Xóa",
+"전자 서명이 있는 PDF예요": "PDF này có chữ ký số",
+"그대로 저장하면 파일을 다시 쓰게 되어 전자 서명이 더는 유효하지 않아요. 사본으로 저장하면 원본의 서명은 그대로 남아요.": "Khi lưu, tệp sẽ được ghi lại và chữ ký số không còn hợp lệ. Nếu lưu thành bản sao, bản gốc vẫn giữ chữ ký.",
+"사본으로 저장": "Lưu bản sao",
+"그대로 저장": "Vẫn lưu",
+"사본": "bản sao",
+"사본에 저장했어요. 원본은 그대로예요": "Đã lưu vào bản sao. Bản gốc không thay đổi.",
 };
 export default D;

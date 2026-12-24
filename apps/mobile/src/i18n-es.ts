@@ -673,5 +673,11 @@ const D: Record<string, string> = {
 "만들기": "Crear",
 "폴더": "Carpetas",
 "고르기|지우기": "Eliminar",
+"전자 서명이 있는 PDF예요": "Este PDF tiene una firma digital",
+"그대로 저장하면 파일을 다시 쓰게 되어 전자 서명이 더는 유효하지 않아요. 사본으로 저장하면 원본의 서명은 그대로 남아요.": "Al guardar se vuelve a escribir el archivo y la firma digital dejará de ser válida. Si guardas una copia, el original conserva su firma.",
+"사본으로 저장": "Guardar una copia",
+"그대로 저장": "Guardar de todos modos",
+"사본": "copia",
+"사본에 저장했어요. 원본은 그대로예요": "Se guardó en una copia. El original no ha cambiado.",
 };
 export default D;

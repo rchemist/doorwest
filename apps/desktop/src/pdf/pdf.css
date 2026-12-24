@@ -1,0 +1,91 @@
+/* PDF 탭. 쪽 위의 모든 좌표는 pt이고 배율은 .pdf-pages의 --s 하나로 따라간다. 종이는 늘 희다. */
+@font-face { font-family: 'DW PDF'; src: url('../../../mobile/src/fonts/NotoSansKR-Form.woff') format('woff'); }
+
+.pdf-view { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: none; }
+.pdf-scroll { flex: 1; min-height: 0; overflow: auto; }
+.pdf-pages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 24px; width: max-content; min-width: 100%; box-sizing: border-box; --s: 1.3333; --scale-round-x: 1px; --scale-round-y: 1px; }
+.pdf-page { position: relative; flex: none; background: #fff; box-shadow: 0 1px 5px var(--shadow); color-scheme: only light; }
+.pdf-page > canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.pdf-hits, .pdf-over { position: absolute; inset: 0; pointer-events: none; }
+.pdf-over > * { pointer-events: auto; }
+.pdf-hit { position: absolute; background: rgba(255, 196, 0, 0.35); mix-blend-mode: multiply; }
+.pdf-hit.on { background: rgba(255, 128, 0, 0.55); }
+.pdf-pages:not(.tool-select) .pdf-page { cursor: crosshair; }
+.pdf-pages:not(.tool-select) .textLayer { pointer-events: none; }
+
+/* PDF.js 글자 층(pdf_viewer.css의 필요한 부분만). */
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; -webkit-text-size-adjust: none; transform-origin: 0 0; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; -webkit-user-select: text; user-select: text; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: rgba(0, 90, 255, 0.3); }
+.textLayer[data-main-rotation='90'] { transform: rotate(90deg) translateY(-100%); }
+.textLayer[data-main-rotation='180'] { transform: rotate(180deg) translate(-100%, -100%); }
+.textLayer[data-main-rotation='270'] { transform: rotate(270deg) translateX(-100%); }
+
+/* 양식 칸. 바뀌지 않은 칸은 옅은 색만 얹어 쪽 그림이 그대로 보인다. */
+.pdf-field { position: absolute; box-sizing: border-box; display: flex; align-items: center; padding: 0 calc(var(--s) * 2px); margin: 0; border: 0; border-radius: 2px; overflow: hidden; white-space: nowrap; text-align: left; line-height: 1.1; color: #111113; font-family: 'DW PDF', sans-serif; background: rgba(37, 99, 235, 0.1); box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.45); cursor: text; }
+.pdf-field.check, .pdf-field.radio { padding: 0; justify-content: center; cursor: pointer; }
+.pdf-field.radio { border-radius: 50%; }
+.pdf-field.changed { background: #fff; }
+.pdf-field.check.on::after { content: ''; width: 28%; height: 56%; border: solid #111113; border-width: 0 calc(var(--s) * 1.6px) calc(var(--s) * 1.6px) 0; transform: translateY(-10%) rotate(45deg); }
+.pdf-field.radio.on::after { content: ''; width: 46%; height: 46%; border-radius: 50%; background: #111113; }
+.pdf-field:focus-visible { outline: 2px solid #2563eb; }
+
+/* 놓은 것: 서명·글상자·가림. 고른 것에만 빼기 단추와 크기 손잡이가 보인다. */
+.pdf-item { position: absolute; touch-action: none; cursor: grab; outline: 1.5px dashed rgba(37, 99, 235, 0.55); outline-offset: 2px; user-select: none; -webkit-user-select: none; }
+.pdf-item.sel { outline-style: solid; }
+.pdf-item img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.pdf-text { white-space: pre; line-height: 1; color: #111113; font-family: 'DW PDF', sans-serif; }
+.pdf-redact { position: absolute; background: #000; }
+.pdf-x { display: none; position: absolute; top: -24px; right: -24px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 11px; align-items: center; justify-content: center; background: #2563eb; color: #fff; cursor: pointer; }
+.pdf-x svg { width: 12px; height: 12px; }
+.pdf-handle { display: none; position: absolute; right: -7px; bottom: -7px; width: 12px; height: 12px; border: 2px solid #2563eb; border-radius: 3px; background: #fff; cursor: nwse-resize; }
+.pdf-item.sel > .pdf-x { display: flex; }
+.pdf-item.sel > .pdf-handle { display: block; }
+
+.pdf-input { position: absolute; z-index: 3; min-width: 130px; }
+.pdf-input-box { display: block; box-sizing: border-box; width: 100%; min-height: 22px; padding: 0 calc(var(--s) * 2px); border: 2px solid #2563eb; border-radius: 3px; outline: none; background: #fff; color: #111113; font-family: 'DW PDF', sans-serif; }
+.pdf-suggest { position: absolute; top: calc(100% + 4px); left: 0; min-width: 220px; max-height: 240px; overflow: auto; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); color: var(--text); box-shadow: 0 8px 24px var(--shadow); font: 12px system-ui, sans-serif; }
+.pdf-suggest-who { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 2px 6px; }
+.pdf-suggest-who button { padding: 2px 8px; border-radius: 10px; }
+.pdf-suggest-who button.on { background: var(--accent-soft); color: var(--accent-text); }
+.pdf-suggest-item { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 5px 8px; border-radius: 5px; text-align: left; }
+.pdf-suggest-item:hover { background: var(--hover); }
+.pdf-suggest-item span { color: var(--text-dim); }
+
+.pdf-find { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg-format); }
+.pdf-find-input { width: 220px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; }
+.pdf-find-count { min-width: 60px; font-size: 12px; color: var(--text-dim); }
+.pdf-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; }
+.pdf-icon:hover { background: var(--hover); }
+
+.pdf-busy { position: absolute; z-index: 5; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); color: var(--text); box-shadow: 0 6px 20px var(--shadow); font-size: 13px; }
+.pdf-spin { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: pdf-spin 0.8s linear infinite; }
+@keyframes pdf-spin { to { transform: rotate(360deg); } }
+
+.pdf-lock { position: absolute; z-index: 4; top: 18%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100% - 48px)); padding: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); color: var(--text); box-shadow: 0 12px 40px var(--shadow); }
+.pdf-lock-title { font-weight: 600; }
+.pdf-lock-name { color: var(--text-dim); font-size: 12px; overflow-wrap: anywhere; }
+.pdf-lock-input, .pdf-stamp-name, .pdf-form input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; }
+.pdf-lock-wrong { color: var(--danger); font-size: 12px; }
+
+.pdf-dialog { width: min(500px, calc(100vw - 48px)); max-height: calc(100vh - 80px); overflow: auto; display: flex; flex-direction: column; gap: 10px; outline: none; }
+.pdf-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pdf-tabs .dw-btn[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
+.pdf-form { display: flex; flex-direction: column; gap: 6px; }
+.pdf-form label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.pdf-fill-list { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.pdf-fill-list label { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 8px; align-items: center; }
+.pdf-sign-body { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pdf-pad { width: 440px; max-width: 100%; aspect-ratio: 440 / 180; border: 1px dashed var(--border); border-radius: 8px; background: #fff; cursor: crosshair; touch-action: none; }
+.pdf-sign-strip { display: flex; flex-wrap: wrap; gap: 10px; }
+.pdf-sign-strip > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pdf-sign-thumb, .pdf-sign-view { display: flex; align-items: center; justify-content: center; width: 130px; height: 70px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.pdf-sign-thumb img, .pdf-sign-view img { max-width: 90%; max-height: 90%; }
+
+.pdf-thumbs { flex: 1; min-height: 0; width: 100%; overflow: auto; }
+.pdf-thumbs .thumb { min-height: 110px; background: #fff; }
+.pdf-thumbs canvas { width: 100%; height: auto; display: block; }
+.pdf-cmd .tb-big.on { background: var(--accent-soft); color: var(--accent-text); }
+.pdf-cmd .tb-big:disabled { opacity: 0.4; }

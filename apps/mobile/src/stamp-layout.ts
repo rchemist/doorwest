@@ -78,3 +78,6 @@ export function layoutStamp(name: string, shape: StampShape): StampCell[] {
     { ch: chars[3], cx: left, cy: bottom, size },
   ];
 }
+
+/** 문서에 놓을 도장 폭(mm). */
+export const STAMP_WIDTH_MM = 16;

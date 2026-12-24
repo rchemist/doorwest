@@ -73,6 +73,9 @@ function draw(k: Exclude<MarkKind, 'date'>, color: string): SignImage {
   return { bytes, wPx: SIZE, hPx: SIZE, wMm: WIDTH_MM[k], desc: '표시' };
 }
 
+/** 표시 그림 하나(PC 앱이 쓴다). */
+export const drawMark = (k: Exclude<MarkKind, 'date'>, color: keyof typeof INK = 'black') => draw(k, INK[color]);
+
 /** 지금 고른 표시. */
 export const currentMark = () => ({ kind, ink });
 

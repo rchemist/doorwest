@@ -4,8 +4,10 @@
 // dirty 추적: studio의 onContentChanged(사람 편집 포함, 250ms 스로틀)로 따라 간다 — 폴링 없음.
 // 저장·문서 로드의 dirty 해제도 같은 이벤트(reason host-save/document-load)로 온다.
 import { invoke } from '@tauri-apps/api/core';
+import { parseHits, pickHit, searchTerms, type Place, type Side } from './compare-text';
 import type { DocEditor, EditorCommand } from './editors';
 import {
+  agentToolsOf,
   createHwpStudio,
   execStudio,
   resolveHwpctrl,
@@ -51,6 +53,7 @@ function dropStaleStudio(): Promise<void> {
 export class HwpEditor implements DocEditor {
   readonly container: HTMLElement;
   private studio: StudioInstance | null = null;
+  private showTurn = 0;
   private dirty = false;
   /** 아직 저장하지 않았는데 studio는 깨끗하다고 여김(restore로 다시 실음, 저장 알림 중에 고침). 따로 든다. */
   private restored = false;
@@ -339,6 +342,31 @@ export class HwpEditor implements DocEditor {
     } catch {
       return false;
     }
+  }
+
+  /** 바뀐 곳으로 옮기고 그 글을 고른다. 글을 못 찾으면 그 쪽까지만 간다. */
+  async showChange(place: Place, side?: Side): Promise<void> {
+    const turn = ++this.showTurn;
+    // 고르면 편집기가 초점을 가져간다. 누르던 단추로 돌려, 이어 누르거나 친 글이 고른 글을 덮지 않게 한다.
+    const focused = document.activeElement;
+    if (side && this.studio) {
+      try {
+        const tools = agentToolsOf(this.studio);
+        for (const find of searchTerms(side)) {
+          const found = await tools.call('search_text', { query: find, caseSensitive: true });
+          if (turn !== this.showTurn) return;
+          const occurrence = found.ok ? pickHit(parseHits(found.content), place, side) : null;
+          if (occurrence === null) continue;
+          const selected = await tools.call('select_text', { find, occurrence });
+          this.studio.element.blur();
+          if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
+          if (selected.ok || turn !== this.showTurn) return;
+        }
+      } catch {
+        // 아래에서 쪽으로 간다.
+      }
+    }
+    if (turn === this.showTurn && place.page !== undefined) await this.gotoPage(place.page);
   }
 
   /** 서식 변경 구독(format-state-v1). studio가 없으면 빈 해제 함수. */

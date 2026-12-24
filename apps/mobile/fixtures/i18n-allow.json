@@ -164,6 +164,9 @@
     "도장",
     "서명"
   ],
+  "sign-store.ts": [
+    "도장"
+  ],
   "stamp-layout.ts": [
     "인"
   ]

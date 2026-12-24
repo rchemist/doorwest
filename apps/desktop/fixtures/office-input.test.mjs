@@ -91,6 +91,8 @@ test('only input that can change the document counts as an edit', () => {
   assert.equal(mayEdit({ type: 'mouse', kind: 0, x: 0, y: 0, count: 1, buttons: 1, modifier: 0 }), false);
   assert.equal(mayEdit({ type: 'uno', command: '.uno:Bold' }), true);
   assert.equal(mayEdit({ type: 'uno', command: '.uno:ExecuteSearch' }), false);
+  assert.equal(mayEdit({ type: 'uno', command: '.uno:GoToCell' }), false);
+  assert.equal(mayEdit({ type: 'uno', command: '.uno:GoToStartOfDoc' }), false);
 });
 
 test('dirty: an untouched document stays clean, typing marks it at once', () => {

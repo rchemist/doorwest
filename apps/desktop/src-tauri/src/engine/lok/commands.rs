@@ -258,7 +258,7 @@ pub async fn office_export_pdf(key: u64, path: String) -> LokResult<()> {
 }
 
 /// 화면에서 부를 수 있는 `.uno:` 명령. 파일 열기·매크로 같은 명령은 받지 않는다.
-const UNO_COMMANDS: [&str; 30] = [
+const UNO_COMMANDS: [&str; 32] = [
     "Undo",
     "Redo",
     "Modified",
@@ -288,6 +288,8 @@ const UNO_COMMANDS: [&str; 30] = [
     "DecrementIndent",
     "InsertTable",
     "ExecuteSearch",
+    "GoToCell",
+    "GoToStartOfDoc",
     "Escape",
 ];
 
@@ -397,6 +399,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(inputs.len(), 4);
+        assert!(allowed(".uno:GoToCell") && allowed(".uno:GoToStartOfDoc"));
         assert!(allowed(".uno:Bold") && !allowed(".uno:Open") && !allowed("macro:///x"));
     }
 

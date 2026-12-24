@@ -12,6 +12,7 @@ import type { DocRecord } from './store';
 export interface TitlebarHooks {
   onSearch: () => void;
   onToggleAi: () => void;
+  onToggleVersions: () => void;
   /** 홈 화면의 이름 찾기 칸에 글이 바뀌었다. */
   onHomeQuery: (query: string) => void;
 }
@@ -40,6 +41,7 @@ export class Titlebar {
   private riskEl: HTMLElement;
   private searchBtn: HTMLButtonElement;
   private aiBtn: HTMLButtonElement;
+  private verBtn: HTMLButtonElement;
   private homeSearch: HTMLElement;
   private homeInput: HTMLInputElement;
   private winMenu: WinMenu | null = null;
@@ -88,6 +90,12 @@ export class Titlebar {
     this.aiBtn.setAttribute('aria-label', t('AI 패널'));
     this.aiBtn.innerHTML = `${svg('ai')}<span>${t('AI')}</span>`;
     this.aiBtn.addEventListener('click', hooks.onToggleAi);
+    this.verBtn = document.createElement('button');
+    this.verBtn.className = 'ver-btn';
+    this.verBtn.type = 'button';
+    this.verBtn.title = t('지난 버전');
+    this.verBtn.innerHTML = `${svg('clock')}<span>${t('지난 버전')}</span>`;
+    this.verBtn.addEventListener('click', hooks.onToggleVersions);
     // 홈에서만 보이는 문서 이름 찾기 칸(⌘K).
     this.homeSearch = document.createElement('label');
     this.homeSearch.className = 'home-search';
@@ -109,7 +117,7 @@ export class Titlebar {
     lens.className = 'home-search-ico';
     lens.innerHTML = svg('find');
     this.homeSearch.append(lens, this.homeInput, kbd);
-    right.append(this.riskEl, this.homeSearch, this.searchBtn, this.aiBtn);
+    right.append(this.riskEl, this.homeSearch, this.searchBtn, this.verBtn, this.aiBtn);
 
     this.element.append(this.winMenu?.element ?? lights, center, right);
     this.setDoc(null, false);
@@ -127,6 +135,7 @@ export class Titlebar {
     // 문서가 없으면 홈이다: 가운데 제목과 문서 찾기 단추 대신 이름 찾기 칸을 둔다.
     this.homeSearch.hidden = record !== null;
     this.searchBtn.hidden = record === null;
+    this.verBtn.hidden = record === null;
     if (!record) {
       this.badgeEl.hidden = true;
       this.nameEl.textContent = '';
@@ -142,6 +151,12 @@ export class Titlebar {
     this.nameEl.textContent = record.name;
     this.nameEl.title = record.path;
     this.dirtyEl.textContent = dirty ? tx(' — {s}', { s: t('편집됨') }) : '';
+  }
+
+  /** 버전 패널 열림 표시. */
+  setVersionsOpen(open: boolean): void {
+    this.verBtn.classList.toggle('on', open);
+    this.verBtn.setAttribute('aria-pressed', String(open));
   }
 
   /** 홈의 이름 찾기 칸에 포커스를 준다(홈일 때만). */

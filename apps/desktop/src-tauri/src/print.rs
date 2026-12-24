@@ -96,6 +96,50 @@ pub async fn print_office(window: WebviewWindow, key: u64, page_sized: bool) -> 
     }
 }
 
+/// PDF 탭 인쇄: 화면이 넘긴 PDF 바이트를 임시 파일로 두고 OS 인쇄 창에 넘긴다. 용지는 프린터 기본에 맞춘다.
+#[tauri::command]
+pub async fn print_pdf_bytes(window: WebviewWindow, b64: String) -> Result<bool, StoreError> {
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        use base64::Engine;
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .map_err(|_| StoreError("io"))?;
+        let pdf = TempPdf::new();
+        std::fs::write(&pdf.0, bytes).map_err(|_| StoreError("io"))?;
+        #[cfg(target_os = "macos")]
+        let ok = {
+            let (tx, rx) = std::sync::mpsc::channel::<bool>();
+            let path = pdf.0.clone();
+            window
+                .with_webview(move |wv| mac::run_pdf(wv.ns_window(), &path, false, tx))
+                .map_err(|_| StoreError("io"))?;
+            tauri::async_runtime::spawn_blocking(move || rx.recv())
+                .await
+                .map_err(|_| StoreError("io"))?
+                .map_err(|_| StoreError("io"))?
+        };
+        #[cfg(windows)]
+        let ok = {
+            let owner = window.hwnd().map_err(|_| StoreError("io"))?.0 as isize;
+            tauri::async_runtime::spawn_blocking(move || win::print_pdf(owner, &pdf.0, false))
+                .await
+                .map_err(|_| StoreError("io"))?
+                .map_err(|e| {
+                    crate::log_dw(&format!("print_pdf_bytes failed: {e}"));
+                    StoreError("io")
+                })?
+        };
+        crate::log_dw(&format!("print_pdf_bytes ok={ok}"));
+        Ok(ok)
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = (window, b64);
+        Err(StoreError("unsupported"))
+    }
+}
+
 /// 인쇄가 끝날 때까지만 두는 PDF. 문서 내용이 담기므로 어느 길로 끝나든 지운다.
 #[cfg(any(target_os = "macos", windows))]
 struct TempPdf(std::path::PathBuf);

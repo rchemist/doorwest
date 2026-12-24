@@ -61,6 +61,7 @@ const APP_MENUS: Array<{ id: string; label: string; entries: AppEntry[] }> = [
       null,
       item('app:save', '저장', { shortcut: '⌘S', accel: 'CmdOrCtrl+S' }),
       item('app:save-as', '다른 이름으로 저장…', { shortcut: '⇧⌘S', accel: 'CmdOrCtrl+Shift+S' }),
+      item('app:versions', '지난 버전 보기'),
       null,
       'studio',
       null,

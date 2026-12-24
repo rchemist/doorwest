@@ -7,6 +7,7 @@ import type { DocEditor } from './editors';
 import { HwpEditor } from './hwp-editor';
 import { pageSvgStudio } from './hwp-sdk';
 import { OfficeEditor } from './office-editor';
+import { PdfEditor } from './pdf/pdf-editor';
 
 /** 그림 폭(px). 가장 큰 쓰임(이어서 하기 카드 188px)의 2배쯤. */
 const WIDTH = 400;
@@ -47,6 +48,7 @@ export async function firstPagePng(editor: DocEditor): Promise<string | null> {
     const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     return shrink(await loadImage(url));
   }
+  if (editor instanceof PdfEditor) return editor.renderPng(0, WIDTH);
   if (editor instanceof OfficeEditor) {
     const { png } = await editor.renderPage(1);
     return shrink(await loadImage(`data:image/png;base64,${png}`));

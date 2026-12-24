@@ -60,6 +60,7 @@ import { sourceText } from './ai-doc-text';
 import { isImageOnly, openPdfSource, pieceText } from './reader-pdf';
 import { openPdf, closePdf, pdfPassword, pdfState } from './pdf';
 import { unlockPdf } from './pdf-lock';
+import { hasDigitalSignature } from './pdf-signed';
 import { clearDeadlineBand, startDeadlineScan } from './deadline';
 import {
   closeOffice, isLegacy, isOffice, isTextOnly, officeCanEdit, officeCanRead, officeReadSource, officeCanRedo, officeCanUndo, officeDirty, officeIsOpen, officeRedo, officeReplaceAll,
@@ -921,15 +922,74 @@ for (const b of toolButtons) b.addEventListener('click', () => {
     },
   });
 });
-$('btn-done').addEventListener('click', async () => {
+// ── 전자 서명이 든 PDF ──────────────────────────────────────
+// 다시 쓰면 서명이 더는 유효하지 않으므로, 처음 덮어쓰기 전에 고르게 한다. 승낙한 문서는 다시 묻지 않는다.
+const signatureAccepted = new Set<string>();
+async function breaksSignature(): Promise<boolean> {
+  const st = pdfState();
+  if (!st || !currentDoc || !pdfDirty() || signatureAccepted.has(currentDoc.id)) return false;
+  return hasDigitalSignature(st.bytes);
+}
+function askSignedChoice(): Promise<'copy' | 'overwrite' | null> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v: 'copy' | 'overwrite' | null) => {
+      if (done) return;
+      done = true;
+      sheetCancel = null;
+      scrimEl.removeEventListener('click', cancel);
+      closeSheet();
+      resolve(v);
+    };
+    const cancel = () => finish(null);
+    sheetCancel = cancel;
+    openSheet(
+      `<h2>${t("전자 서명이 있는 PDF예요")}</h2>
+       <p class="foot" style="margin-top:0">${t("그대로 저장하면 파일을 다시 쓰게 되어 전자 서명이 더는 유효하지 않아요. 사본으로 저장하면 원본의 서명은 그대로 남아요.")}</p>
+       <button type="button" class="mi-save" data-act="copy">${t("사본으로 저장")}</button>
+       <button type="button" class="mi-clear" data-act="overwrite">${t("그대로 저장")}</button>
+       <button type="button" class="mi-clear" data-act="cancel">${t("취소")}</button>`,
+      (root) => {
+        root.querySelector('[data-act="copy"]')!.addEventListener('click', () => finish('copy'));
+        root.querySelector('[data-act="overwrite"]')!.addEventListener('click', () => finish('overwrite'));
+        root.querySelector('[data-act="cancel"]')!.addEventListener('click', cancel);
+      },
+    );
+    scrimEl.addEventListener('click', cancel);
+  });
+}
+
+/** 고치기를 마치고 저장한다. 사람이 그만두면 false(고치던 화면 그대로). */
+let finishing: Promise<boolean> | null = null;
+function finishEditing(): Promise<boolean> {
+  return (finishing ??= saveAndLeaveEditing().finally(() => { finishing = null; }));
+}
+async function saveAndLeaveEditing(): Promise<boolean> {
   (document.activeElement as HTMLElement | null)?.blur(); // 열린 입력 칸을 먼저 넣는다.
   if (ext() === 'PDF') {
+    let asCopy = false;
+    if (await withProgress({ title: t("저장하는 중"), kind: 'PDF' }, breaksSignature)) {
+      const choice = await askSignedChoice();
+      if (!choice) return false;
+      if (choice === 'copy') asCopy = true;
+      else signatureAccepted.add(currentDoc!.id);
+    }
     setEditing(false);
+    const name = `${stripExt(docName)} (${t("사본")}).pdf`;
+    const made: Awaited<ReturnType<typeof importBytes>>[] = [];
     try {
-      const saved = await withProgress({ title: t("저장하는 중"), kind: 'PDF' }, () => (currentDoc ? finishPdfEdit((b) => saveDoc(currentDoc!.id, b)) : false));
-      if (saved) toast(t("고친 내용을 저장했어요"));
+      const saved = await withProgress({ title: t("저장하는 중"), kind: 'PDF' }, () => (currentDoc
+        ? finishPdfEdit(async (b) => { if (asCopy) made.push(await importBytes(name, b)); else await saveDoc(currentDoc!.id, b); })
+        : false));
+      if (saved && made.length) {
+        // 화면은 고친 바이트를 보고 있으므로 사본으로 옮겨 간다(원본에 다시 쓰이지 않게).
+        signatureAccepted.add(made[0].id);
+        await moveImportedIntoFolder([made[0].id]);
+        await openDoc(made[0]);
+        toast(t("사본에 저장했어요. 원본은 그대로예요"));
+      } else if (saved) toast(t("고친 내용을 저장했어요"));
     } catch (e) { toast(t("저장하지 못했어요")); console.error('S0 pdf save failed', e); }
-    return;
+    return true;
   }
   const changed = dirty || officeDirty();
   setEditing(false);
@@ -937,7 +997,9 @@ $('btn-done').addEventListener('click', async () => {
     try { await withProgress({ title: t("저장하는 중"), kind: ext() }, saveWorkingCopy); toast(t("고친 내용을 저장했어요")); noteSuccess('save'); } catch (e) { toast(t("저장하지 못했어요")); console.error('S0 save failed', e); }
     setStatus();
   }
-});
+  return true;
+}
+$('btn-done').addEventListener('click', () => void finishEditing());
 // 되돌리기·다시 하기: 고치는 동안만 상단 바에 나타난다. 연 문서를 따라가 PDF는 pdf-edit의
 // 메모리 되돌리기, HWP·HWPX는 엔진 스냅샷을 쓴다. 문서 상태가 바뀌면 commit 때와 같은 길로
 // 다시 그린다(쪽수가 변하면 전체 배치, 아니면 그려진 쪽만 다시).
@@ -981,9 +1043,13 @@ $('btn-redo').addEventListener('click', () => {
   void withProgress({ title: t("다시 하는 중") }, () => applyHistory(redoEdit));
 });
 
-$('btn-back').addEventListener('click', () => {
+$('btn-back').addEventListener('click', async () => {
   reader.close(false);
-  if (editing) $('btn-done').click();
+  if (editing) {
+    // PDF는 서명 확인에서 그만둘 수 있어 끝날 때까지 기다린다. 그 밖은 저장을 두고 바로 나간다.
+    if (ext() !== 'PDF') void finishEditing();
+    else if (!(await finishEditing())) return;
+  }
   enterFolder(null); // 폴더에서 연 문서라도 맨 위 홈으로 돌아간다(D6: folder-view 잔상이 currentRoot를 가리키던 결함)
   show('home');
 });
@@ -1003,6 +1069,8 @@ async function autosaveOnHide(): Promise<void> {
   if (!editingDirty()) return;
   autosaving = true;
   try {
+    // 전자 서명이 깨지는 저장은 묻지 않고 하지 않는다(고친 내용은 화면에 남는다).
+    if (ext() === 'PDF' && (await breaksSignature())) return;
     // 바탕에서는 다리 응답이 안 올 수 있어 저장이 영영 안 끝나면 다음 저장이 막힌다.
     // 일정 시간이 지나면 그만 기다린다(이미 끝난 저장은 그대로 둔다 — 멱등).
     // PDF는 편집 상태를 유지한 채 굽는 스냅샷을 쓴다(finishPdfEdit는 teardown으로 고치기를 걷는다).

@@ -10,6 +10,10 @@ mod home;
 mod mcp;
 mod print;
 mod proc;
+#[cfg(target_os = "macos")]
+mod quit;
+#[cfg(windows)]
+mod session_end;
 mod shell;
 mod store;
 mod webview;
@@ -23,7 +27,7 @@ use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 
 use engine::lok;
-use store::{DocRecord, Store, StoreError, StoreResult, VersionInfo};
+use store::{DocRecord, Entry, Store, StoreError, StoreResult};
 
 /// 앱 상태: 문서 저장소(공유)와 "저장하지 않은 탭이 있나" 표시.
 pub struct AppState {
@@ -98,6 +102,25 @@ async fn doc_save(
     run_io(app, move |store| store.save(&id, &bytes, &source)).await
 }
 
+/// 연 파일이 밖에서 바뀌었는지(창을 다시 볼 때).
+#[tauri::command]
+async fn doc_check(app: AppHandle, id: String) -> Result<(), StoreError> {
+    run_io(app, move |store| store.check(&id)).await
+}
+
+/// 내 내용을 버전에만 남긴다(바뀐 파일을 다시 열기 전).
+#[tauri::command]
+async fn doc_keep(app: AppHandle, id: String, b64: String) -> Result<(), StoreError> {
+    let bytes = decode_b64(&b64)?;
+    run_io(app, move |store| store.keep(&id, &bytes)).await
+}
+
+/// 방금 저장이 받은 원본을 새로 보관했는지(한 번만 true).
+#[tauri::command]
+async fn original_news(app: AppHandle, id: String) -> Result<bool, StoreError> {
+    run_io(app, move |store| Ok(store.original_news(&id))).await
+}
+
 #[tauri::command]
 async fn doc_save_as(
     app: AppHandle,
@@ -124,18 +147,74 @@ async fn doc_save_new(
 
 // ── 명령: 버전 ─────────────────────────────────────────────
 #[tauri::command]
-async fn versions_list(app: AppHandle, id: String) -> Result<Vec<VersionInfo>, StoreError> {
-    run_io(app, move |store| store.versions(&id)).await
+async fn history_list(app: AppHandle, id: String) -> Result<Vec<Entry>, StoreError> {
+    run_io(app, move |store| store.history(&id)).await
 }
 
 #[tauri::command]
-async fn version_read(
+async fn history_read(app: AppHandle, id: String, entry: String) -> Result<Response, StoreError> {
+    let bytes = run_io(app, move |store| store.entry_read(&id, &entry)).await?;
+    Ok(Response::new(bytes))
+}
+
+#[tauri::command]
+async fn history_save(app: AppHandle, id: String, entry: String, new_path: String) -> Result<(), StoreError> {
+    run_io(app, move |store| store.entry_save(&id, &entry, &new_path)).await
+}
+
+#[tauri::command]
+async fn history_name(app: AppHandle, id: String, entry: String, name: String) -> Result<(), StoreError> {
+    run_io(app, move |store| store.set_name(&id, &entry, &name)).await
+}
+
+/// `b64`가 없으면 파일 내용에 이름을 붙인다.
+#[tauri::command]
+async fn history_name_current(app: AppHandle, id: String, name: String, b64: Option<String>) -> Result<(), StoreError> {
+    let bytes = b64.map(|b| decode_b64(&b)).transpose()?;
+    run_io(app, move |store| store.name_current(&id, bytes.as_deref(), &name)).await
+}
+
+/// 되돌리기. 돌려주는 id는 되돌리기 전 내용이다.
+#[tauri::command]
+async fn history_restore(app: AppHandle, id: String, entry: String, b64: Option<String>) -> Result<String, StoreError> {
+    let bytes = b64.map(|b| decode_b64(&b)).transpose()?;
+    run_io(app, move |store| store.restore(&id, &entry, bytes.as_deref())).await
+}
+
+/// 그 버전과 지금 문서를 견준다. 실패는 `{code}`(dw-compare의 것, 저장소 실패는 저장소의 것)다.
+/// 견주는 일은 최근 목록 잠금 밖의 별도 스레드에서 한다.
+#[tauri::command]
+async fn history_compare(
     app: AppHandle,
     id: String,
-    version_id: String,
-) -> Result<Response, StoreError> {
-    let bytes = run_io(app, move |store| store.version_read(&id, &version_id)).await?;
-    Ok(Response::new(bytes))
+    entry: String,
+    b64: Option<String>,
+) -> Result<dw_compare::Report, serde_json::Value> {
+    let failed = |code: &str| serde_json::json!({ "code": code });
+    let bytes = b64.map(|b| decode_b64(&b)).transpose().map_err(|e| failed(e.0))?;
+    let (old, new, kind) = run_io(app, move |store| store.compare_pair(&id, &entry, bytes.as_deref()))
+        .await
+        .map_err(|e| failed(e.0))?;
+    let kind = match kind.as_str() {
+        "hwp" => dw_compare::Kind::Hwp,
+        "hwpx" => dw_compare::Kind::Hwpx,
+        "docx" => dw_compare::Kind::Docx,
+        "xlsx" => dw_compare::Kind::Xlsx,
+        "pptx" => dw_compare::Kind::Pptx,
+        _ => return Err(failed("wrongKind")),
+    };
+    tauri::async_runtime::spawn_blocking(move || dw_compare::compare(&old, &new, kind))
+        .await
+        .map_err(|_| failed("internal"))?
+        .map_err(|e| {
+            log_dw(&format!("compare failed: {:?} {}", e.code, e.detail));
+            serde_json::to_value(&e).unwrap_or_else(|_| failed("internal"))
+        })
+}
+
+#[tauri::command]
+async fn history_delete(app: AppHandle, id: String, entries: Vec<String>) -> Result<(), StoreError> {
+    run_io(app, move |store| store.delete_entries(&id, &entries)).await
 }
 
 // ── 명령: 최근 목록 ────────────────────────────────────────
@@ -351,6 +430,10 @@ pub fn run() {
                 unsaved: AtomicBool::new(false),
                 recent_lock: Arc::new(Mutex::new(())),
             });
+            #[cfg(target_os = "macos")]
+            quit::guard(app.handle());
+            #[cfg(windows)]
+            session_end::guard(app.handle());
             // 탐색기에서 연 파일은 실행 인자로 온다.
             #[cfg(windows)]
             shell::on_launched_with(app.handle(), std::env::args_os().skip(1));
@@ -373,9 +456,18 @@ pub fn run() {
             licenses_text,
             doc_read,
             doc_save,
+            doc_check,
+            doc_keep,
+            original_news,
             doc_save_as,
-            versions_list,
-            version_read,
+            history_list,
+            history_read,
+            history_save,
+            history_name,
+            history_name_current,
+            history_restore,
+            history_compare,
+            history_delete,
             recent_list,
             recent_remove,
             pending_open_paths,
@@ -396,6 +488,7 @@ pub fn run() {
             home::default_handler_set,
             print::print_document,
             print::print_office,
+            print::print_pdf_bytes,
             webview::native_paste,
             shell::menu_set,
             set_unsaved,

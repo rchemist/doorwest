@@ -20,10 +20,15 @@ import { saveFirstPage } from './home-capture';
 import { HwpEditor } from './hwp-editor';
 import type { StudioInstance } from './hwp-sdk';
 import { startMcpBridge } from './mcp-bridge';
+import { HistoryPanel } from './history-panel';
+import { searchTerms } from './compare-text';
 import { parseStudioId } from './menu-model';
 import { UnsupportedViewer, type DocEditor } from './editors';
 import { isOfficeKind, officeBlank, type OfficeKind } from './office';
 import { OfficeEditor } from './office-editor';
+import { PdfEditor } from './pdf/pdf-editor';
+import { maskHooks } from './pdf/pdf-mask';
+import { PdfPageList } from './pdf/pdf-page-list';
 import { currentLang, t } from './i18n';
 import { svg } from './icons';
 import {
@@ -36,6 +41,10 @@ import {
   saveDoc,
   saveDocAs,
   saveDocNew,
+  printPdfBytes,
+  checkDoc,
+  keepDoc,
+  originalNews,
   setUnsaved,
   forceCloseWindow,
   type DocRecord,
@@ -55,6 +64,8 @@ const ERROR_TEXT: Record<string, string> = {
   not_absolute: '잘못된 경로입니다',
   read_only: '읽기 전용 파일이라 저장하지 못했습니다. 다른 이름으로 저장해 주세요',
   in_use: '다른 프로그램이 파일을 열고 있어 저장하지 못했습니다. 그 프로그램을 닫고 다시 저장해 주세요',
+  disk_full:
+    '저장할 공간이 부족해 저장하지 못했습니다. 공간을 비운 뒤 다시 저장해 주세요. 바꾼 내용은 화면에 남아 있습니다',
   write_denied:
     '문서를 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았거나 쓸 권한이 없을 수 있습니다. 바꾼 내용은 화면에 남아 있습니다',
 };
@@ -82,8 +93,12 @@ const titlebar = new Titlebar({
   onSearch: () => tabs.active()?.editor.exec('find'),
   onToggleAi: () => aiPanel.toggle(),
   onHomeQuery: (query) => home.setQuery(query),
+  onToggleVersions: () => history.toggle(),
 });
-aiPanel.onToggled = (open) => titlebar.setAiOpen(open);
+aiPanel.onToggled = (open) => {
+  titlebar.setAiOpen(open);
+  if (open) history.close();
+};
 (document.getElementById('titlebar-host') as HTMLElement).append(titlebar.element);
 
 const commandHooks = {
@@ -97,17 +112,50 @@ const commandHooks = {
 const hwpCommands = createCommandArea('hwp', commandHooks);
 // Office 형식들은 영역 하나를 같이 쓴다.
 const officeCommands = createCommandArea('docx', commandHooks) as OfficeCommandArea;
+const pdfCommands = createCommandArea('pdf', commandHooks);
 const otherCommands = createCommandArea('other', commandHooks);
-const commandAreas: CommandArea[] = [hwpCommands, officeCommands, otherCommands];
+const commandAreas: CommandArea[] = [hwpCommands, officeCommands, pdfCommands, otherCommands];
 (document.getElementById('cmd-host') as HTMLElement).append(...commandAreas.map((area) => area.element));
 
 const thumbs = new Thumbnails();
-(document.getElementById('thumbs-host') as HTMLElement).append(thumbs.element);
+const pdfPages = new PdfPageList();
+(document.getElementById('thumbs-host') as HTMLElement).append(thumbs.element, pdfPages.element);
 
 const statusbar = new Statusbar();
 (document.getElementById('statusbar-host') as HTMLElement).append(statusbar.element);
 // 구독 한도는 상태 막대의 빈자리 앞에 둔다.
 statusbar.element.querySelector('.tb-spring')?.before(aiPanel.usage);
+const history = new HistoryPanel(document.getElementById('history-panel') as HTMLElement, {
+  tab: () => tabs.active(),
+  unsaved: unsavedBytes,
+  reload: async (tab) => {
+    const index = tabs.list().indexOf(tab);
+    const path = tab.record.path;
+    removeTab(tab);
+    const again = await openPath(path);
+    if (again) tabs.moveTo(again, index);
+  },
+  outside: (tab, code) => {
+    if (!(code in OUTSIDE)) return false;
+    void askOutside(tab, code);
+    return true;
+  },
+  hideAi: () => {
+    if (!(document.getElementById('ai-panel') as HTMLElement).hidden) aiPanel.toggle();
+  },
+  opened: (open) => titlebar.setVersionsOpen(open),
+  password: (tab) => (tab.editor instanceof PdfEditor ? tab.editor.documentPassword : undefined),
+  goTo: (tab, place, side) => {
+    const editor = tab.editor;
+    if (editor instanceof HwpEditor) {
+      void editor.showChange(place, side);
+    } else if (editor instanceof OfficeEditor) {
+      if (place.sheet !== undefined) void editor.showCell(place.sheet, place.cell);
+      else if (place.slide !== undefined) void editor.showPart(place.slide - 1);
+      else if (side) editor.showText(searchTerms(side).at(-1) ?? '');
+    }
+  },
+});
 
 
 // 맥의 시스템 메뉴는 열 때 물어볼 수 없어, 바뀔 만한 때마다 다시 맞춘다. Windows 메뉴는 열 때 읽는다.
@@ -133,7 +181,9 @@ function syncShell(): void {
   refreshMenu();
   for (const area of commandAreas) area.setTab(tab);
   thumbs.setTab(tab);
+  pdfPages.setTab(tab);
   void statusbar.setTab(tab);
+  history.tabChanged();
 }
 
 /** 앞 탭이 Office 문서면 입력 자리를 돌려준다. AI 패널에 적는 중이면 가만둔다. */
@@ -161,14 +211,15 @@ async function openPath(
     report(e);
     return null;
   }
+  // 기록의 경로는 정규화돼 있어 준 경로와 다를 수 있다. 이미 열린 파일은 다시 읽지 않는다 —
+  // 읽기가 밖에서 바뀜을 보는 기준을 새로 잡는다.
+  const same = tabs.findByPath(record.path);
+  if (same) return show(same);
   const bytes = await readDoc(record.id).catch(() => null);
   if (bytes === null) {
     report('io');
     return null;
   }
-  // 기록의 경로는 정규화돼 있어 준 경로와 다를 수 있다.
-  const same = tabs.findByPath(record.path);
-  if (same) return show(same);
   return openRecord(record, new Uint8Array(bytes));
 }
 
@@ -208,6 +259,20 @@ async function newDocument(
   return openRecord(record, bytes);
 }
 
+/** 저장하지 않은 내용이 있으면 그 바이트. */
+async function unsavedBytes(tab: Tab): Promise<Uint8Array | undefined> {
+  const hwp = hwpOf(tab);
+  const dirty = hwp ? await hwp.isDirtyNow() : tab.editor.isDirty();
+  return dirty ? tab.editor.exportBytes() : undefined;
+}
+
+/** 저장이 받은 원본을 처음 보관했으면 한 번 알린다. */
+async function tellOriginal(tab: Tab): Promise<void> {
+  if (await originalNews(tab.record.id).catch(() => false)) {
+    notice(t('받은 원본을 보관했습니다. "지난 버전"에서 볼 수 있습니다'));
+  }
+}
+
 /** 아직 파일로 저장한 적 없는 새 문서인가. */
 function isUntitled(tab: Tab): boolean {
   return tab.record.path === '';
@@ -220,7 +285,9 @@ async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | n
       ? takeSpareHwp()
       : isOfficeKind(record.kind)
         ? new OfficeEditor(record.kind)
-        : new UnsupportedViewer(record.kind, record.name);
+        : record.kind === 'pdf'
+          ? new PdfEditor()
+          : new UnsupportedViewer(record.kind, record.name);
   editor.onDirty(() => onDirtyChanged());
   // 편집기 컨테이너를 먼저 문서에 붙이고 load한다 — studio SDK는 주어진 컨테이너 안에
   // iframe을 만들므로, 붙이지 않은(문서 밖) 컨테이너에서는 iframe이 아예 내비게이션을
@@ -233,6 +300,15 @@ async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | n
       if (tabs.active() === tab) void statusbar.refresh();
       const pos = editor.position;
       if (pos) rememberView(tab, pos.part, pos.parts);
+    });
+  }
+  if (editor instanceof PdfEditor) {
+    editor.onState(() => {
+      if (tabs.active() === tab) void statusbar.refresh();
+    });
+    editor.onVisiblePageChanged((page, pageCount) => {
+      if (tabs.active() === tab) void statusbar.refresh();
+      rememberView(tab, page, pageCount);
     });
   }
   const hwp = hwpOf(tab);
@@ -262,8 +338,9 @@ async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | n
   }
   try {
     await editor.load(bytes, record.name);
-  } catch {
-    notice(t('파일을 읽지 못했습니다'));
+  } catch (e) {
+    // 암호를 묻다가 그만뒀거나 그 사이 탭을 닫았으면 알릴 것이 없다.
+    if (!(e instanceof Error && e.message === 'cancelled') && tabs.list().includes(tab)) notice(t('파일을 읽지 못했습니다'));
     tabs.remove(tab);
     return null;
   }
@@ -333,6 +410,7 @@ function viewOf(tab: Tab): { page: number; pages: number } | null {
     const pos = editor.position;
     return pos ? { page: pos.part, pages: pos.parts } : null;
   }
+  if (editor instanceof PdfEditor && editor.pageCount) return { page: editor.visiblePage, pages: editor.pageCount };
   return null;
 }
 
@@ -376,6 +454,7 @@ async function toolStudio(): Promise<StudioInstance | null> {
 
 /** studio(host-shortcut-v1)에서 온 단축키 → 메뉴 항목과 같은 처리기. */
 async function handleHostShortcut(commandId: string, tab: Tab): Promise<void> {
+  if (history.isViewing && commandId !== 'file:open' && commandId !== 'file:close') return;
   switch (commandId) {
     case 'file:save':
       await saveTab(tab);
@@ -412,9 +491,12 @@ async function writeTab(tab: Tab, source: 'save' | 'ai' | 'restore'): Promise<vo
   // 엔진이 멈춘 탭은 바뀜이 없어 보인다 — 저장한 것으로 답하지 않는다.
   if (tab.editor instanceof OfficeEditor && tab.editor.engineLost) await tab.editor.exportBytes();
   // 바뀐 것이 없는 Office 문서는 다시 쓰지 않는다 — LibreOffice가 다시 적으면 원본과 달라진다.
-  if (tab.editor instanceof OfficeEditor && !tab.editor.isDirty()) return;
+  // PDF도 같다(버전 이력에 같은 내용이 쌓이지 않게).
+  if ((tab.editor instanceof OfficeEditor || tab.editor instanceof PdfEditor) && !tab.editor.isDirty()) return;
   const bytes = await tab.editor.exportBytes();
   await saveDoc(tab.record.id, bytes, source);
+  void tellOriginal(tab);
+  void history.refresh();
   await tab.editor.markSaved(bytes);
   onDirtyChanged();
   scheduleFirstPage(tab, 400);
@@ -429,6 +511,8 @@ async function writeTabTo(tab: Tab, target: string, source: 'save' | 'ai' = 'sav
     : await saveDocAs(tab.record.id, target, bytes, source);
   hwp?.setFormatFor(updated.name);
   tabs.setRecord(tab, updated);
+  void tellOriginal(tab);
+  void history.refresh();
   await tab.editor.markSaved(bytes);
   onDirtyChanged();
   scheduleFirstPage(tab, 400);
@@ -439,21 +523,153 @@ function noticeSaveFailure(e: unknown): void {
     notice(t('이 형식은 곧 지원할 예정입니다'));
   } else if (e instanceof Error && e.message === 'format-mismatch') {
     notice(t('열 때와 같은 형식으로만 저장할 수 있습니다'));
-  } else if (e === 'read_only' || e === 'in_use' || e === 'write_denied') {
+  } else if (e === 'read_only' || e === 'in_use' || e === 'write_denied' || e === 'disk_full') {
     notice(errorText(e));
   } else {
     notice(t('저장하지 못했습니다'));
   }
 }
 
+// ── 밖에서 바뀐 파일 ────────────────────────────
+// 저장소는 연 뒤 바뀐 파일을 덮어쓰지 않고 코드로 거절한다. 어떻게 할지는 사람이 고른다.
+const OUTSIDE: Record<string, { title: string; agent: string }> = {
+  changed: {
+    title: '다른 곳에서 파일이 바뀌었습니다',
+    agent: 'the file changed on disk after it was opened',
+  },
+  gone: {
+    title: '파일이 옮겨졌거나 삭제되었습니다',
+    agent: 'the file was moved or deleted',
+  },
+  unavailable: {
+    title: '파일이 있던 폴더나 저장 장치를 찾을 수 없습니다',
+    agent: 'the folder or drive of the file cannot be reached',
+  },
+  original_not_kept: {
+    title: '받은 원본을 보관하지 못해 저장하지 않았습니다',
+    agent: 'the received original of the file could not be kept',
+  },
+};
+let askingOutside = false;
+
+/** 저장이 거절됐을 때 묻는다. 다른 이름으로 저장했으면 true. */
+async function askOutside(tab: Tab, code: string): Promise<boolean> {
+  if (askingOutside) return false;
+  askingOutside = true;
+  const buttons = [t('다른 이름으로 저장…'), ...(code === 'changed' ? [t('바뀐 파일 다시 열기')] : []), t('취소')];
+  const choice = await confirmDialog({
+    title: t(OUTSIDE[code].title),
+    message: `${tab.record.name}\n\n${t('파일에는 아무것도 쓰지 않았습니다. 바꾼 내용은 화면에 남아 있습니다.')}`,
+    buttons,
+  });
+  askingOutside = false;
+  if (choice === 0) return saveTabAs(tab);
+  if (code === 'changed' && choice === 1) await reopenChanged(tab);
+  return false;
+}
+
+/** 내 내용을 버전에 남기고 디스크의 파일을 다시 연다. */
+async function reopenChanged(tab: Tab): Promise<void> {
+  const path = tab.record.path;
+  try {
+    const bytes = await unsavedBytes(tab);
+    if (bytes) await keepDoc(tab.record.id, bytes);
+  } catch {
+    notice(t('바꾼 내용을 남기지 못해 다시 열지 않았습니다'));
+    return;
+  }
+  removeTab(tab);
+  await openPath(path);
+}
+
+/** 창을 다시 볼 때 열린 파일을 확인한다. 같은 일은 한 번만 알린다. */
+const toldOutside = new WeakMap<Tab, string>();
+async function checkOutside(): Promise<void> {
+  for (const tab of [...tabs.list()]) {
+    if (askingOutside || document.querySelector('.dialog-backdrop')) return;
+    if (isUntitled(tab) || !tabs.list().includes(tab)) continue;
+    const code = await checkDoc(tab.record.id).then(() => '', String);
+    if (!(code in OUTSIDE)) {
+      toldOutside.delete(tab);
+      continue;
+    }
+    if (toldOutside.get(tab) === code) continue;
+    toldOutside.set(tab, code);
+    if (code !== 'changed') {
+      notice(`${tab.record.name}: ${t(OUTSIDE[code].title)}`);
+      continue;
+    }
+    askingOutside = true;
+    const choice = await confirmDialog({
+      title: t(OUTSIDE[code].title),
+      message: tab.record.name,
+      buttons: [t('바뀐 파일 다시 열기'), t('나중에')],
+    });
+    askingOutside = false;
+    if (choice === 0) await reopenChanged(tab);
+  }
+}
+
+/** 바깥 에이전트의 저장: 묻지 않고 까닭을 돌려준다. 덮어쓰는 길은 없다. */
+function failForAgent(e: unknown): never {
+  const outside = OUTSIDE[String(e)];
+  if (!outside) throw e;
+  throw new Error(
+    `Not saved: ${outside.agent}. Nothing was written. Use save_as with a different path, or ask the user what to do.`,
+  );
+}
+
 async function saveTab(tab: Tab): Promise<boolean> {
   if (isUntitled(tab)) return saveTabAs(tab);
   try {
+    const pdf = tab.editor instanceof PdfEditor ? tab.editor : null;
+    if (pdf?.isDirty() && (await pdf.breaksSignature())) return await askSigned(tab, pdf);
     await writeTab(tab, 'save');
     return true;
   } catch (e) {
+    if (String(e) in OUTSIDE) return askOutside(tab, String(e));
     noticeSaveFailure(e);
     return false;
+  }
+}
+
+// ── 전자 서명이 든 PDF ──────────────────────────
+// 다시 쓰면 서명이 더는 유효하지 않으므로, 처음 덮어쓰기 전에 사람이 고른다.
+const samePath = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+let askingSigned = false;
+async function askSigned(tab: Tab, editor: PdfEditor): Promise<boolean> {
+  if (askingSigned) return false; // 저장 단축키를 연달아 눌러도 창은 하나
+  askingSigned = true;
+  const choice = await confirmDialog({
+    title: t('전자 서명이 있는 PDF입니다'),
+    message: `${tab.record.name}\n\n${t('이대로 저장하면 파일을 다시 쓰게 되어 전자 서명이 더는 유효하지 않게 됩니다. 사본에 저장하면 원본의 서명은 그대로 남습니다.')}`,
+    buttons: [t('사본 저장…'), t('그대로 저장'), t('취소')],
+  });
+  askingSigned = false;
+  if (choice === 1) {
+    editor.acceptSignatureLoss();
+    return saveTab(tab);
+  }
+  if (choice !== 0) return false;
+  const base = tab.record.name.replace(/\.pdf$/i, '');
+  const target = await pickSavePath(`${base} (${t('사본')}).pdf`, folderOf(tab.record.path));
+  if (!target) return false;
+  if (samePath(target, tab.record.path)) {
+    notice(t('원본과 다른 이름을 고르세요'));
+    return false;
+  }
+  await writeTabTo(tab, target);
+  editor.acceptSignatureLoss();
+  return true;
+}
+
+/** 바깥 에이전트는 서명을 깨는 덮어쓰기를 하지 않는다. */
+async function refuseSignedOverwrite(tab: Tab): Promise<void> {
+  if (tab.editor instanceof PdfEditor && tab.editor.isDirty() && (await tab.editor.breaksSignature())) {
+    throw new Error(
+      'Not saved: this PDF carries a digital signature that rewriting it would invalidate. Nothing was written. Use save_as with a different path, or ask the user to save it.',
+    );
   }
 }
 
@@ -466,9 +682,17 @@ async function saveTabAs(tab: Tab): Promise<boolean> {
   try {
     const target = await pickSavePath(tab.record.name, folderOf(tab.record.path));
     if (!target) return false;
+    const pdf = tab.editor instanceof PdfEditor ? tab.editor : null;
+    if (pdf && samePath(target, tab.record.path)) return saveTab(tab);
+    const breaks = (await pdf?.breaksSignature()) ?? false;
     await writeTabTo(tab, target);
+    if (pdf && breaks) {
+      pdf.acceptSignatureLoss();
+      notice(t('새 파일의 전자 서명은 유효하지 않습니다. 원본은 그대로입니다'));
+    }
     return true;
   } catch (e) {
+    if (String(e) in OUTSIDE) return askOutside(tab, String(e));
     noticeSaveFailure(e);
     return false;
   }
@@ -482,6 +706,10 @@ let printing = false;
 async function printTab(tab: Tab, mode: PrintMode): Promise<void> {
   const hwp = hwpOf(tab);
   const office = tab.editor instanceof OfficeEditor ? tab.editor : null;
+  if (tab.editor instanceof PdfEditor) {
+    await printPdf(tab, tab.editor, mode);
+    return;
+  }
   if (!hwp && !office) {
     notice(t('이 형식은 곧 지원할 예정입니다'));
     return;
@@ -509,6 +737,34 @@ async function printTab(tab: Tab, mode: PrintMode): Promise<void> {
   }
 }
 
+/** PDF 탭: 지금 고친 것까지 담아 인쇄하거나, 'pdf'면 사본으로 쓴다(탭은 원본을 그대로 가리킨다). */
+async function printPdf(tab: Tab, editor: PdfEditor, mode: PrintMode): Promise<void> {
+  if (printing) return;
+  printing = true;
+  try {
+    if (mode === 'pdf') {
+      const base = tab.record.name.replace(/\.[^.]+$/, '') || tab.record.name;
+      const target = await pickPdfPath(`${base}.pdf`, folderOf(tab.record.path));
+      if (!target) return;
+      // 열려 있는 원본이면 저장이다.
+      let breaks = false;
+      if (samePath(target, tab.record.path)) {
+        if (!(await saveTab(tab))) return;
+      } else {
+        breaks = await editor.breaksSignature();
+        await saveDocNew(target, await editor.exportBytes(), 'save');
+      }
+      notice(breaks ? t('새 파일의 전자 서명은 유효하지 않습니다. 원본은 그대로입니다') : t('PDF로 저장했습니다'));
+      return;
+    }
+    await printPdfBytes(await editor.printBytes());
+  } catch {
+    notice(mode === 'pdf' ? t('PDF로 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았을 수 있습니다') : t('인쇄하지 못했습니다'));
+  } finally {
+    printing = false;
+  }
+}
+
 function onDirtyChanged(): void {
   tabs.sync();
   for (const area of commandAreas) area.refresh();
@@ -527,7 +783,7 @@ async function closeTab(tab: Tab): Promise<void> {
     });
     if (choice === 2) return;
     // 저장하는 동안 고친 것이 있으면 닫지 않는다.
-    if (choice === 0 && (!(await saveTab(tab)) || hwpOf(tab)?.isDirty())) return;
+    if (choice === 0 && (!(await saveTab(tab)) || tab.editor.isDirty())) return;
   }
   removeTab(tab);
 }
@@ -538,7 +794,19 @@ function removeTab(tab: Tab): void {
   onDirtyChanged();
 }
 
+let closingWindow = false;
+/** 창 닫기와 종료가 함께 부른다. 묻는 동안 다시 와도 확인 창은 하나다. */
 async function closeWindowConfirm(): Promise<void> {
+  if (closingWindow) return;
+  closingWindow = true;
+  try {
+    await confirmAndClose();
+  } finally {
+    closingWindow = false;
+  }
+}
+
+async function confirmAndClose(): Promise<void> {
   const dirty = tabs.dirtyTabs();
   if (dirty.length === 0) {
     await forceCloseWindow();
@@ -553,7 +821,7 @@ async function closeWindowConfirm(): Promise<void> {
   if (choice === 0) {
     for (const tab of dirty) {
       // 저장 실패, 또는 저장하는 동안 고친 것이 있으면 창을 닫지 않는다.
-      if (!(await saveTab(tab)) || hwpOf(tab)?.isDirty()) return;
+      if (!(await saveTab(tab)) || tab.editor.isDirty()) return;
     }
   }
   await forceCloseWindow();
@@ -575,12 +843,26 @@ function runMenuCommand(id: string, tab: Tab): boolean {
   return true;
 }
 
+const VIEWING_MENUS = new Set([
+  'app:versions',
+  'app:new',
+  'app:open',
+  'app:close-tab',
+  'toggle-ai',
+  'connect-agents',
+  'settings',
+  'licenses',
+  'about',
+]);
+
 async function onMenu(id: string): Promise<void> {
   // AI 패널 입력 칸에서의 ⌘Z·⌘⇧Z는 문서가 아니라 적던 글을 되돌린다.
   if ((id === 'undo' || id === 'redo') && document.activeElement?.closest('#ai-panel')) {
     document.execCommand(id);
     return;
   }
+  // 지난 버전을 보는 동안에는 가려진 지금 문서를 고치거나 저장하지 않는다.
+  if (history.isViewing && !VIEWING_MENUS.has(id)) return;
   aiPanel.releaseFocus();
   const tab = tabs.active();
   switch (id) {
@@ -589,6 +871,9 @@ async function onMenu(id: string): Promise<void> {
       break;
     case 'app:save-as':
       if (tab) await saveTabAs(tab);
+      break;
+    case 'app:versions':
+      history.open();
       break;
     case 'app:new':
       await newDocument();
@@ -707,6 +992,10 @@ async function resumeDocument(record: HomeRecord, facts: HomeFacts | null, withC
   const go = async (): Promise<boolean> => {
     const editor = tab.editor;
     if (editor instanceof HwpEditor) return editor.gotoPage(page);
+    if (editor instanceof PdfEditor) {
+      editor.gotoPage(page);
+      return true;
+    }
     if (editor instanceof OfficeEditor) {
       await editor.showPart(page - 1);
       return true;
@@ -715,6 +1004,7 @@ async function resumeDocument(record: HomeRecord, facts: HomeFacts | null, withC
   };
   if (!(await go())) window.setTimeout(() => void go(), 600);
 }
+maskHooks.open = (path) => openPath(path);
 tabs.onCloseClick = (tab) => void closeTab(tab);
 tabs.onRecord = (tab) => void bindMail(tab.docId, tab.record.path).catch(() => {});
 tabs.onChange = () => {
@@ -740,13 +1030,20 @@ void (async () => {
     }
   });
   await listen('close-request', () => void closeWindowConfirm());
+  await listen('tauri://focus', () => void checkOutside());
   // 내장 MCP 서버의 도구 호출(바깥 에이전트).
   await startMcpBridge({
     tabs,
     openPath,
     newDocument,
-    save: (tab) => writeTab(tab, 'ai'),
-    saveAs: (tab, path) => writeTabTo(tab, path, 'ai'),
+    save: async (tab) => {
+      await refuseSignedOverwrite(tab);
+      await writeTab(tab, 'ai').catch(failForAgent);
+    },
+    saveAs: async (tab, path) => {
+      if (samePath(path, tab.record.path)) await refuseSignedOverwrite(tab);
+      await writeTabTo(tab, path, 'ai').catch(failForAgent);
+    },
     close: removeTab,
     toolStudio,
     currentRequest: () => aiPanel.currentRequest(),

@@ -2,15 +2,22 @@
 //!
 //! - 데이터 뿌리는 `<app_data_dir>/desktop/`이다(모바일 앱의 `files/`와 갈라 둔다).
 //! - 최근 문서 목록은 `recent.json`(최대 50, 정규화 경로로 겹치지 않게, 새 것부터).
-//! - 문서를 처음 열면 그 순간의 원본을 `versions/<id>/<millis>-open.<ext>`로 남기고,
-//!   저장할 때마다 `versions/<id>/<millis>-<source>.<ext>`(save·ai·restore)를 더한다.
-//!   버전은 문서당 최대 30개(넘으면 가장 오래된 것부터 버린다).
+//! - 문서를 처음 열면 그 순간의 내용을 `versions/<id>/<millis>-open.<ext>`로 남기고(가장 새
+//!   버전과 같으면 건너뜀), 저장할 때마다 `<millis>-<source>.<ext>`를 더한다. 보관 규칙·경로 색인·
+//!   이름·되돌리기는 `history.rs`.
 //! - 저장은 원본 경로에 원자적으로 쓴다(같은 폴더 임시 파일 → fsync → 갈아끼우기).
 //!   어느 단계가 실패해도 원본이 그대로 남는다.
+//! - 연 때와 저장한 뒤의 파일 모습을 기억한다. 그 사이 밖에서 내용이 바뀌었거나(`changed`), 파일이
+//!   없어졌거나(`gone`), 폴더·저장 장치를 찾을 수 없으면(`unavailable`) 쓰지 않는다.
+//! - 받은 원본: 우리가 쓰지 않은 내용의 파일을 갈아끼우기 전에 `originals/<경로 해시>/`에 따로
+//!   보관한다. 버전 상한·최근 목록과 상관없고, 사람이 지우기 전에는 버리지 않는다. 보관하지 못하면
+//!   덮어쓰지 않는다(`original_not_kept`). 밖에서 새 파일로 바뀐 뒤의 저장은 그것도 원본으로 더한다.
+//!   다른 이름으로 저장한 새 파일은 우리가 만든 것이라 원본이 없고, 원본은 받은 파일 경로에 남는다.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::hash::{DefaultHasher, Hasher};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -18,12 +25,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+mod history;
+pub use history::Entry;
+
 /// 한 문서의 최대 크기(1 GiB). 넘으면 `too_large`.
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 /// recent.json이 기억하는 최근 문서 수.
 pub const MAX_RECENT: usize = 50;
-/// 문서 하나가 남기는 버전 수.
-pub const MAX_VERSIONS: usize = 30;
 
 /// 링크를 푼 절대 경로. Windows가 붙이는 `\\?\` 머리는 뗀다 — 화면과 다른 프로그램은 `C:\…`를 쓴다.
 pub fn real_path(path: impl AsRef<Path>) -> std::io::Result<PathBuf> {
@@ -82,6 +90,19 @@ pub struct VersionInfo {
     pub saved_at: u64,
     pub source: String,
     pub size: u64,
+}
+
+/// 디스크에 남는 해시(FNV-1a). 앱을 다시 켜도, 도구 판이 바뀌어도 같아야 한다.
+fn stable_hash(bytes: &[u8]) -> String {
+    let h = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3));
+    format!("{h:016x}")
+}
+
+fn parse_original_name(name: &str) -> Option<u64> {
+    let (millis, rest) = name.split_once('-')?;
+    let (hash, ext) = rest.split_once('.')?;
+    let plain = valid_id(hash) && !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric());
+    plain.then(|| millis.parse().ok()).flatten()
 }
 
 fn now_millis() -> u64 {
@@ -149,7 +170,7 @@ fn parse_version_name(name: &str) -> Option<(u64, u32, String, String)> {
         return None;
     }
     let (source, ext) = source_ext.rsplit_once('.')?;
-    if !matches!(source, "save" | "ai" | "restore" | "open") {
+    if !matches!(source, "save" | "ai" | "restore" | "open" | "before_restore" | "kept" | "named") {
         return None;
     }
     if !ext.chars().all(|c| c.is_ascii_alphanumeric()) {
@@ -163,7 +184,11 @@ fn write_failed(step: &'static str) -> impl Fn(std::io::Error) -> StoreError {
     move |e| {
         crate::log_dw(&format!("store write failed step={step} os={:?}", e.raw_os_error()));
         // 거부(Windows os error 5)는 보안 프로그램이 막는 일이 있어 화면이 따로 알린다.
-        err(if e.kind() == std::io::ErrorKind::PermissionDenied { "write_denied" } else { "io" })
+        err(match e.kind() {
+            std::io::ErrorKind::PermissionDenied => "write_denied",
+            std::io::ErrorKind::StorageFull => "disk_full",
+            _ => "io",
+        })
     }
 }
 
@@ -219,6 +244,29 @@ fn promote(tmp: &Path, target: &Path) -> StoreResult<()> {
     Ok(())
 }
 
+/// 우리가 마지막으로 읽었거나 쓴 파일의 모습.
+#[derive(Clone, Copy)]
+struct Stamp {
+    size: u64,
+    modified: Option<SystemTime>,
+    hash: u64,
+}
+
+fn content_hash(bytes: &[u8]) -> u64 {
+    let mut h = DefaultHasher::new();
+    h.write(bytes);
+    h.finish()
+}
+
+/// 있어야 할 파일을 못 읽은 까닭. 폴더까지 없거나 읽기 자체가 실패하면 저장 장치·연결 쪽이다.
+fn unreadable(path: &Path, e: std::io::Error) -> StoreError {
+    if e.kind() == ErrorKind::NotFound && path.parent().is_some_and(Path::is_dir) {
+        err("gone")
+    } else {
+        err("unavailable")
+    }
+}
+
 /// 저장소. 한 실행(앱 프로세스)에 하나, 명령은 Arc<Store>로 공유한다.
 pub struct Store {
     root: PathBuf,
@@ -226,6 +274,11 @@ pub struct Store {
     docs: Mutex<HashMap<String, DocRecord>>,
     /// 이번 실행에 열린 정규화 경로 → id(열기 버전을 실행마다 한 번만 남기는 판정).
     opened: Mutex<HashMap<String, String>>,
+    /// id → 마지막으로 본 파일 모습.
+    seen: Mutex<HashMap<String, Stamp>>,
+    /// 원본을 새로 보관하고 아직 화면에 알리지 않은 문서 id.
+    untold: Mutex<HashSet<String>>,
+    index_lock: Mutex<()>,
 }
 
 impl Store {
@@ -234,6 +287,9 @@ impl Store {
             root,
             docs: Mutex::new(HashMap::new()),
             opened: Mutex::new(HashMap::new()),
+            seen: Mutex::new(HashMap::new()),
+            untold: Mutex::new(HashSet::new()),
+            index_lock: Mutex::new(()),
         }
     }
 
@@ -283,13 +339,8 @@ impl Store {
             }
         }
 
-        // 앱을 다시 켠 뒤에도 버전 폴더를 이어 쓰도록, 최근 목록에 있던 id를 재활용한다.
-        let known = self
-            .recent_records()
-            .into_iter()
-            .find(|r| r.path == canonical_str)
-            .map(|r| r.id);
-        let id = known.unwrap_or_else(new_id);
+        // 앱을 다시 켠 뒤에도 같은 경로는 같은 버전 폴더를 쓴다.
+        let id = self.id_for(&canonical_str);
         let name = canonical
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -306,6 +357,7 @@ impl Store {
 
         // 원본 스냅샷을 열기 버전으로 남긴다. 실패해도 열기 자체는 계속한다(원본은 그대로).
         if let Ok(bytes) = fs::read(&canonical) {
+            self.remember(&id, meta.modified().ok(), &bytes);
             if self.write_version(&record, &bytes, "open").is_err() {
                 // 버전 남기기 실패는 열기를 막지 않는다.
             }
@@ -321,27 +373,135 @@ impl Store {
     /// 열린 문서의 현재 바이트(원본 경로에서 읽는다).
     pub fn read(&self, id: &str) -> StoreResult<Vec<u8>> {
         let path = PathBuf::from(&self.doc_record(id)?.path);
-        fs::read(&path).map_err(|_| err("io"))
+        // 시각을 먼저 읽는다: 읽는 사이에 바뀌면 다음 확인이 내용을 다시 본다.
+        let modified = fs::metadata(&path).and_then(|m| m.modified()).ok();
+        let bytes = fs::read(&path).map_err(|_| err("io"))?;
+        self.remember(id, modified, &bytes);
+        Ok(bytes)
+    }
+
+    // ── 밖에서 바뀜 ─────────────────────────────────────────
+    fn remember(&self, id: &str, modified: Option<SystemTime>, bytes: &[u8]) {
+        let stamp = Stamp { size: bytes.len() as u64, modified, hash: content_hash(bytes) };
+        self.seen.lock().unwrap().insert(id.to_string(), stamp);
+    }
+
+    /// 파일이 우리가 아는 내용 그대로인지. 시각만 바뀐 것은 바뀜이 아니다.
+    /// `quick`은 크기·시각이 같으면 내용을 읽지 않는다(창을 다시 볼 때). 저장할 때는 늘 내용을 본다
+    /// (공유 폴더는 시각이 거칠다).
+    fn verify(&self, id: &str, path: &Path, quick: bool) -> StoreResult<()> {
+        let Some(seen) = self.seen.lock().unwrap().get(id).copied() else { return Ok(()) };
+        let meta = fs::metadata(path).map_err(|e| unreadable(path, e))?;
+        if !meta.is_file() || meta.len() != seen.size {
+            return Err(err("changed"));
+        }
+        let modified = meta.modified().ok();
+        if quick && modified == seen.modified {
+            return Ok(());
+        }
+        if content_hash(&fs::read(path).map_err(|e| unreadable(path, e))?) != seen.hash {
+            return Err(err("changed"));
+        }
+        self.seen.lock().unwrap().insert(id.to_string(), Stamp { modified, ..seen });
+        Ok(())
+    }
+
+    /// 창을 다시 볼 때의 확인. 저장할 때와 같은 코드(`changed`·`gone`·`unavailable`)를 낸다.
+    pub fn check(&self, id: &str) -> StoreResult<()> {
+        self.verify(id, Path::new(&self.doc_record(id)?.path), true)
+    }
+
+    /// 원본 파일은 두고 내 내용만 버전에 남긴다(바뀐 파일을 다시 열기 전).
+    pub fn keep(&self, id: &str, bytes: &[u8]) -> StoreResult<()> {
+        self.write_version(&self.doc_record(id)?, bytes, "kept").map(|_| ())
+    }
+
+    // ── 받은 원본 ───────────────────────────────────────────
+    fn originals_dir(&self, path: &str) -> PathBuf {
+        self.root.join("originals").join(stable_hash(path.as_bytes()))
+    }
+
+    /// `path`의 지금 내용이 우리가 쓴 것이 아니면 보관한다. 새로 보관했으면 true.
+    fn keep_original(&self, path: &str) -> StoreResult<bool> {
+        let source = Path::new(path);
+        if !source.is_file() {
+            return Ok(false);
+        }
+        let failed = |e: std::io::Error| {
+            crate::log_dw(&format!("store original failed os={:?}", e.raw_os_error()));
+            err("original_not_kept")
+        };
+        let bytes = fs::read(source).map_err(failed)?;
+        let hash = stable_hash(&bytes);
+        let dir = self.originals_dir(path);
+        if fs::read_to_string(dir.join("ours")).is_ok_and(|ours| ours == hash) {
+            return Ok(false);
+        }
+        let held = format!("-{hash}.");
+        if fs::read_dir(&dir).is_ok_and(|d| d.flatten().any(|e| e.file_name().to_string_lossy().contains(&held))) {
+            return Ok(false);
+        }
+        let ext = source
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
+            .filter(|e| e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()))
+            .unwrap_or_else(|| "bin".into());
+        fs::create_dir_all(&dir).map_err(failed)?;
+        fs::write(dir.join("path.txt"), path).map_err(failed)?;
+        let tmp = dir.join("keeping.tmp");
+        let written = File::create(&tmp)
+            .and_then(|mut f| f.write_all(&bytes).and_then(|()| f.sync_all()))
+            .and_then(|()| fs::rename(&tmp, dir.join(format!("{}-{hash}.{ext}", now_millis()))));
+        if let Err(e) = written {
+            let _ = fs::remove_file(&tmp);
+            return Err(failed(e));
+        }
+        Ok(true)
+    }
+
+    /// 우리가 `path`에 쓴 내용을 적어 둔다(다음 저장이 그것을 받은 원본으로 여기지 않게).
+    /// 못 적으면 다음에 한 벌 더 보관할 뿐이다.
+    fn mark_ours(&self, path: &str, bytes: &[u8]) {
+        let dir = self.originals_dir(path);
+        let _ = fs::create_dir_all(&dir).and_then(|()| fs::write(dir.join("ours"), stable_hash(bytes)));
+    }
+
+    /// 이 문서의 원본을 새로 보관했다는 것을 한 번만 알려 준다.
+    pub fn original_news(&self, id: &str) -> bool {
+        self.untold.lock().unwrap().remove(id)
     }
 
     // ── 저장(원자적) ────────────────────────────────────────
     /// 열린 문서의 원본 경로에 바이트를 쓰고 `source` 버전을 더한다.
     /// 순서: 임시 파일(fsync) → 버전 → 갈아끼우기. 어느 단계든 실패하면 원본은 그대로다.
     pub fn save(&self, id: &str, bytes: &[u8], source: &str) -> StoreResult<()> {
+        self.save_keeping(id, bytes, source, &[])
+    }
+
+    /// `keep`의 버전은 이번 저장의 정리에서 버리지 않는다.
+    fn save_keeping(&self, id: &str, bytes: &[u8], source: &str, keep: &[&str]) -> StoreResult<()> {
         if !matches!(source, "save" | "ai" | "restore") {
             return Err(err("bad_source"));
         }
         let record = self.doc_record(id)?;
         let target = PathBuf::from(&record.path);
+        self.verify(id, &target, false)?;
+        if self.keep_original(&record.path)? {
+            self.untold.lock().unwrap().insert(id.to_string());
+        }
         let tmp = self.write_temp(&target, bytes)?;
-        if let Err(e) = self.write_version(&record, bytes, source) {
+        if let Err(e) = self.write_version_keeping(&record, bytes, source, keep) {
             let _ = fs::remove_file(&tmp);
             return Err(e);
         }
-        if let Err(e) = promote(&tmp, &target) {
+        let modified = fs::metadata(&tmp).and_then(|m| m.modified()).ok();
+        // 쓰는 동안 바뀌었을 수 있어 갈아끼우기 바로 앞에서 한 번 더 본다.
+        if let Err(e) = self.verify(id, &target, false).and_then(|()| promote(&tmp, &target)) {
             let _ = fs::remove_file(&tmp);
             return Err(e);
         }
+        self.remember(id, modified, bytes);
+        self.mark_ours(&record.path, bytes);
         {
             let mut docs = self.docs.lock().unwrap();
             if let Some(rec) = docs.get_mut(id) {
@@ -390,48 +550,6 @@ impl Store {
     }
 
     // ── 버전 ────────────────────────────────────────────────
-    /// `versions/<id>/<millis>-<source>.<ext>` 버전을 더하고 개수를 30으로 줄인다.
-    fn write_version(&self, record: &DocRecord, bytes: &[u8], source: &str) -> StoreResult<PathBuf> {
-        let dir = self.versions_dir(&record.id);
-        fs::create_dir_all(&dir).map_err(write_failed("version_dir"))?;
-        let ext = record
-            .name
-            .rsplit_once('.')
-            .map(|(_, e)| e.to_ascii_lowercase())
-            .filter(|e| !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()))
-            .unwrap_or_else(|| "bin".into());
-        let millis = now_millis();
-        let mut name = format!("{millis}-{source}.{ext}");
-        let mut seq = 1u32;
-        // 같은 밀리초에 여러 버전이 몰리면 순서 번호를 더해 겹치지 않게 한다.
-        while dir.join(&name).exists() {
-            name = format!("{millis}-{seq}-{source}.{ext}");
-            seq += 1;
-        }
-        let path = dir.join(&name);
-        fs::write(&path, bytes).map_err(write_failed("version_write"))?;
-        self.cap_versions(&record.id);
-        Ok(path)
-    }
-
-    /// 버전이 30을 넘으면 (밀리초, 순서) 기준으로 가장 오래된 것부터 버린다.
-    fn cap_versions(&self, id: &str) {
-        let dir = self.versions_dir(id);
-        let Ok(read) = fs::read_dir(&dir) else { return };
-        let mut versions: Vec<(u64, u32, PathBuf)> = read
-            .flatten()
-            .filter_map(|e| parse_version_name(&e.file_name().to_string_lossy()).map(|v| (v.0, v.1, e.path())))
-            .collect();
-        if versions.len() <= MAX_VERSIONS {
-            return;
-        }
-        versions.sort_by_key(|(millis, seq, _)| (*millis, *seq));
-        let drop_count = versions.len() - MAX_VERSIONS;
-        for (_, _, path) in versions.into_iter().take(drop_count) {
-            let _ = fs::remove_file(path);
-        }
-    }
-
     /// 열린 문서의 버전 목록(새 것부터). 앱을 다시 켠 뒤에도 id만 알면 본다.
     pub fn versions(&self, id: &str) -> StoreResult<Vec<VersionInfo>> {
         if !valid_id(id) {
@@ -450,18 +568,6 @@ impl Store {
         Ok(out)
     }
 
-    /// 버전 하나의 바이트. version_id는 해석 가능한 버전 파일 이름만 받는다(경로 조각 금지).
-    pub fn version_read(&self, id: &str, version_id: &str) -> StoreResult<Vec<u8>> {
-        if !valid_id(id) || parse_version_name(version_id).is_none() {
-            return Err(err("not_found"));
-        }
-        let path = self.versions_dir(id).join(version_id);
-        if !path.is_file() {
-            return Err(err("not_found"));
-        }
-        fs::read(&path).map_err(|_| err("io"))
-    }
-
     // ── 다른 이름으로 저장 ──────────────────────────────────
     /// 열린 문서를 새 자리에 쓰고 기록의 경로·이름·형식을 바꾼다(버전은 원래 id에 계속 쌓인다).
     pub fn save_as(&self, id: &str, new_path: &str, bytes: &[u8], source: &str) -> StoreResult<DocRecord> {
@@ -474,28 +580,51 @@ impl Store {
         }
         let record = self.doc_record(id)?;
         let target = p.to_path_buf();
+        // 고른 자리가 지금 연 파일이면 저장과 같이 확인한다.
+        let own = real_path(&target).is_ok_and(|real| real.to_string_lossy() == record.path.as_str());
+        let unchanged = || if own { self.verify(id, &target, false) } else { Ok(()) };
+        unchanged()?;
+        if let Ok(real) = real_path(&target) {
+            if self.keep_original(&real.to_string_lossy())? {
+                self.untold.lock().unwrap().insert(id.to_string());
+            }
+        }
         let tmp = self.write_temp(&target, bytes)?;
         // 버전의 확장자는 담긴 바이트의 형식, 곧 새 파일 이름을 따른다.
         let mut versioned = record.clone();
         if let Some(name) = target.file_name() {
             versioned.name = name.to_string_lossy().into_owned();
         }
-        if let Err(e) = self.write_version(&versioned, bytes, source) {
+        let version = match self.write_version(&versioned, bytes, source) {
+            Ok(version) => version,
+            Err(e) => {
+                let _ = fs::remove_file(&tmp);
+                return Err(e);
+            }
+        };
+        let modified = fs::metadata(&tmp).and_then(|m| m.modified()).ok();
+        if let Err(e) = unchanged().and_then(|()| promote(&tmp, &target)) {
             let _ = fs::remove_file(&tmp);
             return Err(e);
         }
-        if let Err(e) = promote(&tmp, &target) {
-            let _ = fs::remove_file(&tmp);
-            return Err(e);
-        }
+        self.remember(id, modified, bytes);
         let canonical = real_path(&target)
             .unwrap_or(target)
             .to_string_lossy()
             .into_owned();
+        self.mark_ours(&canonical, bytes);
         let name = Path::new(&canonical)
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| record.name.clone());
+        let version = version.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        self.carry_history(id, &record.path, &canonical, &version);
+        // 옛 경로를 다시 열면 그 파일이 새 문서로 열려야 한다.
+        {
+            let mut opened = self.opened.lock().unwrap();
+            opened.remove(&record.path);
+            opened.insert(canonical.clone(), id.to_string());
+        }
         let mut updated = record;
         updated.path = canonical;
         updated.name = name;
@@ -516,12 +645,30 @@ impl Store {
             return Err(err("not_absolute"));
         }
         let target = p.to_path_buf();
+        // 있던 파일을 바꾸는 것이면 그 내용은 원본으로 남긴다.
+        let replaced = match real_path(&target) {
+            Ok(real) => self.keep_original(&real.to_string_lossy())?,
+            Err(_) => false,
+        };
         let tmp = self.write_temp(&target, bytes)?;
         if let Err(e) = promote(&tmp, &target) {
             let _ = fs::remove_file(&tmp);
             return Err(e);
         }
         let record = self.open_path(new_path)?;
+        self.mark_ours(&record.path, bytes);
+        if replaced {
+            self.untold.lock().unwrap().insert(record.id.clone());
+        }
+        // 이번 실행에 연 적 있는 경로면 open_path가 새로 읽지 않는다.
+        self.remember(&record.id, fs::metadata(&target).and_then(|m| m.modified()).ok(), bytes);
+        // 방금 open_path가 같은 내용을 열기 스냅샷으로 남겼으면 저장 버전 하나로 둔다.
+        if let Some(first) = self.versions(&record.id).ok().and_then(|v| v.into_iter().next()) {
+            let file = self.versions_dir(&record.id).join(&first.id);
+            if first.source == "open" && fs::read(&file).is_ok_and(|held| held == bytes) {
+                let _ = fs::remove_file(file);
+            }
+        }
         // 파일은 이미 저장됐다. 버전을 못 남겨도 실패로 알리지 않는다.
         if let Err(e) = self.write_version(&record, bytes, source) {
             crate::log_dw(&format!("save_new version failed id={}: {e}", record.id));
@@ -602,6 +749,12 @@ mod tests {
     }
 
     #[test]
+    fn full_disk_has_its_own_code() {
+        let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+        assert_eq!(write_failed("temp_write")(full).0, "disk_full");
+    }
+
+    #[test]
     fn detect_kind_by_extension() {
         assert_eq!(detect_kind("a.HWP"), "hwp");
         assert_eq!(detect_kind("b.hwpx"), "hwpx");
@@ -664,7 +817,7 @@ mod tests {
         let store2 = Store::new(store.versions_dir(&rec1.id).parent().unwrap().parent().unwrap().to_path_buf());
         let rec3 = store2.open_path(doc.to_str().unwrap()).unwrap();
         assert_eq!(rec3.id, rec1.id, "재시작해도 버전 폴더를 이어 쓴다");
-        assert_eq!(store2.versions(&rec1.id).unwrap().len(), 2);
+        assert_eq!(store2.versions(&rec1.id).unwrap().len(), 1, "같은 내용은 다시 남기지 않는다");
     }
 
     #[test]
@@ -803,8 +956,186 @@ mod tests {
         assert_eq!(store.open_path(&rec.path).unwrap().id, rec.id);
     }
 
+    /// 열고 화면이 읽은 상태의 문서.
+    fn opened(tag: &str) -> (Store, PathBuf, PathBuf, DocRecord) {
+        let (store, work) = temp_store(tag);
+        let doc = work.join("shared.hwpx");
+        write_file(&doc, b"original");
+        let rec = store.open_path(doc.to_str().unwrap()).unwrap();
+        store.read(&rec.id).unwrap();
+        (store, work, doc, rec)
+    }
+
+    fn touch(path: &Path) {
+        let later = SystemTime::now() + std::time::Duration::from_secs(90);
+        OpenOptions::new().write(true).open(path).unwrap().set_modified(later).unwrap();
+    }
+
     #[test]
-    fn version_cap_is_thirty() {
+    fn save_refuses_a_file_changed_outside() {
+        let (store, work, doc, rec) = opened("changed");
+        // 크기가 같아도 내용이 다르면 바뀜이다.
+        write_file(&doc, b"theirs!!");
+        touch(&doc);
+        assert_eq!(store.check(&rec.id).unwrap_err().0, "changed");
+        for source in ["save", "ai", "restore"] {
+            assert_eq!(store.save(&rec.id, b"mine", source).unwrap_err().0, "changed", "{source}");
+        }
+        assert_eq!(fs::read(&doc).unwrap(), b"theirs!!");
+        assert_eq!(fs::read_dir(&work).unwrap().count(), 1, "임시 파일이 남지 않는다");
+        // 같은 자리로의 다른 이름 저장도 덮어쓰지 않는다.
+        let path = doc.to_str().unwrap();
+        assert_eq!(store.save_as(&rec.id, path, b"mine", "ai").unwrap_err().0, "changed");
+        assert_eq!(fs::read(&doc).unwrap(), b"theirs!!");
+        // 다시 읽으면(다시 열기) 그 내용 위에 저장된다. 내 내용은 버전에 남길 수 있다.
+        store.keep(&rec.id, b"mine").unwrap();
+        let versions = store.versions(&rec.id).unwrap();
+        assert!(versions.iter().any(|v| store.entry_read(&rec.id, &v.id).unwrap() == b"mine"));
+        assert_eq!(fs::read(&doc).unwrap(), b"theirs!!");
+        store.read(&rec.id).unwrap();
+        store.save(&rec.id, b"merged", "save").unwrap();
+    }
+
+    #[test]
+    fn a_touched_file_is_not_a_conflict() {
+        let (store, _work, doc, rec) = opened("touched");
+        touch(&doc);
+        store.check(&rec.id).unwrap();
+        touch(&doc);
+        store.save(&rec.id, b"mine", "save").unwrap();
+        assert_eq!(fs::read(&doc).unwrap(), b"mine");
+    }
+
+    #[test]
+    fn own_saves_follow_each_other() {
+        let (store, _work, doc, rec) = opened("consecutive");
+        for bytes in [&b"one"[..], b"two", b"two", b"three-longer"] {
+            store.save(&rec.id, bytes, "save").unwrap();
+            store.check(&rec.id).unwrap();
+        }
+        store.save(&rec.id, b"restored", "restore").unwrap();
+        assert_eq!(fs::read(&doc).unwrap(), b"restored");
+    }
+
+    #[test]
+    fn save_as_moves_the_watch_to_the_new_file() {
+        let (store, work, doc, rec) = opened("moved-watch");
+        write_file(&doc, b"theirs!!");
+        let mine = work.join("mine.hwpx");
+        store.save_as(&rec.id, mine.to_str().unwrap(), b"mine", "save").unwrap();
+        store.save(&rec.id, b"mine-2", "save").unwrap();
+        assert_eq!(fs::read(&doc).unwrap(), b"theirs!!");
+        write_file(&mine, b"edited outside");
+        assert_eq!(store.save(&rec.id, b"mine-3", "save").unwrap_err().0, "changed");
+        // 옛 경로를 다시 열면 내 사본이 아니라 그 파일이 열린다.
+        let again = store.open_path(doc.to_str().unwrap()).unwrap();
+        assert_ne!(again.id, rec.id);
+        assert_eq!(store.read(&again.id).unwrap(), b"theirs!!");
+    }
+
+    #[test]
+    fn save_refuses_a_deleted_file_and_a_missing_folder() {
+        let (store, work, doc, rec) = opened("gone");
+        fs::remove_file(&doc).unwrap();
+        assert_eq!(store.check(&rec.id).unwrap_err().0, "gone");
+        assert_eq!(store.save(&rec.id, b"mine", "save").unwrap_err().0, "gone");
+        assert!(!doc.exists(), "지워진 파일을 되살리지 않는다");
+        // 다른 이름으로 저장은 같은 자리에도 새로 쓸 수 있다.
+        store.save_as(&rec.id, doc.to_str().unwrap(), b"mine", "save").unwrap();
+        assert_eq!(fs::read(&doc).unwrap(), b"mine");
+        // 폴더째 없어지면(저장 장치가 빠지면) 다른 코드다.
+        fs::remove_dir_all(&work).unwrap();
+        assert_eq!(store.check(&rec.id).unwrap_err().0, "unavailable");
+        assert_eq!(store.save(&rec.id, b"mine", "save").unwrap_err().0, "unavailable");
+    }
+
+    #[test]
+    fn a_new_document_is_watched_after_its_first_save() {
+        let (store, work) = temp_store("new-watch");
+        let doc = work.join("new.hwpx");
+        let rec = store.save_new(doc.to_str().unwrap(), b"first", "save").unwrap();
+        store.save(&rec.id, b"second", "save").unwrap();
+        write_file(&doc, b"theirs");
+        assert_eq!(store.save(&rec.id, b"third", "save").unwrap_err().0, "changed");
+    }
+
+    #[test]
+    fn the_received_original_outlives_versions_restarts_and_the_recent_list() {
+        let (store, _work, doc, rec) = opened("original");
+        assert!(kept_originals(&store).is_empty(), "보기만 한 파일은 보관하지 않는다");
+        store.save(&rec.id, b"mine-0", "save").unwrap();
+        assert!(store.original_news(&rec.id));
+        assert!(!store.original_news(&rec.id), "한 번만 알린다");
+        for i in 1..35u32 {
+            store.save(&rec.id, format!("mine-{i}").as_bytes(), "ai").unwrap();
+        }
+        assert!(!store.original_news(&rec.id));
+        store.recent_remove(&rec.id).unwrap();
+
+        let again = Store::new(store.root().to_path_buf());
+        let rec2 = again.open_path(doc.to_str().unwrap()).unwrap();
+        again.read(&rec2.id).unwrap();
+        // 지난 실행에 우리가 쓴 내용은 받은 원본이 아니다.
+        again.save(&rec2.id, b"next run", "save").unwrap();
+        assert_eq!(kept_originals(&again), [b"original".to_vec()]);
+
+        // 밖에서 새 파일로 바뀌면 그것도 원본이다(둘 다 남는다).
+        write_file(&doc, b"received again");
+        again.read(&rec2.id).unwrap();
+        again.save(&rec2.id, b"mine again", "save").unwrap();
+        assert!(again.original_news(&rec2.id));
+        let bytes = kept_originals(&again);
+        assert_eq!(bytes.len(), 2);
+        assert!(bytes.contains(&b"original".to_vec()) && bytes.contains(&b"received again".to_vec()));
+
+        // 고른 자리에 저장하고, 사람이 지우면 없어진다.
+        let out = doc.with_file_name("copy.hwpx");
+        let first = again.history(&rec2.id).unwrap().into_iter().filter(|e| e.kind == "original").last().unwrap();
+        again.entry_save(&rec2.id, &first.id, out.to_str().unwrap()).unwrap();
+        assert!(out.is_file());
+        again.delete_entries(&rec2.id, std::slice::from_ref(&first.id)).unwrap();
+        assert_eq!(kept_originals(&again).len(), 1);
+    }
+
+    /// 어느 문서 것이든 보관해 둔 받은 원본의 내용.
+    fn kept_originals(store: &Store) -> Vec<Vec<u8>> {
+        fs::read_dir(store.root().join("originals"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .flat_map(|dir| fs::read_dir(dir.path()).into_iter().flatten().flatten())
+            .filter(|e| parse_original_name(&e.file_name().to_string_lossy()).is_some())
+            .map(|e| fs::read(e.path()).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn no_overwrite_when_the_original_cannot_be_kept() {
+        let (store, work, doc, rec) = opened("no-snapshot");
+        write_file(&store.root().join("originals"), b"a file where the folder should be");
+        assert_eq!(store.save(&rec.id, b"mine", "save").unwrap_err().0, "original_not_kept");
+        assert_eq!(store.save(&rec.id, b"mine", "ai").unwrap_err().0, "original_not_kept");
+        assert_eq!(fs::read(&doc).unwrap(), b"original");
+        store.save_as(&rec.id, work.join("mine.hwpx").to_str().unwrap(), b"mine", "save").unwrap();
+    }
+
+    #[test]
+    fn a_new_document_has_no_original_and_replaced_files_are_kept() {
+        let (store, work, doc, rec) = opened("new-original");
+        let fresh = work.join("fresh.hwpx");
+        let new = store.save_new(fresh.to_str().unwrap(), b"first", "save").unwrap();
+        store.save(&new.id, b"second", "save").unwrap();
+        assert!(kept_originals(&store).is_empty());
+        // 다른 이름으로 저장은 받은 파일을 건드리지 않아 원본을 만들지 않는다.
+        store.save_as(&rec.id, work.join("copy.hwpx").to_str().unwrap(), b"mine", "save").unwrap();
+        assert!(kept_originals(&store).is_empty());
+        // 있던 받은 파일 위에 쓰면 그 내용을 보관한다.
+        store.save_as(&new.id, doc.to_str().unwrap(), b"over", "save").unwrap();
+        assert_eq!(kept_originals(&store), [b"original".to_vec()]);
+    }
+
+    #[test]
+    fn a_day_of_saves_keeps_the_latest_thirty_and_one_more() {
         let (store, work) = temp_store("cap");
         let doc = work.join("cap.hwp");
         write_file(&doc, b"v0");
@@ -814,10 +1145,10 @@ mod tests {
             store.save(&rec.id, &bytes, "save").unwrap();
         }
         let versions = store.versions(&rec.id).unwrap();
-        assert_eq!(versions.len(), MAX_VERSIONS, "30개를 넘기면 가장 오래된 것을 버린다");
+        assert_eq!(versions.len(), history::KEEP_LATEST + 1, "오래된 것은 하루에 하나");
         // 마지막 저장이 목록 맨 앞이고 파일 내용도 맞다.
         assert_eq!(versions[0].source, "save");
-        let newest = store.version_read(&rec.id, &versions[0].id).unwrap();
+        let newest = store.entry_read(&rec.id, &versions[0].id).unwrap();
         assert_eq!(newest, b"content-34");
         // 최근 것은 남아 있고 목록은 새 것부터다.
         let mut sorted = versions.clone();
@@ -888,15 +1219,15 @@ mod tests {
     }
 
     #[test]
-    fn version_read_blocks_path_tricks() {
+    fn entry_read_blocks_path_tricks() {
         let (store, work) = temp_store("traversal");
         let doc = work.join("t.hwp");
         write_file(&doc, b"x");
         let rec = store.open_path(doc.to_str().unwrap()).unwrap();
-        assert_eq!(store.version_read(&rec.id, "../other.hwp").unwrap_err().0, "not_found");
-        assert_eq!(store.version_read(&rec.id, "..").unwrap_err().0, "not_found");
-        assert_eq!(store.version_read("../evil", "1-save.hwp").unwrap_err().0, "not_found");
+        assert_eq!(store.entry_read(&rec.id, "../other.hwp").unwrap_err().0, "not_found");
+        assert_eq!(store.entry_read(&rec.id, "original:../../recent.json").unwrap_err().0, "not_found");
+        assert_eq!(store.entry_read("../evil", "1-save.hwp").unwrap_err().0, "not_found");
         let versions = store.versions(&rec.id).unwrap();
-        assert_eq!(store.version_read(&rec.id, &versions[0].id).unwrap(), b"x");
+        assert_eq!(store.entry_read(&rec.id, &versions[0].id).unwrap(), b"x");
     }
 }

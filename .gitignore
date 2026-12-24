@@ -21,3 +21,5 @@ key.properties
 keystore.properties
 # fastlane iOS 출력(IPA)
 /build/
+# crates/dw-convert가 링크하는 rhwp 소스(scripts/fetch-rhwp.mjs가 고정 커밋만 받는다)
+.deps/

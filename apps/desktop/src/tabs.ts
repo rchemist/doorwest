@@ -117,6 +117,18 @@ export class TabBar {
     this.onChange?.();
   }
 
+  /** 탭을 그 자리로 옮긴다(되돌린 문서를 다시 연 뒤 자리를 지킨다). */
+  moveTo(tab: Tab, index: number): void {
+    const from = this.tabs.indexOf(tab);
+    if (from < 0 || index < 0 || index >= this.tabs.length || from === index) return;
+    const active = this.active();
+    this.tabs.splice(from, 1);
+    this.tabs.splice(index, 0, tab);
+    this.tabBarEl.insertBefore(tab.element, this.tabs[index + 1]?.element ?? null);
+    if (active) this.activeIndex = this.tabs.indexOf(active);
+    this.sync();
+  }
+
   /** 편집기를 보이지 않는 탭 자리에 미리 붙인다(부팅을 미리 해 두는 예비 편집기용). */
   stage(editor: DocEditor): void {
     const hostElement = document.createElement('div');

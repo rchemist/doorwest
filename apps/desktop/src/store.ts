@@ -2,6 +2,7 @@
 // 내려받기는 원시 바이트(tauri ipc Response → ArrayBuffer), 올리기는 base64로 싼다.
 // (Android 웹뷰가 요청 본문으로 바이트를 못 보내는 것과 같은 이유로 저장소 규약을 하나로 유지한다.)
 import { invoke } from '@tauri-apps/api/core';
+import type { Report } from './compare-text';
 
 /** Rust DocRecord(camelCase 직렬화)와 같은 모양. */
 export interface DocRecord {
@@ -13,12 +14,14 @@ export interface DocRecord {
   savedAt: number | null;
 }
 
-/** versions_list의 항목. */
-export interface VersionInfo {
+/** history_list의 한 줄(src-tauri/src/store/history.rs의 Entry). */
+export interface HistoryEntry {
   id: string;
-  savedAt: number;
-  source: 'save' | 'ai' | 'restore' | 'open';
+  at: number;
+  kind: 'original' | 'open' | 'save' | 'ai' | 'restore' | 'before_restore' | 'kept' | 'named';
+  name: string | null;
   size: number;
+  sameFormat: boolean;
 }
 
 // 모바일 앱(apps/mobile/src/docs.ts)과 같은 작은 순수 도우미 — 저장소 규약 공유.
@@ -35,6 +38,15 @@ export const readDoc = (id: string) => invoke<ArrayBuffer>('doc_read', { id });
 export const saveDoc = (id: string, bytes: Uint8Array, source: 'save' | 'ai' | 'restore') =>
   invoke<void>('doc_save', { id, source, b64: toBase64(bytes) });
 
+/** 파일이 밖에서 바뀌었으면 `changed`·`gone`·`unavailable`로 거절한다. */
+export const checkDoc = (id: string) => invoke<void>('doc_check', { id });
+
+/** 원본은 두고 내 내용만 버전에 남긴다. */
+export const keepDoc = (id: string, bytes: Uint8Array) => invoke<void>('doc_keep', { id, b64: toBase64(bytes) });
+
+/** 방금 저장이 받은 원본을 새로 보관했는지(한 번만 true). */
+export const originalNews = (id: string) => invoke<boolean>('original_news', { id });
+
 export const saveDocAs = (id: string, newPath: string, bytes: Uint8Array, source: 'save' | 'ai') =>
   invoke<DocRecord>('doc_save_as', { id, newPath, source, b64: toBase64(bytes) });
 
@@ -42,10 +54,21 @@ export const saveDocAs = (id: string, newPath: string, bytes: Uint8Array, source
 export const saveDocNew = (newPath: string, bytes: Uint8Array, source: 'save' | 'ai') =>
   invoke<DocRecord>('doc_save_new', { newPath, source, b64: toBase64(bytes) });
 
-export const versionsList = (id: string) => invoke<VersionInfo[]>('versions_list', { id });
-
-export const versionRead = (id: string, versionId: string) =>
-  invoke<ArrayBuffer>('version_read', { id, versionId });
+export const historyList = (id: string) => invoke<HistoryEntry[]>('history_list', { id });
+export const historyRead = (id: string, entry: string) => invoke<ArrayBuffer>('history_read', { id, entry });
+export const historySave = (id: string, entry: string, newPath: string) =>
+  invoke<void>('history_save', { id, entry, newPath });
+export const historyName = (id: string, entry: string, name: string) =>
+  invoke<void>('history_name', { id, entry, name });
+/** bytes가 없으면 파일 내용이다. */
+export const historyNameCurrent = (id: string, name: string, bytes?: Uint8Array) =>
+  invoke<void>('history_name_current', { id, name, b64: bytes ? toBase64(bytes) : null });
+export const historyRestore = (id: string, entry: string, bytes?: Uint8Array) =>
+  invoke<string>('history_restore', { id, entry, b64: bytes ? toBase64(bytes) : null });
+/** 그 버전과 지금 문서(bytes가 없으면 파일)를 견준다. 실패하면 `{code}`를 던진다. */
+export const historyCompare = (id: string, entry: string, bytes?: Uint8Array) =>
+  invoke<Report>('history_compare', { id, entry, b64: bytes ? toBase64(bytes) : null });
+export const historyDelete = (id: string, entries: string[]) => invoke<void>('history_delete', { id, entries });
 
 export const recentList = () => invoke<DocRecord[]>('recent_list');
 
@@ -63,6 +86,9 @@ export const pickSavePath = (name: string, dir?: string) => invoke<string | null
 
 /** PDF로 내보낼 경로를 묻는다(취소면 null). */
 export const pickPdfPath = (name: string, dir?: string) => invoke<string | null>('pdf_save_dialog', { name, dir });
+
+/** PDF 바이트를 OS 인쇄 창으로 보낸다. */
+export const printPdfBytes = (bytes: Uint8Array) => invoke<boolean>('print_pdf_bytes', { b64: toBase64(bytes) });
 
 /** 저장하지 않은 탭이 있는지 네이티브에 알린다(창 닫기 물음 판정). */
 export const setUnsaved = (any: boolean) => invoke<void>('set_unsaved', { any: any ?? false });

@@ -199,7 +199,7 @@ export function findPii(text: string): PiiFinding[] {
     if (near(text, s, e, /여권/)) push('passport', m);
   }
   for (const m of text.matchAll(PASSPORT_GEN)) {
-    const s = m.index!, e = s + m[0].length;
+    const s = m.index!;
     // 숫자가 하나도 없으면 그냥 단어다. 앞 30자 안에 그 나라 말(한국 "여권" 제외)이 있을 때만.
     if (/\d/.test(m[0]) && PASSPORT_GEN_CTX.test(text.slice(Math.max(0, s - 30), s))) push('passport', m);
   }

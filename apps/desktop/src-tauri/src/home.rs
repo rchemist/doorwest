@@ -133,7 +133,7 @@ pub async fn home_view_set(app: AppHandle, id: String, page: u32, pages: u32) ->
 pub struct Facts {
     page: Option<u32>,
     pages: Option<u32>,
-    /// AI가 저장한 버전 수(버전은 문서당 30개까지만 남는다).
+    /// 남아 있는 AI 저장 버전 수.
     ai_edits: u32,
     session: Option<HomeSession>,
 }
