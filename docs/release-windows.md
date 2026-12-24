@@ -1,6 +1,6 @@
 # Windows 설치 파일
 
-`apps/desktop`의 Windows 배포본은 NSIS 설치 파일 하나(x64, 사용자별 설치)입니다. 지금은 서명하지 않습니다.
+`apps/desktop`의 Windows 배포본은 NSIS 설치 파일 하나(x64, 사용자별 설치)입니다. 코드 서명은 하지 않습니다. 받는 사람을 위한 설치 안내는 [README](../README.md#windows에서-설치하기)에 있습니다.
 
 ## 빌드
 

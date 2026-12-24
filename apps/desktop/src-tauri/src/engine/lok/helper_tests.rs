@@ -331,6 +331,40 @@ fn time_waiting_behind_another_request_is_not_counted() {
     client.shutdown();
 }
 
+/// 첫 요청은 엔진을 올리는 시간을 더 받는다. 그 뒤 요청은 제 기한만 받는다.
+#[test]
+fn only_the_first_request_waits_for_the_engine_to_start() {
+    const LIMIT: Duration = Duration::from_millis(200);
+    let (client, notices) = client(nothing(""));
+    let (mine, theirs) = Stream::pair().unwrap();
+    let peer = std::thread::spawn(move || {
+        let mut input = BufReader::new(theirs.try_clone().unwrap());
+        let mut out = theirs;
+        let first = Frame::read(&mut input).unwrap();
+        // 엔진 준비가 요청의 상한보다 오래 걸린다.
+        std::thread::sleep(LIMIT * 3);
+        Frame::new(Kind::Ok, first.id, &json!({ "n": 1 }), Vec::new())
+            .write(&mut out)
+            .unwrap();
+        while Frame::read(&mut input).is_ok() {}
+    });
+    let connection = client.adopt_cold(mine, |_| LIMIT, WAIT);
+    let info = Request::Info { key: 1 };
+    assert_eq!(
+        answered(connection.request(&info, Vec::new())),
+        Ok((json!({ "n": 1 }), Vec::new()))
+    );
+    let started = Instant::now();
+    assert_eq!(
+        answered(connection.request(&info, Vec::new())),
+        Err("engine_crashed".into())
+    );
+    assert!(started.elapsed() < WAIT, "no extra time after the first");
+    stopped(&notices);
+    peer.join().unwrap();
+    client.shutdown();
+}
+
 /// 소켓을 아예 보지 않는 진짜 프로세스도 기한이 지나면 끝낸다.
 #[test]
 fn a_hung_helper_process_is_killed() {

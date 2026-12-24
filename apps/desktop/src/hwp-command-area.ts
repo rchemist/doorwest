@@ -76,6 +76,7 @@ export class HwpCommandArea implements CommandArea {
   private hooks: HwpCommandAreaHooks;
   private tab: Tab | null = null;
   private offFormat: (() => void) | null = null;
+  private offContent: (() => void) | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private enabledTimer: ReturnType<typeof setTimeout> | null = null;
   private toolBtns: Array<{ cmd: AppCommand; btn: HTMLButtonElement }> = [];
@@ -93,6 +94,8 @@ export class HwpCommandArea implements CommandArea {
     this.formatEl = document.createElement('div');
     this.formatEl.className = 'formatbar';
     this.element.append(this.toolboxEl, this.formatEl);
+    // 단추를 눌러도 초점을 문서에 남긴다. 옮겨 가면 이어서 친 글자가 문서에 들어가지 않는다.
+    this.element.addEventListener('mousedown', (e) => e.preventDefault());
   }
 
   setTab(tab: Tab | null): void {
@@ -139,6 +142,8 @@ export class HwpCommandArea implements CommandArea {
   private unsubscribe(): void {
     this.offFormat?.();
     this.offFormat = null;
+    this.offContent?.();
+    this.offContent = null;
     if (this.enabledTimer !== null) {
       clearTimeout(this.enabledTimer);
       this.enabledTimer = null;
@@ -221,6 +226,8 @@ export class HwpCommandArea implements CommandArea {
       this.showFormat(state);
       this.refresh();
     });
+    // 개체를 옮기면 서식은 그대로여도 되돌리기를 쓸 수 있게 된다.
+    this.offContent = editor.onContentChanged(() => this.refresh());
     const shell = await editor.readShellState();
     if (this.tab !== tab) return;
     this.showFormat(shell.format ?? EMPTY_FORMAT_STATE);
@@ -338,16 +345,19 @@ export class HwpCommandArea implements CommandArea {
       return;
     }
     if (cmd.id === 'undo') {
+      editor.focusStudio();
       editor.undo();
       this.scheduleRefresh();
       return;
     }
     if (cmd.id === 'redo') {
+      editor.focusStudio();
       editor.redo();
       this.scheduleRefresh();
       return;
     }
     if (!cmd.studioId) return;
+    editor.focusStudio();
     editor.runCommand(cmd.studioId, cmd.params, cmd.allowDialog ?? false);
     this.scheduleRefresh();
   }

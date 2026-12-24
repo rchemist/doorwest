@@ -14,9 +14,30 @@
 - Android: [Google Play](https://play.google.com/store/apps/details?id=io.rchemist.doorwest)
 - iPhone·iPad: [App Store](https://apps.apple.com/kr/app/id6837432419)
 - Mac: [릴리스](https://github.com/rchemist/doorwest/releases)의 DMG(macOS 12 이상, Apple Silicon·Intel)
-- Windows: [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.0)의 설치 파일(x64, Windows 11에서 확인). 아직 서명하지 않아 Windows나 보안 프로그램이 경고하거나 막을 수 있습니다.
+- Windows: [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.0)의 설치 파일(x64, Windows 11에서 확인). 처음 실행할 때 경고 창이 뜹니다. [설치 방법](#windows에서-설치하기)을 먼저 봐 주세요.
 
 소개와 자주 묻는 질문은 [rchemist.io/doorwest](https://rchemist.io/doorwest)에 있습니다.
+
+### Windows에서 설치하기
+
+1. [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.0)에서 `DoorWest_0.3.0_x64-setup.exe`를 받습니다. 브라우저가 "일반적으로 다운로드되지 않는 파일"이라고 알리면 파일 옆 메뉴에서 유지를 고릅니다.
+2. 받은 파일을 확인합니다. PowerShell에서 아래 명령을 실행해 나온 값이 릴리스 페이지의 SHA-256과 같으면 우리가 올린 파일 그대로입니다. 다르면 실행하지 말고 지워 주세요.
+
+   ```powershell
+   Get-FileHash "$HOME\Downloads\DoorWest_0.3.0_x64-setup.exe" -Algorithm SHA256
+   ```
+
+3. 파일을 실행합니다. "Windows의 PC 보호" 창이 뜨면 **추가 정보**를 누르고, 이어서 나오는 **실행**을 누릅니다.
+
+   ![경고 창에서 추가 정보를 누른 뒤 실행을 누르는 순서](docs/images/windows-smartscreen.svg)
+
+4. 안내에 따라 설치합니다. 관리자 권한은 필요 없고, 문서 엔진까지 모두 들어 있어 다른 프로그램을 설치하지 않아도 됩니다.
+
+**경고가 뜨는 이유:** 이 설치 파일에는 게시자를 증명하는 코드 서명이 없습니다. Windows SmartScreen은 서명이 없고 내려받은 사람이 아직 적은 파일을 처음 실행할 때 이 창을 띄웁니다. 악성 코드를 찾았다는 뜻은 아닙니다. 설치 파일은 이 저장소의 소스로 GitHub 서버에서 만들며, 빌드 기록 주소를 릴리스 페이지에 적어 둡니다.
+
+**실행 단추가 없거나 설치가 막힐 때:** Windows 11의 스마트 앱 컨트롤이나 회사 보안 프로그램은 서명 없는 파일의 실행이나 일부 파일 쓰기를 막을 수 있습니다. 회사 PC라면 보안 담당자에게 예외 등록을 요청해 주세요.
+
+**직접 빌드하기:** 받은 파일 대신 소스에서 설치 파일을 만들 수 있습니다. 방법은 [docs/release-windows.md](docs/release-windows.md)에 있습니다.
 
 이름은 "문(門)·서(西)"에서 왔습니다.
 
@@ -50,16 +71,9 @@ pnpm tauri android dev   # 또는 pnpm tauri ios dev
 
 데스크톱에서 Office 문서를 열려면 LibreOffice가 필요합니다. macOS에서는 `/Applications/LibreOffice.app`을 찾습니다. Windows 설치 파일 만들기는 [docs/release-windows.md](docs/release-windows.md)에 있습니다.
 
-## 코드 서명 정책 (Code signing policy)
+## 개인정보
 
-Windows 설치 파일은 아직 서명하지 않습니다. [SignPath Foundation](https://signpath.org/)의 무료 오픈소스 코드 서명을 신청할 예정이며, 승인되면 아래 방식을 따릅니다.
-
-- **빌드:** 이 저장소와 [LibreOffice 포크](https://github.com/rchemist/libreoffice-core)의 소스로 GitHub 제공 서버에서 만듭니다([워크플로](.github/workflows/manual-windows-installer.yml)).
-- **커밋·검토:** [rchemist](https://github.com/rchemist) 조직의 저장소 관리자. 외부에서 온 변경은 관리자가 검토한 뒤에만 합칩니다.
-- **서명 승인:** [kunner](https://github.com/kunner). 릴리스마다 직접 승인합니다.
-- **개인정보:** 앱은 사용자가 요청할 때만 다른 시스템으로 정보를 보냅니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. [개인정보처리방침](https://rchemist.io/doorwest/privacy)
-
-*In English: Windows builds are not signed yet. We plan to apply for free code signing from the [SignPath Foundation](https://signpath.org/). Once approved, signed binaries will be built on GitHub-hosted runners from this repository and our [LibreOffice fork](https://github.com/rchemist/libreoffice-core). Committers and reviewers: maintainers of the [rchemist](https://github.com/rchemist) organization. Approver: [kunner](https://github.com/kunner), for every release. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. AI features send content to the AI service the user chooses, under that service's own privacy policy.*
+앱은 사용자가 요청할 때만 다른 시스템으로 정보를 보냅니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. Windows에 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. 자세한 내용은 [개인정보처리방침](https://rchemist.io/doorwest/privacy)에 있습니다.
 
 ## 라이선스
 

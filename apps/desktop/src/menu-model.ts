@@ -109,7 +109,7 @@ const APP_MENUS: Array<{ id: string; label: string; entries: AppEntry[] }> = [
       item('insert-shape', '도형', { studio: 'insert:shape' }),
       null,
       item('insert-footnote', '각주', { studio: 'insert:footnote' }),
-      item('insert-page-number', '쪽 번호', { studio: 'page:insert-field-pagenum' }),
+      item('insert-page-number', '쪽 번호', { studio: 'page:page-number' }),
       item('insert-header', '머리말', { studio: 'page:header-create' }),
       item('insert-footer', '꼬리말', { studio: 'page:footer-create', hwpOnly: true }),
     ],

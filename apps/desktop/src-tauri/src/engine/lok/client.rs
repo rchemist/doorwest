@@ -34,6 +34,11 @@ pub const HELPER_ARG: &str = "--lok-helper";
 
 const GENERATION: u64 = 1 << 32;
 
+/// 새로 띄운 도우미의 첫 요청에 더 주는 시간. 첫 요청은 엔진을 메모리에 올리는 일까지 담는데,
+/// Rosetta에서 77~87초 걸렸다. 더 느린 컴퓨터의 멀쩡한 엔진을 멈춘 것으로 보고 끊지 않게 한다.
+/// 아직 연 문서가 없을 때라, 정말 멈췄을 때 늦게 알아채도 잃을 글이 없다.
+const ENGINE_START: Duration = Duration::from_secs(180);
+
 /// 앱이 받는 소식.
 #[derive(Debug)]
 pub enum Notice {
@@ -160,6 +165,8 @@ pub struct Connection {
     watch: Arc<Watch>,
     pid: Option<i32>,
     limits: Limits,
+    /// 첫 요청의 상한에 더하는 시간.
+    warm_up: Duration,
 }
 
 impl Connection {
@@ -170,6 +177,7 @@ impl Connection {
         notify: Notify,
         quitting: Arc<AtomicBool>,
         limits: Limits,
+        warm_up: Duration,
     ) -> std::io::Result<Arc<Connection>> {
         wire::widen_buffers(&stream);
         let reader = stream.try_clone()?;
@@ -272,6 +280,7 @@ impl Connection {
             watch,
             pid,
             limits,
+            warm_up,
         }))
     }
 
@@ -293,11 +302,15 @@ impl Connection {
         }
         waiting.last += 1;
         let id = waiting.last;
+        let mut limit = (self.limits)(request);
+        if id == 1 {
+            limit = limit.saturating_add(self.warm_up);
+        }
         waiting.replies.insert(
             id,
             Due {
                 sent: Instant::now(),
-                limit: (self.limits)(request),
+                limit,
                 reply,
             },
         );
@@ -342,6 +355,7 @@ pub struct Client {
     quitting: Arc<AtomicBool>,
     state: Mutex<State>,
     limits: Limits,
+    warm_up: Duration,
 }
 
 impl Client {
@@ -352,6 +366,7 @@ impl Client {
             quitting: Arc::new(AtomicBool::new(false)),
             state: Mutex::new(State::default()),
             limits: Request::limit,
+            warm_up: ENGINE_START,
         }
     }
 
@@ -359,6 +374,7 @@ impl Client {
     #[cfg(test)]
     pub fn with_limits(mut self, limits: Limits) -> Client {
         self.limits = limits;
+        self.warm_up = Duration::ZERO;
         self
     }
 
@@ -409,6 +425,7 @@ impl Client {
             self.notify.clone(),
             self.quitting.clone(),
             self.limits,
+            self.warm_up,
         );
         if connection.is_err() {
             kill_group(pid);
@@ -440,6 +457,12 @@ impl Client {
     /// 시험: 프로세스 없이 소켓 반대쪽을 손으로 움직인다.
     #[cfg(test)]
     pub fn adopt(&self, stream: Stream, limits: Limits) -> Arc<Connection> {
+        self.adopt_cold(stream, limits, Duration::ZERO)
+    }
+
+    /// 시험: 첫 요청에 엔진 준비 시간을 더 주는 연결.
+    #[cfg(test)]
+    pub fn adopt_cold(&self, stream: Stream, limits: Limits, warm_up: Duration) -> Arc<Connection> {
         let mut state = lock(&self.state);
         let connection = Connection::start(
             stream,
@@ -448,6 +471,7 @@ impl Client {
             self.notify.clone(),
             self.quitting.clone(),
             limits,
+            warm_up,
         )
         .expect("connection");
         state.generation += 1;

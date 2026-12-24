@@ -39,7 +39,7 @@ export const HWP_TOOLBOX: AppCommand[] = [
   { id: 'insert-shape', label: '도형', icon: 'tb-shape', studioId: 'insert:shape', allowDialog: true },
   { id: 'insert-footnote', label: '각주', icon: 'tb-footnote', studioId: 'insert:footnote' },
   { id: 'insert-hyperlink', label: '하이퍼링크', icon: 'tb-link', studioId: 'insert:hyperlink', allowDialog: true },
-  { id: 'insert-page-number', label: '쪽 번호', icon: 'tb-page-num', studioId: 'page:insert-field-pagenum' },
+  { id: 'insert-page-number', label: '쪽 번호', icon: 'tb-page-num', studioId: 'page:page-number', allowDialog: true },
   { id: 'insert-header', label: '머리말', icon: 'tb-header', studioId: 'page:header-create' },
   { id: 'insert-footer', label: '꼬리말', icon: 'tb-footer', studioId: 'page:footer-create' },
   { id: 'page-setup', label: '편집 용지', icon: 'tb-page-setup', studioId: 'page:setup', allowDialog: true },
@@ -65,8 +65,8 @@ export const HWP_FORMAT_TOGGLES: AppCommand[] = [
   { id: 'align-right', label: '오른쪽 정렬', icon: 'align-right', studioId: 'format:align-right' },
   { id: 'bullet', label: '글머리표', icon: 'bullet', studioId: 'format:toggle-bullet' },
   { id: 'numbering', label: '문단 번호', icon: 'numbering', studioId: 'format:toggle-numbering' },
-  { id: 'indent-out', label: '내어쓰기', icon: 'indent-out', studioId: 'format:level-decrease' },
-  { id: 'indent-in', label: '들여쓰기', icon: 'indent-in', studioId: 'format:level-increase' },
+  { id: 'indent-out', label: '내어쓰기', icon: 'indent-out', studioId: 'format:indent-decrease' },
+  { id: 'indent-in', label: '들여쓰기', icon: 'indent-in', studioId: 'format:indent-increase' },
 ];
 
 /** 서식 막대 값 상자·색(표시+대화상자 열기). */

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-labelledby="t d" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
+  <title id="t">Windows 경고 창에서 실행하는 순서</title>
+  <desc id="d">첫 화면에서 추가 정보를 누르고, 이어서 나오는 실행 단추를 누릅니다.</desc>
+  <rect width="880" height="340" fill="#ffffff"/>
+  <g font-size="15" fill="#24292f">
+    <text x="20" y="28" font-weight="700">1. "추가 정보"를 누릅니다</text>
+    <text x="460" y="28" font-weight="700">2. "실행"을 누릅니다</text>
+  </g>
+  <g>
+    <rect x="20" y="44" width="400" height="256" fill="#1f4e8c"/>
+    <rect x="460" y="44" width="400" height="256" fill="#1f4e8c"/>
+    <g fill="#ffffff">
+      <text x="44" y="88" font-size="21">Windows의 PC 보호</text>
+      <text x="484" y="88" font-size="21">Windows의 PC 보호</text>
+      <g font-size="13">
+        <text x="44" y="122">인식할 수 없는 앱의 시작을 차단했습니다.</text>
+        <text x="484" y="122">인식할 수 없는 앱의 시작을 차단했습니다.</text>
+        <text x="484" y="160">앱: DoorWest_0.3.0_x64-setup.exe</text>
+        <text x="484" y="182">게시자: 알 수 없는 게시자</text>
+      </g>
+      <text x="44" y="160" font-size="14" text-decoration="underline">추가 정보</text>
+    </g>
+    <g font-size="13" text-anchor="middle">
+      <rect x="296" y="250" width="104" height="32" fill="#ffffff"/>
+      <text x="348" y="271" fill="#1f4e8c">실행 안 함</text>
+      <rect x="620" y="250" width="104" height="32" fill="#ffffff"/>
+      <text x="672" y="271" fill="#1f4e8c">실행</text>
+      <rect x="736" y="250" width="104" height="32" fill="none" stroke="#ffffff"/>
+      <text x="788" y="271" fill="#ffffff">실행 안 함</text>
+    </g>
+    <g fill="none" stroke="#ffb000" stroke-width="3">
+      <rect x="36" y="140" width="80" height="30" rx="4"/>
+      <rect x="614" y="244" width="116" height="44" rx="4"/>
+    </g>
+  </g>
+  <text x="20" y="324" font-size="12" fill="#57606a">이해를 돕는 그림입니다. 실제 창의 모양과 문구는 Windows 버전에 따라 조금 다를 수 있습니다.</text>
+</svg>

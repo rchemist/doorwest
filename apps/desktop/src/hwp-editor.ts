@@ -397,6 +397,12 @@ export class HwpEditor implements DocEditor {
     };
   }
 
+  /** 초점이 다른 곳(AI 패널 등)에 있으면 studio로 돌린다. 이미 studio면 그대로 둔다. */
+  focusStudio(): void {
+    const frame = this.studio?.element;
+    if (frame && document.activeElement !== frame) frame.focus();
+  }
+
   focus(): void {
     this.container.querySelector('iframe')?.focus();
     this.container.focus();
