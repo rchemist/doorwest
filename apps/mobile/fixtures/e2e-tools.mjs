@@ -3582,6 +3582,19 @@ if (mine()) {
   await page.waitForFunction(() => [...document.querySelectorAll('#recents li .sub')].every((e) => !e.textContent.includes('학교')));
   check('undo after move brings docs back up', true);
 
+  // 두 문서 지우기 → 알림이 떠 있는 동안 고르기는 이미 끝나 있고, 되돌리면 두 문서가 돌아온다
+  const shownDocs = () => page.locator('#recents li:visible').count();
+  await page.click('#home-tools [data-tool="select"]');
+  await page.locator('#recents li').nth(0).click();
+  await page.locator('#recents li').nth(1).click();
+  await page.click('#select-bottom [data-sel="del"]');
+  await page.waitForFunction(() => !document.querySelector('#undo-toast')?.hidden);
+  check('deleting ends selection right away', await page.locator('#select-top').isHidden() && await page.locator('#select-bottom').isHidden());
+  check('deleted docs are hidden while undo is offered', (await shownDocs()) === 0, `${await shownDocs()}`);
+  await page.click('#undo-toast .undo-btn');
+  await sleep(300);
+  check('undo after delete brings both docs back', (await shownDocs()) === 2, `${await shownDocs()}`);
+
   // 문서 하나를 학교에 넣고 폴더만 지우기 → 문서는 위로
   await page.click('#home-tools [data-tool="select"]');
   await page.locator('#recents li').nth(0).click();

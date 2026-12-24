@@ -1,6 +1,6 @@
 {
   "name": "@rhwp/core",
-  "version": "0.9.2-doorwest.5",
+  "version": "0.9.3",
   "description": "HWP/HWPX file parser and renderer — Rust + WebAssembly",
   "type": "module",
   "main": "rhwp.js",
@@ -12,8 +12,7 @@
     "rhwp_bg.wasm.d.ts",
     "README.md",
     "LICENSE",
-    "notices/**",
-    "DOORWEST.md"
+    "notices/**"
   ],
   "keywords": [
     "hwp",
@@ -42,6 +41,5 @@
   "author": "Edward Kim",
   "sideEffects": [
     "./snippets/*"
-  ],
-  "private": true
+  ]
 }

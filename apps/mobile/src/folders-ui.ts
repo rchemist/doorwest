@@ -687,6 +687,8 @@ async function deleteSelection(): Promise<void> {
   const keys = [...docs.map((d) => `doc:${d.id}`), ...folders.map((f) => `folder:${f.id}`)];
   const n = docs.length + folders.length;
   setRowsGone(keys, true);
+  // 알림이 떠 있는 동안 같은 문서를 또 지우지 못하게 고르기를 바로 끝낸다.
+  cancelSelect();
   syncSections();
   showUndoToast(
     t("{n}개를 지웠어요", { n }),
@@ -698,7 +700,6 @@ async function deleteSelection(): Promise<void> {
       try {
         for (const d of docs) await deleteDoc(d.id);
         for (const f of folders) await deleteFolder(f.id, false);
-        cancelSelect();
         h.reload();
       } catch (e) {
         h.actions.toast(t("지우지 못했어요"));
