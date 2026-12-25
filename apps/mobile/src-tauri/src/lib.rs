@@ -53,6 +53,7 @@ mod capture;
 mod capture_jni;
 // 책 두 쪽 나누기의 Rust 층. 펼침 사진의 가운데 접힘 찾기와 두 사진 가르기.
 mod book;
+mod convert;
 // 정밀 펴기의 모형(UVDoc) 층. 받는 주소·해시는 이 안에 하나만 있다.
 mod dewarp_ml;
 
@@ -1365,6 +1366,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            convert::convert_hwp_to_docx,
+            convert::convert_docx_to_hwpx,
             set_app_locale,
             mark,
             import_incoming,

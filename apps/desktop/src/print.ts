@@ -117,8 +117,12 @@ async function stagePages(editor: HwpEditor): Promise<PageSizeMm> {
  */
 export async function printDocument(editor: HwpEditor, mode: PrintMode, pdfPath?: string): Promise<boolean> {
   const page = await stagePages(editor);
-  // 붙인 SVG가 그려진 뒤에 인쇄 작업을 시작한다.
-  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  // 붙인 SVG가 그려진 뒤에 인쇄 작업을 시작한다. 가려진 창에서는 프레임이 오지 않아 시간으로도 넘어간다
+  // (에이전트가 다른 창 뒤에서 PDF를 만들 때).
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    setTimeout(resolve, 1000);
+  });
   const clear = (): void => (document.getElementById('print-host') as HTMLElement).replaceChildren();
   // Windows의 인쇄 미리 보기는 창이 뜨자마자 invoke가 끝난다. 쪽은 창이 닫힐 때 치운다.
   const previews = isWindows && mode === 'print';

@@ -87,6 +87,7 @@ export const APP_MENU_IDS = [
   'app:open',
   'app:close-tab',
   'app:print',
+  'app:export',
   'app:export-pdf',
   'undo',
   'redo',

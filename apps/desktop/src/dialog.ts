@@ -103,3 +103,88 @@ export function textDialog(title: string, body: string): void {
   });
   close.focus();
 }
+
+/** 여러 개 가운데 하나를 고르는 창. 고른 값, 취소면 null. */
+export function chooseDialog<T extends string>(opts: {
+  title: string;
+  options: Array<{ value: T; label: string }>;
+  selected?: T;
+  confirm: string;
+}): Promise<T | null> {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'dialog-backdrop';
+    const box = document.createElement('form');
+    box.className = 'dialog';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    const title = document.createElement('div');
+    title.className = 'dialog-title';
+    title.textContent = opts.title;
+    const list = document.createElement('div');
+    list.className = 'dialog-choices';
+    list.setAttribute('role', 'radiogroup');
+    list.setAttribute('aria-label', opts.title);
+    const selected = opts.selected ?? opts.options[0]?.value;
+    for (const option of opts.options) {
+      const row = document.createElement('label');
+      row.className = 'dialog-choice';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'choice';
+      radio.value = option.value;
+      radio.checked = option.value === selected;
+      row.addEventListener('dblclick', () => box.requestSubmit());
+      row.append(radio, document.createTextNode(option.label));
+      list.append(row);
+    }
+    const buttons = document.createElement('div');
+    buttons.className = 'dialog-buttons';
+    const ok = document.createElement('button');
+    ok.type = 'submit';
+    ok.className = 'dw-btn primary';
+    ok.textContent = opts.confirm;
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'dw-btn';
+    cancel.textContent = t('취소');
+    buttons.append(ok, cancel);
+    box.append(title, list, buttons);
+    backdrop.append(box);
+    document.body.append(backdrop);
+
+    const finish = (value: T | null): void => {
+      backdrop.remove();
+      document.removeEventListener('keydown', onKey);
+      resolve(value);
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') finish(null);
+    };
+    document.addEventListener('keydown', onKey);
+    cancel.addEventListener('click', () => finish(null));
+    box.addEventListener('submit', (e) => {
+      e.preventDefault();
+      finish((box.querySelector<HTMLInputElement>('input:checked')?.value as T | undefined) ?? null);
+    });
+    box.querySelector<HTMLInputElement>('input:checked')?.focus();
+  });
+}
+
+/** 0.5초 넘게 걸리는 일에 띄우는 진행 표시. 돌려주는 함수를 부르면 걷는다. */
+export function busy(message: string, delayMs = 500): () => void {
+  let el: HTMLElement | null = null;
+  const timer = setTimeout(() => {
+    el = document.createElement('div');
+    el.className = 'notice busy';
+    el.setAttribute('role', 'status');
+    const spinner = document.createElement('span');
+    spinner.className = 'office-spinner';
+    el.append(spinner, document.createTextNode(message));
+    document.body.append(el);
+  }, delayMs);
+  return () => {
+    clearTimeout(timer);
+    el?.remove();
+  };
+}

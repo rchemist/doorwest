@@ -8,8 +8,10 @@ PC 앱의 PDF 기능은 아래 PDF.js·pdf-lib·@cantoo/pdf-lib·글꼴을 폰 �
   apps/desktop/src-tauri/windows/installer.nsi 에 두 곳을 고쳐 둡니다(파일 머리에 출처).
 - rhwp (@rhwp/core) — MIT License — https://github.com/edwardkim/rhwp
   0.9.3에 저희 수정(https://github.com/rchemist/rhwp)을 더한 빌드를 apps/mobile/vendor/rhwp-core/ 에 둡니다(docs/architecture.md 참고).
-  PC 앱은 지난 버전을 비교할 때 같은 소스를 Rust 라이브러리로도 씁니다(crates/dw-compare).
-  함께 링크되는 Rust 크레이트는 MIT·Apache-2.0·BSD·Zlib·Unicode-3.0 계열의 허용 라이선스입니다.
+  PC 앱은 지난 버전을 비교할 때(crates/dw-compare), PC·폰 앱은 HWP/HWPX ↔ DOCX를 변환할 때(crates/dw-convert)
+  같은 소스를 Rust 라이브러리로도 씁니다.
+  함께 링크되는 Rust 크레이트는 MIT·Apache-2.0·BSD·Zlib·Unicode-3.0 계열의 허용 라이선스이며
+  zip(MIT), quick-xml(MIT), serde_json(MIT 또는 Apache-2.0)을 포함합니다.
   This software is based in part on the work of the Independent JPEG Group.
   고지는 apps/mobile/vendor/rhwp-core/LICENSE 및 notices/ 에 있으며 배포판 고지 파일에 포함합니다.
 - PDF.js (pdfjs-dist) — Apache License 2.0 — https://github.com/mozilla/pdf.js

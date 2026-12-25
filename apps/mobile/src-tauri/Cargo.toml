@@ -13,6 +13,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# HWP/HWPX ↔ DOCX 변환(src/convert.rs). 우리 크레이트(MIT)이고 rhwp를 라이브러리로 링크한다.
+# rhwp 소스는 `node scripts/fetch-rhwp.mjs`가 받는다(pnpm tauri 앞에 저절로 돈다).
+dw-convert = { path = "../../../crates/dw-convert" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

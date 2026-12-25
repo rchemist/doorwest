@@ -5,7 +5,11 @@
 import { t } from './i18n.ts';
 import { escapeHtml } from './reader-model.ts';
 
-export type SendFormat = 'orig' | 'pdf';
+/** 'other'는 HWP↔HWPX로 바꿔 보내기. */
+export type SendFormat = 'orig' | 'other' | 'pdf';
+
+/** 바꿔 보낼 수 있는 상대 형식. */
+export const otherHwp = (ex: string): 'HWP' | 'HWPX' | null => (ex === 'HWP' ? 'HWPX' : ex === 'HWPX' ? 'HWP' : null);
 
 export type SendSheetModel = {
   /** 처음 고른 형식. 매번 "받은 그대로"가 기본이다(매번 묻는다). */
@@ -30,6 +34,8 @@ export function sendSheetModel(ex: string, copies: number, textOnly = false): Se
   } else if (!n) {
     formats.push({ fmt: 'orig', title: t("받은 그대로 ({ex})", { ex }), sub: t("받은 그대로의 형식으로 보내요") + withCopy });
   }
+  const other = otherHwp(ex);
+  if (other && !n) formats.push({ fmt: 'other', title: t("{ex} 파일로", { ex: other }), sub: t("내용을 {ex} 형식으로 바꿔 보내요", { ex: other }) });
   if (ex !== 'PDF') formats.push({ fmt: 'pdf', title: t("PDF로"), sub: `${textOnly ? textOnlyNote : pdfNote}${withCopy}` });
   return { first: formats[0]?.fmt ?? 'pdf', formats, showPrint: !n, copies: n };
 }

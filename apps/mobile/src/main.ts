@@ -10,7 +10,7 @@ import init, { HwpDocument, setImageLoadedCallback } from '@rhwp/core';
 import wasmUrl from '@rhwp/core/rhwp_bg.wasm?url';
 import { invoke } from '@tauri-apps/api/core';
 import { shareFile } from './share';
-import { sendSheetHtml, sendSheetModel, stepSendFormat } from './send-sheet.ts';
+import { otherHwp, sendSheetHtml, sendSheetModel, stepSendFormat } from './send-sheet.ts';
 import type { SendFormat } from './send-sheet.ts';
 import { printHwp, printPdfFile, withPdfBuild, withPdfPost } from './print';
 import { openAttachSheet } from './attach';
@@ -1328,11 +1328,49 @@ function askPiiChoice(line: string, note = '', preview?: string, canMask = true)
   });
 }
 
-async function sendCurrent(base?: string): Promise<void> {
+// HWP↔HWPX로 바꾼 바이트. 새 형식에 담지 못하는 요소가 있으면 먼저 알리고, 그만두면 null.
+async function convertHwp(target: 'HWP' | 'HWPX'): Promise<Uint8Array | null> {
+  const { bytes, lost } = await withProgress({ title: t("보낼 준비 중"), kind: ext() }, async () => {
+    const out = target === 'HWPX' ? doc!.exportHwpxWithReport() : doc!.exportHwpWithReport();
+    const report = JSON.parse(out.contentLoss()) as { count?: number };
+    return { bytes: out.takeBytes(), lost: report.count ?? 0 };
+  });
+  return lost === 0 || (await askLoss(target, lost)) ? bytes : null;
+}
+
+function askLoss(target: string, n: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v: boolean) => {
+      if (done) return;
+      done = true;
+      sheetCancel = null;
+      scrimEl.removeEventListener('click', cancel);
+      closeSheet();
+      resolve(v);
+    };
+    const cancel = () => finish(false);
+    sheetCancel = cancel;
+    openSheet(
+      `<h2>${t("빠지는 것이 있어요")}</h2>
+       <p class="foot" style="margin-top:0">${t("{ex} 형식에 담지 못하는 요소 {n}개가 빠져요. 지금 문서는 바뀌지 않아요.", { ex: target, n })}</p>
+       <button type="button" class="mi-save" data-act="go">${t("계속 보내기")}</button>
+       <button type="button" class="mi-clear" data-act="cancel">${t("취소")}</button>`,
+      (root) => {
+        root.querySelector('[data-act="go"]')!.addEventListener('click', () => finish(true));
+        root.querySelector('[data-act="cancel"]')!.addEventListener('click', cancel);
+      },
+    );
+    scrimEl.addEventListener('click', cancel);
+  });
+}
+
+async function sendCurrent(base?: string, target?: 'HWP' | 'HWPX'): Promise<void> {
   try {
     if (!currentDoc) throw new Error('문서가 없어요');
     const id = currentDoc.id;
-    const sendName = base ? `${base}.${docName.split('.').pop()}` : undefined;
+    const ending = target?.toLowerCase() ?? docName.split('.').pop();
+    const sendName = base || target ? `${base ?? stripExt(docName)}.${ending}` : undefined;
     // 보내기 전 점검(HWP·HWPX·Office·PDF): 번호가 없으면 시트 없이 그대로 보낸다.
     let maskedPath: string | null = null;
     const kind = ext();
@@ -1342,9 +1380,11 @@ async function sendCurrent(base?: string): Promise<void> {
         const choice = await askPiiChoice(summaryLine(sum), '', sum.findings[0]?.text);
         if (!choice) return;
         if (choice === 'mask') {
+          const converted = target ? await convertHwp(target) : null;
+          if (target && !converted) return;
           maskedPath = await withProgress({ title: t("개인정보 가리는 중"), kind }, async () => {
-            const bytes = kind === 'HWPX' ? doc!.exportHwpx() : doc!.exportHwp();
-            const masked = maskedHwpBytes(bytes, kind, HwpDocument);
+            const bytes = converted ?? (kind === 'HWPX' ? doc!.exportHwpx() : doc!.exportHwp());
+            const masked = maskedHwpBytes(bytes, target ?? kind, HwpDocument);
             return masked ? shareBytes(sendName ?? docName, masked) : null;
           });
           if (!maskedPath) { toast(t("일부를 가리지 못했어요. 보내지 않았어요")); return; }
@@ -1390,6 +1430,11 @@ async function sendCurrent(base?: string): Promise<void> {
         }
       } finally { chk.close(); }
     }
+    if (target && !maskedPath) {
+      const converted = await convertHwp(target);
+      if (!converted) return;
+      maskedPath = await shareBytes(sendName!, converted);
+    }
     // 고친 것이 없으면 작업 사본을 다시 쓰지 않는다. 가린 사본은 작업 사본과 따로라 저장하지 않는다.
     let path = maskedPath ?? await withProgress({ title: t("보낼 준비 중"), kind: ext() }, async () => { if (dirty || officeDirty()) await saveWorkingCopy(); return shareCopy(id, sendName); });
     // PDF 문서에 붙인 사본: 보낼 PDF 뒤에 이미지 쪽을 덧붙인다. 작업 사본은 바꾸지 않는다.
@@ -1399,7 +1444,7 @@ async function sendCurrent(base?: string): Promise<void> {
       path = merged;
     }
     // OS 공유 화면(카카오톡·메일 등)을 띄운다.
-    if (await shareFile(path, docName, $('btn-share').getBoundingClientRect())) noteSuccess('send'); else toast(t("이 기기에서는 보내기를 쓸 수 없어요"));
+    if (await shareFile(path, target ? sendName! : docName, $('btn-share').getBoundingClientRect())) noteSuccess('send'); else toast(t("이 기기에서는 보내기를 쓸 수 없어요"));
   } catch (e) { toast(t("저장하지 못했어요")); mark(`send_failed ${(e as Error | null)?.name ?? ''}: ${String((e as Error | null)?.message ?? e).slice(0, 160)}`); }
   setStatus();
 }
@@ -1429,7 +1474,7 @@ async function openShareSheet(keepBase?: string): Promise<void> {
   openSheet(sendSheetHtml(model, base0), (root) => {
     const input = root.querySelector<HTMLInputElement>('#send-name')!;
     const base = () => cleanBase(input.value) || stripExt(docName);
-    const send = async (fmt: SendFormat) => { const b = base(); closeSheet(); if (fmt === 'pdf') await sendAsPdf(b); else await sendCurrent(b); };
+    const send = async (fmt: SendFormat) => { const b = base(); closeSheet(); if (fmt === 'pdf') await sendAsPdf(b); else await sendCurrent(b, fmt === 'other' ? otherHwp(ext()) ?? undefined : undefined); };
     // 형식 줄: 누르면(또는 화살표 키) 고르기만 한다. 줄 끝의 보내기는 그 형식을 한 번에 보낸다.
     const pick = (fmt: SendFormat) => {
       if (!model.formats.some((f) => f.fmt === fmt)) return;

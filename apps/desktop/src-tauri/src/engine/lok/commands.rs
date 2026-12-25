@@ -237,7 +237,9 @@ pub async fn office_tile(key: u64, part: i32, x: i32, y: i32, twips: i32) -> Lok
     .await
 }
 
-const FORMATS: [&str; 6] = ["docx", "xlsx", "pptx", "odt", "ods", "odp"];
+const FORMATS: [&str; 9] = [
+    "docx", "xlsx", "pptx", "odt", "ods", "odp", "csv", "txt", "html",
+];
 
 /// 저장 바이트. 화면은 이것을 문서 저장소의 저장·버전 흐름(`doc_save`)에 넘긴다.
 #[tauri::command]

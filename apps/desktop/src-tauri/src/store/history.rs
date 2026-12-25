@@ -264,7 +264,7 @@ impl Store {
     }
 
     // ── 목록 ────────────────────────────────────────────────
-    fn original_files(&self, path: &str) -> Vec<(String, u64, u64)> {
+    pub(super) fn original_files(&self, path: &str) -> Vec<(String, u64, u64)> {
         fs::read_dir(self.originals_dir(path))
             .into_iter()
             .flatten()
@@ -529,6 +529,7 @@ impl Store {
                 link_or_copy(&self.originals_dir(from).join(&file), &dir.join(&file))?;
             }
         }
+        self.carry_relock_answer(from, to)?;
         Ok(())
     }
 }

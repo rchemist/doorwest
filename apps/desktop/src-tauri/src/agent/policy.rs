@@ -235,7 +235,7 @@ pub fn guarded(tool: &str, input: &Value) -> Option<&'static str> {
     }
     match input["action"].as_str()? {
         "open" => Some("open"),
-        "save_as" if input["overwrite"] == Value::Bool(true) => Some("overwrite"),
+        "save_as" | "export" if input["overwrite"] == Value::Bool(true) => Some("overwrite"),
         "close" if input["discard"] == Value::Bool(true) => Some("discard"),
         _ => None,
     }
@@ -508,6 +508,7 @@ mod tests {
         for input in [
             json!({ "action": "open", "path": "/nx/a.hwpx" }),
             json!({ "action": "save_as", "overwrite": true }),
+            json!({ "action": "export", "overwrite": true }),
             json!({ "action": "close", "discard": true }),
         ] {
             assert_eq!(verdict(OPEN, input.clone()), Verdict::Ask, "{input}");

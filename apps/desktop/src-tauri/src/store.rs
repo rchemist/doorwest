@@ -25,6 +25,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 mod history;
+mod locked;
 pub use history::Entry;
 
 /// 한 문서의 최대 크기(1 GiB). 넘으면 `too_large`.
@@ -639,6 +640,25 @@ impl Store {
         Ok(updated)
     }
 
+    /// 내보낸 사본을 쓴다(문서 기록은 그대로). 그 자리에 받은 파일이 있으면 저장처럼 먼저 보관한다.
+    pub fn export(&self, path: &str, bytes: &[u8]) -> StoreResult<()> {
+        let target = Path::new(path);
+        if !target.is_absolute() {
+            return Err(err("not_absolute"));
+        }
+        if let Ok(real) = real_path(target) {
+            self.keep_original(&real.to_string_lossy())?;
+        }
+        let tmp = self.write_temp(target, bytes)?;
+        promote(&tmp, target).inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })?;
+        if let Ok(real) = real_path(target) {
+            self.mark_ours(&real.to_string_lossy(), bytes);
+        }
+        Ok(())
+    }
+
     /// 아직 경로가 없는 새 문서를 처음 저장한다: 파일을 원자적으로 쓰고 연 문서로 등록한다.
     pub fn save_new(&self, new_path: &str, bytes: &[u8], source: &str) -> StoreResult<DocRecord> {
         if !matches!(source, "save" | "ai") {
@@ -1136,6 +1156,21 @@ mod tests {
         // 있던 받은 파일 위에 쓰면 그 내용을 보관한다.
         store.save_as(&new.id, doc.to_str().unwrap(), b"over", "save").unwrap();
         assert_eq!(kept_originals(&store), [b"original".to_vec()]);
+    }
+
+    #[test]
+    fn an_export_over_a_received_file_keeps_it_and_leaves_the_document_alone() {
+        let (store, work, doc, rec) = opened("export");
+        let out = work.join("copy.hwp");
+        let versions = store.versions(&rec.id).unwrap().len();
+        store.export(out.to_str().unwrap(), b"one").unwrap();
+        store.export(out.to_str().unwrap(), b"two").unwrap();
+        assert!(kept_originals(&store).is_empty(), "우리가 낸 사본은 원본이 아니다");
+        write_file(&out, b"theirs");
+        store.export(out.to_str().unwrap(), b"three").unwrap();
+        assert_eq!(kept_originals(&store), [b"theirs".to_vec()]);
+        assert_eq!(fs::read(&doc).unwrap(), b"original");
+        assert_eq!(store.versions(&rec.id).unwrap().len(), versions);
     }
 
     #[test]

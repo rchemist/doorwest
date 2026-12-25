@@ -305,6 +305,50 @@ export async function createHwpStudio(container: HTMLElement): Promise<StudioIns
   }
 }
 
+/** studio의 여는 암호 창에 있는 입력 칸. */
+export const PASSWORD_INPUT_ID = 'hwp-password-input';
+/** 문서 싣기가 멈췄다고 보는 시간(SDK의 긴 요청 한도와 같다). 암호 창이 떠 있는 동안은 세지 않는다. */
+export const LOAD_LIMIT_MS = 60_000;
+/** 타이머가 받는 가장 긴 시간. */
+const NO_SDK_LIMIT = 2_147_483_647;
+const TICK_MS = 1_000;
+
+/**
+ * 문서를 싣는다. SDK의 시간 제한은 사람이 암호를 치는 동안에도 흘러서, 이 요청에서만 늘리고
+ * 여기서 잰다. SDK에 요청별 제한이 없어 transport의 값을 요청을 보내는 동안만 바꾼다. 그 자리가
+ * 없어지면 SDK의 제한이 그대로 적용된다(fixtures/load-limit.test.mjs가 vendor SDK로 확인한다).
+ */
+export function loadStudioFile(
+  studio: StudioInstance,
+  data: Uint8Array,
+  fileName: string,
+): Promise<{ pageCount: number }> {
+  const load = (): Promise<{ pageCount: number }> =>
+    // 임베드에서는 안내창(검증·글꼴 감지)이 loadFile 응답을 잠그지 않게 억제한다(SDK 기본값).
+    studio.loadFile(data, fileName, { skipUnsavedGuard: true, suppressDialogs: true });
+  const transport = (studio as { _transport?: { _requestTimeoutMs?: number } })._transport;
+  if (!transport) return load();
+  const kept = transport._requestTimeoutMs;
+  transport._requestTimeoutMs = NO_SDK_LIMIT;
+  let loading: Promise<{ pageCount: number }>;
+  try {
+    loading = load();
+  } finally {
+    transport._requestTimeoutMs = kept;
+  }
+  return new Promise((resolve, reject) => {
+    let spent = 0;
+    const timer = setInterval(() => {
+      const asking = studio.element?.contentDocument?.getElementById(PASSWORD_INPUT_ID);
+      spent = asking ? 0 : spent + TICK_MS;
+      if (spent < LOAD_LIMIT_MS) return;
+      clearInterval(timer);
+      reject(new Error('Request timeout: loadFile'));
+    }, TICK_MS);
+    loading.then(resolve, reject).finally(() => clearInterval(timer));
+  });
+}
+
 /** hwpctrl 플러그인 접근(저장·되돌리기). */
 export function resolveHwpctrl(studio: StudioInstance): StudioHwpctrl | null {
   return studio.hwpctrl ?? null;

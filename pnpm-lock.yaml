@@ -14,6 +14,9 @@ importers:
       '@pdf-lib/fontkit':
         specifier: 1.1.1
         version: 1.1.1
+      '@rhwp/core':
+        specifier: link:../mobile/vendor/rhwp-core
+        version: link:../mobile/vendor/rhwp-core
       '@tauri-apps/api':
         specifier: 2.13.0
         version: 2.13.0

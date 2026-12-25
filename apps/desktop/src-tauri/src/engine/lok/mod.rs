@@ -26,4 +26,6 @@ pub fn run_helper(app: std::path::PathBuf, data: std::path::PathBuf) -> ! {
 #[cfg(test)]
 mod engine_tests;
 #[cfg(test)]
+mod export_tests;
+#[cfg(test)]
 mod helper_tests;

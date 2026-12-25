@@ -50,6 +50,10 @@ export const originalNews = (id: string) => invoke<boolean>('original_news', { i
 export const saveDocAs = (id: string, newPath: string, bytes: Uint8Array, source: 'save' | 'ai') =>
   invoke<DocRecord>('doc_save_as', { id, newPath, source, b64: toBase64(bytes) });
 
+/** 내보낸 사본 쓰기(열린 문서는 그대로). */
+export const exportWrite = (path: string, bytes: Uint8Array) =>
+  invoke<void>('export_write', { path, b64: toBase64(bytes) });
+
 /** 경로가 없던 새 문서의 첫 저장(파일을 쓰고 연 문서로 등록한다). */
 export const saveDocNew = (newPath: string, bytes: Uint8Array, source: 'save' | 'ai') =>
   invoke<DocRecord>('doc_save_new', { newPath, source, b64: toBase64(bytes) });
@@ -82,7 +86,9 @@ export const pickOpen = () => invoke<string[]>('open_dialog');
 
 /** 다른 이름으로 저장 패널. 고른 자리(없으면 null). */
 /** `dir`: 패널이 처음 열 폴더(문서가 있는 폴더). 저장한 적 없는 문서는 생략한다. */
-export const pickSavePath = (name: string, dir?: string) => invoke<string | null>('save_dialog', { name, dir });
+/** `ext`를 주면 그 확장자만 고를 수 있다. */
+export const pickSavePath = (name: string, dir?: string, ext?: string) =>
+  invoke<string | null>('save_dialog', { name, dir, ext });
 
 /** PDF로 내보낼 경로를 묻는다(취소면 null). */
 export const pickPdfPath = (name: string, dir?: string) => invoke<string | null>('pdf_save_dialog', { name, dir });

@@ -4,6 +4,7 @@
 //! 이 파일은 앱 조립과 웹뷰 명령만 둔다.
 
 mod agent;
+mod convert;
 mod drafts;
 mod engine;
 mod glm;
@@ -74,7 +75,7 @@ async fn doc_read(app: AppHandle, id: String) -> Result<Response, StoreError> {
     Ok(Response::new(bytes))
 }
 
-/// 도움말 > 오픈소스 라이선스. 번들에 든 NOTICE와 LibreOffice 고지(출처·판)를 이어 돌려준다.
+/// 도움말 > 오픈소스 라이선스. 번들에 든 NOTICE, LibreOffice 고지(출처·판), Rust 크레이트 고지를 이어 돌려준다.
 #[tauri::command]
 fn licenses_text(app: AppHandle) -> Result<String, String> {
     let dir = app
@@ -87,6 +88,10 @@ fn licenses_text(app: AppHandle) -> Result<String, String> {
         text.push_str("\n\n");
         text.push_str(&lo);
         text.push_str(&format!("\n{}\n", dir.join("LibreOffice").display()));
+    }
+    if let Ok(crates) = std::fs::read_to_string(dir.join("rust.md")) {
+        text.push_str("\n\n");
+        text.push_str(&crates);
     }
     Ok(text)
 }
@@ -120,6 +125,18 @@ async fn doc_keep(app: AppHandle, id: String, b64: String) -> Result<(), StoreEr
 #[tauri::command]
 async fn original_news(app: AppHandle, id: String) -> Result<bool, StoreError> {
     run_io(app, move |store| Ok(store.original_news(&id))).await
+}
+
+/// 받은 원본에는 암호가 있었는데 지금 파일에는 없어 다시 걸기를 권할 문서인지.
+#[tauri::command]
+async fn doc_relock_offer(app: AppHandle, id: String) -> Result<bool, StoreError> {
+    run_io(app, move |store| store.relock_offer(&id)).await
+}
+
+/// 그 권유를 이 문서에는 다시 하지 않는다.
+#[tauri::command]
+async fn doc_relock_dismiss(app: AppHandle, id: String) -> Result<(), StoreError> {
+    run_io(app, move |store| store.relock_dismiss(&id)).await
 }
 
 #[tauri::command]
@@ -268,12 +285,21 @@ async fn open_dialog(app: AppHandle) -> Result<Vec<String>, StoreError> {
     .map_err(|_| StoreError("io"))?
 }
 
+/// 내보낸 사본 쓰기. 열린 문서의 기록·버전·최근 목록은 건드리지 않는다.
+#[tauri::command]
+async fn export_write(app: AppHandle, path: String, b64: String) -> Result<(), StoreError> {
+    let bytes = decode_b64(&b64)?;
+    run_io(app, move |store| store.export(&path, &bytes)).await
+}
+
+// ── 명령: 저장 패널 ────────────────────────────────────────
 /// 다른 이름으로 저장 패널. 고른 자리(취소면 None). `dir` 은 처음 열 폴더(문서 폴더).
 #[tauri::command]
 async fn save_dialog(
     app: AppHandle,
     name: String,
     dir: Option<String>,
+    ext: Option<String>,
 ) -> Result<Option<String>, StoreError> {
     let filter_name = if shell::is_ko() {
         "문서"
@@ -284,8 +310,12 @@ async fn save_dialog(
         let mut dialog = app
             .dialog()
             .file()
-            .add_filter(filter_name, &shell::supported_exts())
             .set_file_name(&name);
+        // 형식을 골랐으면 그 확장자만 받는다.
+        dialog = match &ext {
+            Some(ext) => dialog.add_filter(ext.to_uppercase(), &[ext.as_str()]),
+            None => dialog.add_filter(filter_name, shell::supported_exts()),
+        };
         if let Some(dir) = start_dir(&dir) {
             dialog = dialog.set_directory(dir);
         }
@@ -460,6 +490,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            convert::convert_hwp_to_docx,
+            convert::convert_docx_to_hwpx,
             doc_open_path,
             licenses_text,
             doc_read,
@@ -467,7 +499,10 @@ pub fn run() {
             doc_check,
             doc_keep,
             original_news,
+            doc_relock_offer,
+            doc_relock_dismiss,
             doc_save_as,
+            export_write,
             drafts::draft_write,
             drafts::draft_import,
             drafts::draft_list,

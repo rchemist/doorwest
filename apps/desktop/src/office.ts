@@ -38,7 +38,9 @@ export const officeSetView = (key: number, tileTwips: number, visible: Rect) =>
   invoke<void>('office_set_view', { key, tileTwips, visible });
 export const officeTile = (key: number, part: number, x: number, y: number, twips: number) =>
   invoke<ArrayBuffer>('office_tile', { key, part, x, y, twips });
-export const officeExport = (key: number, format: OfficeKind) => invoke<ArrayBuffer>('office_export', { key, format });
+/** 문서 형식과 내보내기 전용 글 형식. */
+export type OfficeExportFormat = OfficeKind | 'csv' | 'txt' | 'html';
+export const officeExport = (key: number, format: OfficeExportFormat) => invoke<ArrayBuffer>('office_export', { key, format });
 export const officeExportPdf = (key: number, path: string) => invoke<void>('office_export_pdf', { key, path });
 /** PDF로 뽑아 운영체제의 인쇄 창을 띄운다. 인쇄하면 true, 취소하면 false. */
 export const officePrint = (key: number, pageSized: boolean) => invoke<boolean>('print_office', { key, pageSized });

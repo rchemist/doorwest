@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 
 import { onAway } from './away';
 import type { DocEditor, EditorCommand } from './editors';
+import { extensionOf, familyOf, saveAsFormats } from './export-formats';
 import { t, tx } from './i18n';
 import { svg } from './icons';
 import {
@@ -29,6 +30,7 @@ import {
   officeClose,
   officeCopy,
   officeExport,
+  type OfficeExportFormat,
   officeExportPdf,
   officePrint,
   officeGone,
@@ -225,6 +227,8 @@ export class OfficeEditor implements DocEditor {
   private saved: Uint8Array | null = null;
   private exported: Uint8Array | null = null;
   private name = '';
+  /** 다른 형식으로 저장하려고 뜬 바이트의 형식·이름. 파일에 쓴 뒤(markSaved) 이 문서의 것이 된다. */
+  private pending: { kind: OfficeKind; name: string } | null = null;
   /** 엔진이 멈췄다는 안내. 있으면 다시 열기 전까지 문서가 없다. */
   private stoppedEl: HTMLElement | null = null;
   /** 엔진이 멈춘 뒤 다시 싣기 전. 바뀜 표시를 내리기 전에 세운다. */
@@ -239,7 +243,7 @@ export class OfficeEditor implements DocEditor {
   private offStopped: () => void;
   private pager: { prev: HTMLButtonElement; count: HTMLElement; next: HTMLButtonElement } | null = null;
 
-  constructor(private readonly kind: OfficeKind) {
+  constructor(private kind: OfficeKind) {
     this.container = document.createElement('div');
     this.container.className = 'office-host';
     this.cursorVisible = kind !== 'xlsx' && kind !== 'ods';
@@ -317,7 +321,20 @@ export class OfficeEditor implements DocEditor {
   }
 
   // ── 열기 ────────────────────────────────────────
+  /** load가 끝날 때까지(성공·실패 모두) 기다린다. 실패면 docKey가 null이다. */
+  whenLoaded(): Promise<void> {
+    return this.loaded;
+  }
+
   async load(bytes: Uint8Array, name: string): Promise<void> {
+    try {
+      await this.loadInto(bytes, name);
+    } finally {
+      this.settleLoad();
+    }
+  }
+
+  private async loadInto(bytes: Uint8Array, name: string): Promise<void> {
     this.openedAt = performance.now();
     this.saved = bytes;
     this.name = name;
@@ -915,16 +932,35 @@ export class OfficeEditor implements DocEditor {
   }
 
   // ── DocEditor ──────────────────────────────────
-  /** 열 때와 같은 형식의 바이트. name을 주면(다른 이름으로 저장) 확장자가 같아야 한다. */
+  /**
+   * 저장할 바이트. name을 주면(다른 이름으로 저장) 그 확장자의 형식으로 낸다. 같은 계열의
+   * 편집 형식(DOCX↔ODT 등)만 받고, 파일을 쓴 뒤 markSaved가 부르면 문서가 그 형식이 된다.
+   */
   async exportBytes(name?: string): Promise<Uint8Array> {
     if (this.stoppedEl) throw new Error(STOPPED_FOR_AGENT);
     if (this.key === null) throw new Error('unsupported');
-    if (name !== undefined && !name.toLowerCase().endsWith(`.${this.kind}`)) throw new Error('format-mismatch');
+    let kind = this.kind;
+    if (name !== undefined) {
+      const wanted = extensionOf(name);
+      // 계열을 건너는 형식(HWPX)은 엔진이 쓰지 못한다(export.ts가 바꾼다).
+      if (!(saveAsFormats(this.kind) as string[]).includes(wanted) || familyOf(wanted) !== familyOf(this.kind)) {
+        throw new Error('format-mismatch');
+      }
+      kind = wanted as OfficeKind;
+    }
     this.saveMark = this.dirty.mark();
-    const bytes = await this.withBusy(t('저장하는 중'), officeExport(this.key, this.kind));
-    this.noteExport();
-    this.exported = new Uint8Array(bytes);
+    this.exported = await this.convert(kind, t('저장하는 중'));
+    this.pending = name === undefined ? null : { kind, name: name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1) };
     return this.exported;
+  }
+
+  /** 지금 내용을 `format`으로 바꾼 바이트. 문서와 그 저장 표시는 바뀌지 않는다. */
+  async convert(format: OfficeExportFormat, busy = t('내보내는 중')): Promise<Uint8Array> {
+    if (this.stoppedEl) throw new Error(STOPPED_FOR_AGENT);
+    if (this.key === null) throw new Error('unsupported');
+    const bytes = await this.withBusy(busy, officeExport(this.key, format));
+    this.noteExport();
+    return new Uint8Array(bytes);
   }
 
   async exportPdf(path: string): Promise<void> {
@@ -1063,6 +1099,11 @@ export class OfficeEditor implements DocEditor {
     return officePagePng(this.key, page).catch(forAgent);
   }
 
+  private settleLoad: () => void = () => {};
+  private readonly loaded = new Promise<void>((resolve) => {
+    this.settleLoad = resolve;
+  });
+
   /** 열린 문서의 엔진 키. 열지 못했으면 null. */
   get docKey(): number | null {
     return this.key;
@@ -1079,6 +1120,10 @@ export class OfficeEditor implements DocEditor {
   markSaved(): void {
     // 파일에 쓴 바이트가 다시 여는 자리가 된다(뒤에 친 것이 있어도).
     if (this.exported) this.saved = this.exported;
+    if (this.pending) {
+      ({ kind: this.kind, name: this.name } = this.pending);
+      this.pending = null;
+    }
     // 저장 바이트를 뜬 뒤에 친 것이 있으면 바뀜을 그대로 둔다.
     if (!this.dirty.saved(this.saveMark)) return;
     this.send({ type: 'uno', command: '.uno:Modified', args: unoArgs({ Modified: ['boolean', false] }) });

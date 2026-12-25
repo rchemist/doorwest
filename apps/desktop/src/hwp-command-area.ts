@@ -75,6 +75,8 @@ export class HwpCommandArea implements CommandArea {
   private formatEl: HTMLElement;
   private hooks: HwpCommandAreaHooks;
   private tab: Tab | null = null;
+  /** 몇 번째 그리기인가. 같은 탭으로 다시 불려도 앞의 것은 버린다(단추가 두 벌 깔리지 않게). */
+  private drawing = 0;
   private offFormat: (() => void) | null = null;
   private offContent: (() => void) | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -101,6 +103,7 @@ export class HwpCommandArea implements CommandArea {
   setTab(tab: Tab | null): void {
     this.unsubscribe();
     this.tab = tab;
+    this.drawing += 1;
     const editor = tab?.editor as HwpEditor | undefined;
     const isHwp = tab !== null && typeof editor?.runCommand === 'function';
     this.toolboxEl.replaceChildren();
@@ -111,7 +114,7 @@ export class HwpCommandArea implements CommandArea {
     this.valueSwatches = [];
     this.element.hidden = !isHwp;
     if (!isHwp || !tab || !editor) return;
-    void this.build(tab, editor);
+    void this.build(editor);
   }
 
   destroy(): void {
@@ -158,12 +161,13 @@ export class HwpCommandArea implements CommandArea {
     return (this.tab?.editor as HwpEditor | undefined) ?? null;
   }
 
-  private async build(tab: Tab, editor: HwpEditor): Promise<void> {
+  private async build(editor: HwpEditor): Promise<void> {
+    const mine = this.drawing;
     const studio = editor.studioInstance;
     // 명령 목록에 없는 id는 숨긴다(죽은 단추 금지). 목록을 못 읽으면 studioId가
     // 있는 것만 깔고, 실패한 자리는 비활성으로 둔다.
     const available = studio ? await listStudio(studio) : new Map<string, boolean>();
-    if (this.tab !== tab) return; // 탭이 바뀌었으면 버린다.
+    if (this.drawing !== mine) return; // 탭이 바뀌었거나 다시 그리기 시작했으면 버린다.
 
     // ── 도구 상자 ──
     // 묶음: 저장·인쇄·PDF | 오려두기·복사·붙이기·모양복사 | 글자 모양·문단 모양 |
@@ -229,7 +233,7 @@ export class HwpCommandArea implements CommandArea {
     // 개체를 옮기면 서식은 그대로여도 되돌리기를 쓸 수 있게 된다.
     this.offContent = editor.onContentChanged(() => this.refresh());
     const shell = await editor.readShellState();
-    if (this.tab !== tab) return;
+    if (this.drawing !== mine) return;
     this.showFormat(shell.format ?? EMPTY_FORMAT_STATE);
   }
 

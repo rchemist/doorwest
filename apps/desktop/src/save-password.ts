@@ -3,7 +3,7 @@ import { confirmDialog } from './dialog';
 import { t, tx } from './i18n';
 import { MIN_PASSWORD, type PasswordAnswer, type PasswordAsker } from './save-protection';
 
-function createPassword(name: string): Promise<PasswordAnswer> {
+function createPassword(name: string, allowNone = true): Promise<PasswordAnswer> {
   return new Promise((resolve) => {
     const make = (tag: string, className: string, text = ''): HTMLElement => {
       const node = document.createElement(tag);
@@ -43,7 +43,7 @@ function createPassword(name: string): Promise<PasswordAnswer> {
       return b;
     };
     button(t('저장'), 'submit', 'dw-btn primary');
-    const none = button(t('암호 없이 저장'), 'button', 'dw-btn');
+    const none = allowNone ? button(t('암호 없이 저장'), 'button', 'dw-btn') : null;
     const cancel = button(t('취소'), 'button', 'dw-btn');
     box.append(error, row);
     backdrop.append(box);
@@ -65,7 +65,7 @@ function createPassword(name: string): Promise<PasswordAnswer> {
       else if (first.value !== second.value) error.textContent = t('두 암호가 서로 다릅니다');
       else finish({ password: first.value });
     });
-    none.addEventListener('click', () => finish('none'));
+    none?.addEventListener('click', () => finish('none'));
     cancel.addEventListener('click', () => finish(null));
     first.focus();
   });
@@ -84,6 +84,12 @@ async function alone(ask: () => Promise<PasswordAnswer>): Promise<PasswordAnswer
   } finally {
     open = false;
   }
+}
+
+/** 암호가 빠진 문서에 새 암호를 건다. '암호 없이'는 고를 것이 아니다. null은 취소. */
+export async function askNewPassword(name: string): Promise<string | null> {
+  const answer = await alone(() => createPassword(name, false));
+  return answer && answer !== 'none' ? answer.password : null;
 }
 
 export function passwordAsker(name: () => string): PasswordAsker {

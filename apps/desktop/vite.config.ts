@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { mkdirSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,7 @@ function rhwpVendor(): Plugin {
     if (p.endsWith('.svg')) return 'image/svg+xml';
     if (p.endsWith('.png')) return 'image/png';
     if (p.endsWith('.woff2')) return 'font/woff2';
+    if (p.endsWith('.wasm')) return 'application/wasm';
     return 'application/octet-stream';
   };
 
@@ -66,10 +67,29 @@ function rhwpVendor(): Plugin {
   };
 }
 
+// 내보내기(src/rhwp-core.ts)는 studio의 wasm을 그대로 받아 쓴다. @rhwp/core 접착 코드의 기본
+// wasm 주소를 지워 vite가 같은 파일을 한 벌 더 묶지 않게 한다.
+function rhwpCore(): Plugin {
+  const assets = fileURLToPath(new URL('vendor/rhwp-studio/assets/', import.meta.url));
+  const wasm = existsSync(assets) ? readdirSync(assets).find((f) => /^rhwp_bg-.*\.wasm$/.test(f)) : undefined;
+  return {
+    name: 'dw-rhwp-core',
+    config: () => ({
+      define: { __RHWP_WASM__: JSON.stringify(wasm ? `/studio/assets/${wasm}` : '') },
+      // 미리 묶기는 transform을 거치지 않는다.
+      optimizeDeps: { exclude: ['@rhwp/core'] },
+    }),
+    transform(code, id) {
+      if (!/rhwp-core[\\/]rhwp\.js$/.test(id.split('?')[0])) return null;
+      return code.replace("new URL('rhwp_bg.wasm', import.meta.url)", 'undefined');
+    },
+  };
+}
+
 // Tauri 앱은 정적 빌드(dist)를 앱 안에 넣어 쓴다.
 export default {
   clearScreen: false,
   server: { port: 1430, strictPort: true, host: process.env.TAURI_DEV_HOST || false },
   build: { target: 'es2022', outDir: 'dist' },
-  plugins: [rhwpVendor()],
+  plugins: [rhwpVendor(), rhwpCore()],
 };

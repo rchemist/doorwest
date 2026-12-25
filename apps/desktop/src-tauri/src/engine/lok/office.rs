@@ -280,6 +280,37 @@ fn windows_url(path: &str) -> String {
     }
 }
 
+/// 시트의 HTML 쓰기는 그림을 `dir`에 따로 둔다(`export_html_….png`). 파일 하나로 내보내도록
+/// 본문에 담고 곁 파일은 지운다.
+fn embed_side_files(html: Vec<u8>, dir: &Path) -> Vec<u8> {
+    use base64::Engine as _;
+    let mut html = match String::from_utf8(html) {
+        Ok(html) => html,
+        Err(other) => return other.into_bytes(),
+    };
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with("export_html_") {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(entry.path()) {
+            let kind = match name.rsplit('.').next() {
+                Some("jpg" | "jpeg") => "jpeg",
+                Some("gif") => "gif",
+                Some("svg") => "svg+xml",
+                _ => "png",
+            };
+            let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+            html = html.replace(
+                &format!("src=\"{name}\""),
+                &format!("src=\"data:image/{kind};base64,{data}\""),
+            );
+        }
+        let _ = std::fs::remove_file(entry.path());
+    }
+    html.into_bytes()
+}
+
 fn c_string(text: &str) -> LokResult<CString> {
     CString::new(text).map_err(|_| LokError("bad_argument"))
 }
@@ -800,7 +831,16 @@ impl Office {
         Ok(())
     }
 
-    /// `format`(docx·xlsx·pptx·odt·ods·odp·pdf)으로 `target`에 쓴다.
+    /// 글 파일 형식의 거르개 설정. 글 문서의 HTML은 그림을 파일 안에 담는다.
+    fn filter_options(format: &str) -> Option<&'static str> {
+        match format {
+            "txt" => Some("UTF8"),
+            "html" => Some("EmbedImages"),
+            _ => None,
+        }
+    }
+
+    /// `format`(docx·xlsx·pptx·odt·ods·odp·pdf·csv·txt·html)으로 `target`에 쓴다.
     pub fn save_as(&mut self, key: u64, target: &Path, format: &str) -> LokResult<()> {
         // 아직 문서에 들어가지 않은 입력을 빠뜨린 채 저장했다고 답하지 않는다.
         #[cfg(windows)]
@@ -809,11 +849,17 @@ impl Office {
             return Err(LokError("save_failed"));
         }
         let url = c_string(&file_url(target))?;
+        let options = Self::filter_options(format).map(c_string).transpose()?;
         let format = c_string(format)?;
         let (doc, class) = self.activate(key)?;
         // SAFETY: activate가 확인한 문서이고 문자열은 호출 동안 살아 있다.
         let ok = unsafe {
-            call!(class, save_as)(doc.raw, url.as_ptr(), format.as_ptr(), std::ptr::null())
+            call!(class, save_as)(
+                doc.raw,
+                url.as_ptr(),
+                format.as_ptr(),
+                options.as_ref().map_or(std::ptr::null(), |o| o.as_ptr()),
+            )
         };
         if ok == 0 {
             eprintln!("DW office save failed: {}", self.last_error());
@@ -824,6 +870,15 @@ impl Office {
 
     /// `format`으로 내보낸 바이트. 원본 쓰기는 문서 저장소(store.rs)가 한다.
     pub fn export(&mut self, key: u64, format: &str) -> LokResult<Vec<u8>> {
+        // LibreOffice의 CSV 쓰기는 시트가 여럿이면 안내 창을 띄우고 답을 기다린다(설정으로 꺼지지
+        // 않는다). 창이 없는 ODF 쓰기에서 지금 보는 시트의 표시값을 읽어 만든다.
+        if format == "csv" {
+            let part = self.info(key)?.part;
+            let flat = self.export(key, "fods")?;
+            return super::odf::sheets(&flat)
+                .and_then(|sheets| super::odf::csv(sheets.get(usize::try_from(part).ok()?)?))
+                .ok_or(LokError("save_failed"));
+        }
         let dir = self.docs.get(&key).ok_or(LokError("closed"))?.dir.clone();
         self.settle(key)?;
         let target = dir.join(format!("export.{format}"));
@@ -831,6 +886,10 @@ impl Office {
         let bytes =
             saved.and_then(|_| std::fs::read(&target).map_err(|e| failed("save_failed", &e)));
         let _ = std::fs::remove_file(&target);
+        let bytes = match bytes {
+            Ok(bytes) if format == "html" => Ok(embed_side_files(bytes, &dir)),
+            other => other,
+        };
         match bytes {
             // 빈 파일로 원본을 덮지 않는다.
             Ok(bytes) if bytes.is_empty() => Err(LokError("save_failed")),

@@ -84,7 +84,7 @@ fn tree(xml: &[u8]) -> Option<Node> {
     stack.pop()
 }
 
-/// 문단 글. 자동 줄바꿈·탭·공백 요소를 글자로 옮기고 주석·각주 본문은 뺀다.
+/// 문단 글. 자동 줄바꿈·탭·공백 요소를 글자로 옮기고 주석·각주 본문과 그림 데이터는 뺀다.
 fn inline_text(node: &Node, out: &mut String) {
     for child in &node.children {
         match child.name.as_str() {
@@ -98,7 +98,7 @@ fn inline_text(node: &Node, out: &mut String) {
             }
             "text:tab" => out.push('\t'),
             "text:line-break" => out.push('\n'),
-            "office:annotation" | "text:note" => {}
+            "office:annotation" | "text:note" | "office:binary-data" => {}
             _ => inline_text(child, out),
         }
     }
@@ -197,7 +197,7 @@ impl<'a> TextWalk<'a> {
         let mut rows = Vec::new();
         collect_rows(node, &mut rows);
         for (row, cells) in rows.iter().enumerate() {
-            let mut column = 0;
+            let mut column = 0usize;
             for cell in &cells.children {
                 if cell.name != "table:table-cell" && cell.name != "table:covered-table-cell" {
                     continue;
@@ -279,6 +279,8 @@ pub struct Sheet {
     /// 열 너비·행 높이(twip), 값이 있는 곳까지.
     pub widths: Vec<i64>,
     pub heights: Vec<i64>,
+    /// 값이 있는 칸이 읽는 상한을 넘어 `cells`에 다 담기지 않았다.
+    pub truncated: bool,
 }
 
 impl Sheet {
@@ -383,11 +385,12 @@ pub fn sheets(xml: &[u8]) -> Option<Vec<Sheet>> {
         collect_rows(table, &mut rows);
         let mut cells = Vec::new();
         let mut heights = Vec::new();
+        let mut truncated = false;
         let mut row = 0;
         for node in rows {
             let times = repeat(node, "table:number-rows-repeated");
             let mut line = Vec::new();
-            let mut column = 0;
+            let mut column = 0usize;
             for cell in &node.children {
                 if cell.name != "table:table-cell" && cell.name != "table:covered-table-cell" {
                     continue;
@@ -398,6 +401,7 @@ pub fn sheets(xml: &[u8]) -> Option<Vec<Sheet>> {
                 let text = lines.join("\n");
                 let formula = cell.attr("table:formula").map(plain_formula);
                 if !text.is_empty() || formula.is_some() {
+                    truncated |= column.saturating_add(n) > MAX_COLUMNS;
                     for i in 0..n.min(MAX_COLUMNS.saturating_sub(column)) {
                         line.push((column + i, text.clone(), formula.clone()));
                     }
@@ -410,6 +414,7 @@ pub fn sheets(xml: &[u8]) -> Option<Vec<Sheet>> {
             } else {
                 times.min(MAX_ROWS.saturating_sub(row))
             };
+            truncated |= !line.is_empty() && written < times;
             for i in 0..written {
                 for (column, text, formula) in &line {
                     cells.push(Cell {
@@ -429,6 +434,7 @@ pub fn sheets(xml: &[u8]) -> Option<Vec<Sheet>> {
             cells,
             widths,
             heights,
+            truncated,
         };
         let (rows, columns) = sheet.extent();
         sheet.widths.resize(columns, 1280);
@@ -436,6 +442,42 @@ pub fn sheets(xml: &[u8]) -> Option<Vec<Sheet>> {
         out.push(sheet);
     }
     Some(out)
+}
+
+/// 시트 하나의 표시값을 CSV로. BOM 있는 UTF-8(BOM이 없으면 엑셀이 한글을 깨뜨린다), 줄 끝은
+/// CRLF. 다 읽지 못한 시트는 잘린 파일을 내는 대신 None.
+pub fn csv(sheet: &Sheet) -> Option<Vec<u8>> {
+    if sheet.truncated {
+        return None;
+    }
+    let filled = || sheet.cells.iter().filter(|c| !c.text.is_empty());
+    let width = filled().map(|c| c.column + 1).max().unwrap_or(0);
+    let mut out = String::from('\u{feff}');
+    let (mut row, mut column) = (0, 0);
+    // cells는 행·열 차례다. 마지막 행까지 모든 행의 칸 수를 같게 낸다.
+    for cell in filled() {
+        while (row, column) < (cell.row, cell.column) {
+            column += 1;
+            if column < width {
+                out.push(',');
+            } else {
+                out.push_str("\r\n");
+                (row, column) = (row + 1, 0);
+            }
+        }
+        if cell.text.contains([',', '"', '\n', '\r']) {
+            out.push('"');
+            out.push_str(&cell.text.replace('"', "\"\""));
+            out.push('"');
+        } else {
+            out.push_str(&cell.text);
+        }
+    }
+    if width > 0 {
+        out.extend(std::iter::repeat_n(',', width - 1 - column));
+        out.push_str("\r\n");
+    }
+    Some(out.into_bytes())
 }
 
 fn collect_columns<'a>(node: &'a Node, each: &mut impl FnMut(&'a Node)) {
@@ -523,6 +565,35 @@ pub fn slides(xml: &[u8]) -> Option<Vec<Slide>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn csv_pads_rows_quotes_and_refuses_a_cut_sheet() {
+        let cell = |row, column, text: &str| Cell {
+            row,
+            column,
+            text: text.into(),
+            formula: None,
+        };
+        let mut sheet = Sheet {
+            name: "s".into(),
+            cells: vec![cell(0, 1, "a,b"), cell(2, 0, "말 \"q\""), cell(2, 2, "")],
+            widths: Vec::new(),
+            heights: Vec::new(),
+            truncated: false,
+        };
+        let text = String::from_utf8(csv(&sheet).unwrap()).unwrap();
+        assert_eq!(text, "\u{feff},\"a,b\"\r\n,\r\n\"말 \"\"q\"\"\",\r\n");
+        sheet.truncated = true;
+        assert_eq!(csv(&sheet), None);
+    }
+
+    #[test]
+    fn an_inline_picture_is_not_read_as_text() {
+        let xml = br#"<office:document><office:body><office:text><text:p>a<draw:frame><draw:image><office:binary-data>iVBORw0KGgo=</office:binary-data></draw:image></draw:frame>b</text:p><text:p><draw:frame><draw:text-box><text:p>box</text:p></draw:text-box></draw:frame></text:p></office:text></office:body></office:document>"#;
+        let blocks = text_blocks(xml).unwrap();
+        let texts: Vec<&str> = blocks.iter().map(|b| b.text.as_str()).collect();
+        assert_eq!(texts, ["ab", "box"]);
+    }
 
     #[test]
     fn formulas_and_lengths() {

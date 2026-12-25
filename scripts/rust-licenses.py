@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""도어웨스트 앱(Android·iOS)에 들어간 Rust 크레이트의 라이선스 고지를 짧게 만든다.
+"""도어웨스트 앱에 들어간 Rust 크레이트의 라이선스 고지를 짧게 만든다.
 
 사용법: python3 -I scripts/rust-licenses.py
-출력: apps/mobile/src/notices/rust-licenses.md (앱의 오픈소스 고지 화면이 열릴 때만 불러온다)
+출력: apps/mobile/src/notices/rust-licenses.md (앱의 오픈소스 고지 화면이 열릴 때만 불러온다),
+      apps/desktop/src-tauri/notices/rust-licenses.md (앱 묶음의 licenses 폴더에 담는다)
+Rust 의존성이 바뀌면 다시 돌려 함께 커밋한다.
 
 줄이는 규칙
 - 앱에 실제로 들어가는 크레이트만: 루트에서 일반(normal) 의존성만 따라가고, proc-macro 크레이트(빌드 때만 실행)는 뺀다.
@@ -17,9 +19,13 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MANIFEST = os.path.join(ROOT, "apps", "mobile", "src-tauri", "Cargo.toml")
-OUT = os.path.join(ROOT, "apps", "mobile", "src", "notices", "rust-licenses.md")
-TARGETS = ["aarch64-linux-android", "aarch64-apple-ios"]  # 두 앱에 실리는 크레이트의 합집합
+# (Cargo.toml, 출력, 앱 이름, 실리는 대상: 크레이트는 대상들의 합집합)
+APPS = [
+    ("apps/mobile/src-tauri/Cargo.toml", "apps/mobile/src/notices/rust-licenses.md", "Android·iOS",
+     ["aarch64-linux-android", "aarch64-apple-ios"]),
+    ("apps/desktop/src-tauri/Cargo.toml", "apps/desktop/src-tauri/notices/rust-licenses.md", "macOS·Windows",
+     ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-pc-windows-msvc"]),
+]
 LICENSE_FILE = re.compile(r"^(license|licence|copying|unlicense)", re.I)
 
 MIT_TEXT = """Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -29,8 +35,8 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."""
 
 
-def metadata(target):
-    cmd = ["cargo", "metadata", "--format-version", "1", "--filter-platform", target, "--manifest-path", MANIFEST]
+def metadata(target, manifest):
+    cmd = ["cargo", "metadata", "--format-version", "1", "--filter-platform", target, "--manifest-path", os.path.join(ROOT, manifest)]
     p = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     if p.returncode != 0:
         p = subprocess.run(cmd + ["--offline"], capture_output=True, text=True, cwd=ROOT)
@@ -123,8 +129,8 @@ def apache_text(crates):
     raise SystemExit("Apache-2.0 원문을 찾지 못했다")
 
 
-def main():
-    crates = shipped_crates([metadata(t) for t in TARGETS])
+def write(manifest, out, label, targets):
+    crates = shipped_crates([metadata(t, manifest) for t in targets])
     rows, notices, others = [], [], {}
     for pkg in crates:
         chosen = choose(pkg.get("license"))
@@ -138,7 +144,7 @@ def main():
             for t in texts:
                 others.setdefault(re.sub(r"\s+", " ", t), [t, chosen, []])[2].append(f"{pkg['name']} {pkg['version']}")
 
-    md = [f"# Rust 구성요소 라이선스\n\n도어웨스트 앱(Android·iOS)에 들어간 Rust 크레이트 {len(rows)}개입니다. 여러 라이선스 중 고를 수 있는 크레이트는 MIT를 따릅니다. `scripts/rust-licenses.py`로 생성.\n"]
+    md = [f"# Rust 구성요소 라이선스\n\n도어웨스트 앱({label})에 들어간 Rust 크레이트 {len(rows)}개입니다. 여러 라이선스 중 고를 수 있는 크레이트는 MIT를 따릅니다. `scripts/rust-licenses.py`로 생성.\n"]
     md.append("## 크레이트\n")
     for name, ver, lic, cr in rows:
         md.append(f"- **{name}** {ver} — {lic}" + ("".join(f"\n  {c}" for c in cr)))
@@ -150,11 +156,13 @@ def main():
     for t, lic, who in others.values():
         md.append(f"\n## {lic} — {', '.join(who)}\n\n```text\n{t}\n```")
     text = "\n".join(md) + "\n"
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
+    out = os.path.join(ROOT, out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
         f.write(text)
-    print(f"crates={len(rows)} other_texts={len(others)} notices={len(notices)} bytes={len(text.encode())}")
+    print(f"{label} crates={len(rows)} other_texts={len(others)} notices={len(notices)} bytes={len(text.encode())}")
 
 
 if __name__ == "__main__":
-    main()
+    for app in APPS:
+        write(*app)

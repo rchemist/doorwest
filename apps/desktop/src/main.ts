@@ -14,6 +14,8 @@ import { createCommandArea, type CommandArea } from './command-area';
 import type { OfficeCommandArea } from './office-command-area';
 import { HWP_FORMAT_TOGGLES, HWP_FORMAT_VALUES, HWP_TOOLBOX } from './commands';
 import { confirmDialog, notice, textDialog } from './dialog';
+import { pickSaveAs, runExport } from './export';
+import { extensionOf, isCross } from './export-formats';
 import { Home, type HomeFacts } from './home';
 import type { HomeRecord } from './home-model';
 import { saveFirstPage } from './home-capture';
@@ -36,8 +38,8 @@ import { svg } from './icons';
 import {
   openDocByPath,
   pickOpen,
-  pickSavePath,
   pickPdfPath,
+  pickSavePath,
   pendingOpenPaths,
   readDoc,
   saveDoc,
@@ -50,9 +52,11 @@ import {
   setUnsaved,
   forceCloseWindow,
   type DocRecord,
+  exportWrite,
 } from './store';
 import { folderOf, isWindows } from './platform';
 import { printDocument, type PrintMode } from './print';
+import { offerRelock } from './relock-banner';
 import { askingPassword, passwordAsker } from './save-password';
 import { SaveCancelled } from './save-protection';
 import { Statusbar } from './statusbar';
@@ -383,6 +387,7 @@ async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | n
   syncShell();
   focusOffice();
   if (editor instanceof HwpEditor) warmSpareHwp();
+  if (editor instanceof HwpEditor) void offerRelock(editor, () => tab.record, () => saveTab(tab));
   scheduleFirstPage(tab, 1800);
   return tab;
 }
@@ -568,9 +573,24 @@ async function keepingDraft(tab: Tab, work: () => Promise<void>): Promise<void> 
   }
 }
 
+/**
+ * 계열을 건너는 다른 이름으로 저장: 바꾼 파일을 쓰고 새 탭에 연다. 옮기지 못한 것이 있으므로
+ * 저장하지 않은 내용이 있는 원래 탭은 닫지 않는다.
+ */
+async function openConverted(tab: Tab, path: string, bytes: Uint8Array): Promise<Tab> {
+  const dirty = tab.editor instanceof HwpEditor ? await tab.editor.isDirtyNow() : tab.editor.isDirty();
+  await exportWrite(path, bytes);
+  const opened = await openPath(path);
+  if (!opened) throw new Error('converted-not-opened');
+  if (!dirty) removeTab(tab);
+  return opened;
+}
+
 /** target에 새로 쓰고 탭이 그 파일을 가리키게 한다(실패는 던진다). */
 async function writeTabTo(tab: Tab, target: string, source: 'save' | 'ai' = 'save'): Promise<void> {
   const hwp = hwpOf(tab);
+  // 계열을 건너는 형식은 편집기가 쓰지 못한다(openConverted가 맡는다).
+  if (isCross(tab.record.kind, extensionOf(target))) throw new Error('format-mismatch');
   // 다른 저장이 끝나지 않았다. 새 경로의 쓰기는 거기에 합칠 수 없다.
   if (sealedWrites.has(tab)) throw new SaveCancelled();
   await oneWrite(tab, () => keepingDraft(tab, async () => {
@@ -755,8 +775,13 @@ async function saveActiveTab(): Promise<boolean> {
 async function saveTabAs(tab: Tab): Promise<boolean> {
   if (askingPassword()) return false;
   try {
-    const target = await pickSavePath(tab.record.name, folderOf(tab.record.path));
-    if (!target) return false;
+    const picked = await pickSaveAs(tab, tabs);
+    if (!picked) return false;
+    const { path: target, converted } = picked;
+    if (converted) {
+      await openConverted(tab, target, converted);
+      return true;
+    }
     const pdf = tab.editor instanceof PdfEditor ? tab.editor : null;
     if (pdf && samePath(target, tab.record.path)) return saveTab(tab);
     const breaks = (await pdf?.breaksSignature()) ?? false;
@@ -983,6 +1008,11 @@ async function onMenu(id: string): Promise<void> {
     case 'app:print':
       if (tab) await printTab(tab, 'print');
       break;
+    case 'app:export':
+      // PDF 문서의 내보내기는 고친 것을 담은 PDF 사본이다.
+      if (tab?.editor instanceof PdfEditor) await printTab(tab, 'pdf');
+      else if (tab) await runExport(tab, tabs);
+      break;
     case 'app:export-pdf':
       if (tab) await printTab(tab, 'pdf');
       break;
@@ -1178,6 +1208,7 @@ void (async () => {
       if (samePath(path, tab.record.path)) await refuseSignedOverwrite(tab);
       await writeTabTo(tab, path, 'ai').catch(failForAgent);
     },
+    openConverted: (tab, path, bytes) => openConverted(tab, path, bytes),
     close: removeTab,
     toolStudio,
     currentRequest: () => aiPanel.currentRequest(),

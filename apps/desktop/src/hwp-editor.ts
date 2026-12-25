@@ -13,6 +13,8 @@ import {
   agentToolsOf,
   createHwpStudio,
   execStudio,
+  loadStudioFile,
+  PASSWORD_INPUT_ID,
   resolveHwpctrl,
   type StudioSaveReceipt,
   type StudioFormatState,
@@ -192,8 +194,7 @@ export class HwpEditor implements DocEditor {
     const opening = this.watchOpenPassword();
     const answering = this.unlock ? this.answerPassword(this.unlock) : () => {};
     try {
-      // 임베드에서는 안내창(검증·글꼴 감지)이 loadFile 응답을 잠그지 않게 억제한다(SDK 기본값).
-      await this.studio.loadFile(bytes, name, { skipUnsavedGuard: true, suppressDialogs: true });
+      await loadStudioFile(this.studio, bytes, name);
     } catch (error) {
       const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
       void invoke('dw_log', { msg: `hwp_load_failed ${text}` }).catch(() => {});
@@ -297,6 +298,8 @@ export class HwpEditor implements DocEditor {
   }
 
   private showUnavailable(): void {
+    // 끝나지 않은 요청까지 함께 치운다.
+    this.studio?.destroy();
     this.container.replaceChildren();
     const msg = document.createElement('div');
     msg.className = 'viewer-empty';
@@ -309,7 +312,7 @@ export class HwpEditor implements DocEditor {
   async restore(bytes: Uint8Array, name: string): Promise<void> {
     if (!this.studio) throw new Error('studio-missing');
     this.restored = true;
-    await this.studio.loadFile(bytes, name, { skipUnsavedGuard: true, suppressDialogs: true });
+    await loadStudioFile(this.studio, bytes, name);
     this.edits += 1;
     this.markDirty();
   }
@@ -408,6 +411,21 @@ export class HwpEditor implements DocEditor {
   /** 보호하던 탭에 암호 없는 내용을 실었다. 저장할 때까지 파일은 평문이다. */
   resealed = false;
 
+  /** 다음 저장부터 이 암호로 잠근다. 저장할 때까지는 바뀐 문서다. */
+  protect(password: string): void {
+    this.protectedDoc = true;
+    this.unsealed = false;
+    this.password = password;
+    this.holdDirty();
+  }
+
+  /** 파일로 쓸 때 암호가 걸려야 하는 문서인가(exportBytes와 같은 판정). */
+  async needsPassword(): Promise<boolean> {
+    if (this.sealed) return true;
+    if (this.unsealed || !this.studio) return false;
+    return (await this.studio.getSaveProtectionState()).requiresPasswordForSave;
+  }
+
   /** 지금 문서의 암호(메모리에만 있다). */
   get documentPassword(): string | undefined {
     return this.password ?? undefined;
@@ -423,7 +441,7 @@ export class HwpEditor implements DocEditor {
     let tried = false;
     let answered: Element | null = null;
     const answer = (): void => {
-      const input = doc.getElementById('hwp-password-input') as HTMLInputElement | null;
+      const input = doc.getElementById(PASSWORD_INPUT_ID) as HTMLInputElement | null;
       if (!input || input === answered) return;
       answered = input;
       if (!tried && unlock.password) {
@@ -451,7 +469,7 @@ export class HwpEditor implements DocEditor {
     const doc = this.studio?.element?.contentDocument;
     let typed = '';
     const read = (): void => {
-      const input = doc?.getElementById('hwp-password-input') as HTMLInputElement | null;
+      const input = doc?.getElementById(PASSWORD_INPUT_ID) as HTMLInputElement | null;
       if (input?.value) typed = input.value;
     };
     const events = ['input', 'keydown', 'click'] as const;

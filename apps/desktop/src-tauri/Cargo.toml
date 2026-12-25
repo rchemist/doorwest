@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-desktop"
-version = "0.3.3"
+version = "0.3.4"
 description = "도어웨스트 맥 작업대"
 license = "MIT"
 edition = "2021"
@@ -13,11 +13,17 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# HWP/HWPX ↔ DOCX 변환(src/convert.rs). 우리 크레이트(MIT)이고 rhwp를 라이브러리로 링크한다.
+# rhwp 소스는 `node scripts/fetch-rhwp.mjs`가 받는다(pnpm tauri 앞에 저절로 돈다).
+dw-convert = { path = "../../../crates/dw-convert" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 # preserve_order·float_roundtrip: 남의 에이전트 설정 파일을 고쳐 쓸 때 키 순서와 수를 지킨다.
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# 받은 원본이 암호본인지 본다(src/store/locked.rs). dw-compare가 이미 쓰는 판. cfb·zip MIT.
+cfb = "0.17"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 # Codex config.toml 검사(src/mcp/register.rs). tauri-build가 이미 쓰는 판. MIT OR Apache-2.0.
 toml = "1.2"
 # 메뉴 언어 판정(시스템 로케일, GUI 앱은 LANG 환경 변수가 비어 있으므로 시스템 API를 본다).

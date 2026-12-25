@@ -65,6 +65,7 @@ const APP_MENUS: Array<{ id: string; label: string; entries: AppEntry[] }> = [
       null,
       'studio',
       null,
+      item('app:export', '내보내기…'),
       item('app:export-pdf', 'PDF로 내보내기…'),
       item('app:print', '인쇄…', { shortcut: '⌘P', accel: 'CmdOrCtrl+P' }),
       null,

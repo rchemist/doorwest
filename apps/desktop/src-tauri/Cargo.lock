@@ -1080,12 +1080,14 @@ dependencies = [
 
 [[package]]
 name = "doorwest-desktop"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "base64 0.22.1",
  "block2",
+ "cfb 0.17.0",
  "chrono",
  "dw-compare",
+ "dw-convert",
  "getrandom 0.3.4",
  "http-body-util",
  "hyper",
@@ -1113,6 +1115,7 @@ dependencies = [
  "webview2-com",
  "windows",
  "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]
@@ -1159,6 +1162,16 @@ dependencies = [
  "quick-xml",
  "rhwp",
  "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "dw-convert"
+version = "0.0.0"
+dependencies = [
+ "quick-xml",
+ "rhwp",
  "serde_json",
  "zip",
 ]

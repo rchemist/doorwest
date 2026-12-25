@@ -1,0 +1,25 @@
+[package]
+name = "dw-convert"
+version = "0.0.0"
+edition = "2021"
+description = "DoorWest's own document format conversion (HWP/HWPX to DOCX, DOCX to HWPX)."
+license = "MIT"
+publish = false
+
+# A Cargo root of its own, apart from the apps' src-tauri projects.
+[workspace]
+
+[dependencies]
+# Reads and writes HWP/HWPX. The sources are the commit in rhwp.rev, put there by
+# `node scripts/fetch-rhwp.mjs` (a git dependency would download over 10 GB).
+rhwp = { path = "../../.deps/rhwp", default-features = false }
+# The versions rhwp itself links. zip MIT, quick-xml MIT, serde_json MIT OR Apache-2.0.
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

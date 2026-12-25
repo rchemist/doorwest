@@ -545,6 +545,17 @@ button:disabled {
   background: var(--workspace);
 }
 
+/* 암호가 빠진 문서를 다시 잠그라는 띠 */
+.hwp-host:has(> .relock) { display: flex; flex-direction: column; }
+.hwp-host:has(> .relock) iframe { flex: 1; min-height: 0; height: auto; }
+.relock {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 16px;
+  background: var(--bg-panel); border-bottom: 1px solid var(--border); font-size: 12px;
+}
+.relock > span { flex: 1; min-width: 0; word-break: keep-all; }
+.relock .dw-btn { display: inline-flex; align-items: center; gap: 6px; }
+.relock .dw-btn svg { width: 14px; height: 14px; }
+
 /* ── Office 문서(타일) ────────────────────────────── */
 .office-host {
   flex: 1;
@@ -1311,6 +1322,22 @@ textarea.ai-other {
   color: var(--text-dim);
   user-select: text;
 }
+.dialog-choices {
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.dialog-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border-radius: 6px;
+}
+.dialog-choice:hover {
+  background: var(--hover);
+}
 .dialog-buttons {
   display: flex;
   justify-content: flex-end;
@@ -1736,6 +1763,11 @@ textarea.ai-other {
   box-shadow: 0 6px 24px var(--shadow);
   z-index: 50;
   max-width: min(480px, calc(100vw - 48px));
+}
+.notice.busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ── 좁은 창(1024) ────────────────────────────────── */
