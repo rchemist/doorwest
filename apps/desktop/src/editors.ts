@@ -1,4 +1,5 @@
 // 문서 편집기 공용 계약. 탭·도구 막대·메뉴는 이 인터페이스만 본다(형식별 편집기는 감춘다).
+import type { SaveIntent } from './save-protection';
 import { t } from './i18n';
 
 /** 앱 수준 명령: 찾기·확대·축소와 HWP 서식 단추 명령(도구 막대가 그대로 넘긴다). */
@@ -23,7 +24,12 @@ export interface DocEditor {
   /** 문서 바이트와 이름으로 편집기를 차린다. 실패해도 던지지 않고 화면에 알린다. */
   load(bytes: Uint8Array, name: string): Promise<void>;
   /** 저장할 바이트. 지원하지 않는 편집기면 Error를 던진다. name은 다른 이름으로 저장할 자리. */
-  exportBytes(name?: string): Promise<Uint8Array>;
+  /** 디스크에 쓸 바이트. 암호 문서면 암호본이다(intent가 묻는 방식을 정한다). */
+  exportBytes(name?: string, intent?: SaveIntent): Promise<Uint8Array>;
+  /** 메모리에만 둘 평문(AI 되돌리기 사본). 파일에 쓰지 않는다. */
+  plainBytes?(): Promise<Uint8Array>;
+  /** 암호로 보호한 문서다: 내용에서 나온 것(첫 쪽 그림)을 디스크에 남기지 않는다. */
+  readonly sealed?: boolean;
   isDirty(): boolean;
   /** 바뀜 상태가 처음 true가 되거나 false로 돌아갈 때(저장·markSaved) 부른 콜백을 받는다. */
   onDirty(cb: () => void): void;
@@ -40,6 +46,20 @@ export interface DocEditor {
   onHostShortcut?(cb: (commandId: string) => void): void;
   focus(): void;
   destroy(): void;
+
+  // ── 임시 보관(draft-schedule.ts). 내용을 고치지 않는 편집기는 두지 않는다. ──
+  /** 편집마다 달라지는 번호. */
+  draftSeq?(): string;
+  /** 지금은 뜨지 않는다(한글 조합·끌기 중). */
+  draftBusy?(): boolean;
+  /** 뜨면 입력 중인 것이 확정돼 버린다. 끝날 때까지 뜨지 않는다. */
+  draftEditing?(): boolean;
+  /** 화면·저장 표시를 건드리지 않고 뜬 지금 내용. 보관하면 안 되는 문서(암호)면 null. */
+  draftBytes?(): Promise<Uint8Array | null>;
+  /** 되살린 내용이다: 저장할 때까지 바뀜으로 둔다. */
+  holdDirty?(): void;
+  /** 문서를 싣지 못했다(load는 던지지 않고 화면에 알리기도 한다). */
+  readonly loadFailed?: boolean;
 }
 
 /** HWP·Office가 아닌 형식의 자리 표시 보기. 지금은 문서 이름과 안내만 보인다. */

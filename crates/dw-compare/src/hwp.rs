@@ -15,9 +15,15 @@ const MAX_DEPTH: usize = 32;
 const MAX_PAGED_PARAGRAPHS: usize = 3000;
 
 /// Returns whether the two files hold the same content.
-pub fn compare(old: &[u8], new: &[u8], pages: bool, out: &mut Collector) -> Result<bool, Error> {
-    let a = parse(old).map_err(|e| e.of(Version::Old))?;
-    let b = parse(new).map_err(|e| e.of(Version::New))?;
+pub fn compare(
+    old: &[u8],
+    new: &[u8],
+    password: Option<&str>,
+    pages: bool,
+    out: &mut Collector,
+) -> Result<bool, Error> {
+    let a = parse(old, password).map_err(|e| e.of(Version::Old))?;
+    let b = parse(new, password).map_err(|e| e.of(Version::New))?;
     units::compare(&walk(&a), &walk(&b), out);
     let same = if package::is_zip(old) && package::is_zip(new) {
         package::Package::open(old)?.same_content(&package::Package::open(new)?)
@@ -31,12 +37,12 @@ pub fn compare(old: &[u8], new: &[u8], pages: bool, out: &mut Collector) -> Resu
     };
     let paragraphs: usize = b.sections.iter().map(|s| s.paragraphs.len()).sum();
     if pages && !out.is_empty() && paragraphs <= MAX_PAGED_PARAGRAPHS {
-        add_pages(new, out);
+        add_pages(new, password, out);
     }
     Ok(same)
 }
 
-fn parse(data: &[u8]) -> Result<Document, Error> {
+fn parse(data: &[u8], password: Option<&str>) -> Result<Document, Error> {
     if package::is_zip(data) {
         // Applies the unpacking limits before rhwp reads the package.
         let package = package::Package::open(data)?;
@@ -44,8 +50,15 @@ fn parse(data: &[u8]) -> Result<Document, Error> {
             return Err(Error::new(ErrorCode::WrongKind, "not an HWPX package"));
         }
     }
-    let document = rhwp::parser::parse_document(data).map_err(|e| {
-        use rhwp::parser::ParseError;
+    use rhwp::parser::ParseError;
+    // The password is only tried on a file that asks for one.
+    let parsed = match (rhwp::parser::parse_document(data), password) {
+        (Err(ParseError::EncryptedDocument), Some(password)) => {
+            rhwp::parser::parse_document_with_password(data, password.as_bytes())
+        }
+        (parsed, _) => parsed,
+    };
+    let document = parsed.map_err(|e| {
         let code = match e {
             ParseError::EncryptedDocument | ParseError::CryptoError(_) => ErrorCode::Encrypted,
             _ => ErrorCode::Broken,
@@ -59,9 +72,12 @@ fn parse(data: &[u8]) -> Result<Document, Error> {
 }
 
 /// A failure here only costs the page numbers.
-fn add_pages(data: &[u8], out: &mut Collector) {
+fn add_pages(data: &[u8], password: Option<&str>, out: &mut Collector) {
     let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let core = rhwp::document_core::DocumentCore::from_bytes(data).ok()?;
+        use rhwp::document_core::DocumentCore;
+        let core = DocumentCore::from_bytes(data)
+            .ok()
+            .or_else(|| DocumentCore::from_bytes_with_password(data, password?.as_bytes()).ok())?;
         let mut pages = std::collections::HashMap::new();
         let mut result = Vec::new();
         for change in out.changes_mut().iter() {

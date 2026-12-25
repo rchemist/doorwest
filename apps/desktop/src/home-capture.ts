@@ -59,7 +59,13 @@ export async function firstPagePng(editor: DocEditor): Promise<string | null> {
 /** 1쪽을 떠서 `id`의 그림으로 둔다. `alive`가 false가 되면(탭을 닫음) 쓰지 않고 멈춘다. */
 export async function saveFirstPage(id: string, editor: DocEditor, alive: () => boolean): Promise<boolean> {
   try {
+    if (editor instanceof HwpEditor) await editor.whenLoaded();
     if (!alive()) return false;
+    // 암호 문서는 첫 쪽 그림 대신 자물쇠를 둔다(앞서 남긴 그림은 덮인다).
+    if (editor.sealed) {
+      await invoke('home_thumb_lock', { id });
+      return true;
+    }
     const b64 = await firstPagePng(editor);
     if (!b64 || !alive()) return false;
     await invoke('home_thumb_save', { id, b64 });

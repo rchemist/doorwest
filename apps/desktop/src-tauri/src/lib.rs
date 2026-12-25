@@ -4,6 +4,7 @@
 //! 이 파일은 앱 조립과 웹뷰 명령만 둔다.
 
 mod agent;
+mod drafts;
 mod engine;
 mod glm;
 mod home;
@@ -189,6 +190,8 @@ async fn history_compare(
     id: String,
     entry: String,
     b64: Option<String>,
+    // 암호 문서를 읽을 때만 쓴다. 기록하지 않는다.
+    password: Option<String>,
 ) -> Result<dw_compare::Report, serde_json::Value> {
     let failed = |code: &str| serde_json::json!({ "code": code });
     let bytes = b64.map(|b| decode_b64(&b)).transpose().map_err(|e| failed(e.0))?;
@@ -203,13 +206,16 @@ async fn history_compare(
         "pptx" => dw_compare::Kind::Pptx,
         _ => return Err(failed("wrongKind")),
     };
-    tauri::async_runtime::spawn_blocking(move || dw_compare::compare(&old, &new, kind))
-        .await
-        .map_err(|_| failed("internal"))?
-        .map_err(|e| {
-            log_dw(&format!("compare failed: {:?} {}", e.code, e.detail));
-            serde_json::to_value(&e).unwrap_or_else(|_| failed("internal"))
-        })
+    tauri::async_runtime::spawn_blocking(move || match password {
+        Some(password) => dw_compare::compare_unlocking(&old, &new, kind, &password),
+        None => dw_compare::compare(&old, &new, kind),
+    })
+    .await
+    .map_err(|_| failed("internal"))?
+    .map_err(|e| {
+        log_dw(&format!("compare failed: {:?} {}", e.code, e.detail));
+        serde_json::to_value(&e).unwrap_or_else(|_| failed("internal"))
+    })
 }
 
 #[tauri::command]
@@ -420,6 +426,8 @@ pub fn run() {
             let root = app.path().app_data_dir()?.join("desktop");
             lok::prepare_env(&root);
             let store = Store::new(root.clone());
+            home::forget_old_thumbs(&root);
+            app.manage(drafts::Drafts::new(&root));
             log_dw(&format!(
                 "boot data_root={} recent={}",
                 root.display(),
@@ -460,6 +468,13 @@ pub fn run() {
             doc_keep,
             original_news,
             doc_save_as,
+            drafts::draft_write,
+            drafts::draft_import,
+            drafts::draft_list,
+            drafts::draft_read,
+            drafts::draft_claim,
+            drafts::draft_release,
+            drafts::draft_remove,
             history_list,
             history_read,
             history_save,
@@ -478,6 +493,7 @@ pub fn run() {
             dw_log,
             home::home_thumb_save,
             home::home_thumb_read,
+            home::home_thumb_lock,
             home::home_view_set,
             home::home_facts,
             home::home_exists,

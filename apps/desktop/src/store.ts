@@ -25,7 +25,7 @@ export interface HistoryEntry {
 }
 
 // 모바일 앱(apps/mobile/src/docs.ts)과 같은 작은 순수 도우미 — 저장소 규약 공유.
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
@@ -66,8 +66,8 @@ export const historyNameCurrent = (id: string, name: string, bytes?: Uint8Array)
 export const historyRestore = (id: string, entry: string, bytes?: Uint8Array) =>
   invoke<string>('history_restore', { id, entry, b64: bytes ? toBase64(bytes) : null });
 /** 그 버전과 지금 문서(bytes가 없으면 파일)를 견준다. 실패하면 `{code}`를 던진다. */
-export const historyCompare = (id: string, entry: string, bytes?: Uint8Array) =>
-  invoke<Report>('history_compare', { id, entry, b64: bytes ? toBase64(bytes) : null });
+export const historyCompare = (id: string, entry: string, bytes?: Uint8Array, password?: string) =>
+  invoke<Report>('history_compare', { id, entry, b64: bytes ? toBase64(bytes) : null, password: password ?? null });
 export const historyDelete = (id: string, entries: string[]) => invoke<void>('history_delete', { id, entries });
 
 export const recentList = () => invoke<DocRecord[]>('recent_list');

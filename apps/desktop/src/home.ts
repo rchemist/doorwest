@@ -24,7 +24,7 @@ import {
   type HomeRecord,
   type Relative,
 } from './home-model';
-import { paperEl, showImage } from './home-paper';
+import { paperEl, showThumb } from './home-paper';
 import { currentLang, t, tx } from './i18n';
 import { svg } from './icons';
 import { recentList, recentRemove } from './store';
@@ -50,6 +50,8 @@ export interface HomeHooks {
   agentName(): string;
   agentId(): AgentInfo['id'];
   openAgentSettings(): void;
+  /** 저장하지 못한 문서 목록. 없으면 null. */
+  recovery(): HTMLElement | null;
 }
 
 /** 처음 보이는 카드 수(두 줄쯤). 넘으면 "모두 보기". */
@@ -207,6 +209,11 @@ export class Home {
     void this.fill(epoch);
   }
 
+  /** 저장하지 못한 문서 목록이 바뀌었다. */
+  redraw(): void {
+    this.render();
+  }
+
   /** 제목 표시줄 찾기 칸에서 온 글. */
   setQuery(query: string): void {
     this.query = query;
@@ -282,7 +289,8 @@ export class Home {
     this.pending.add(id);
     try {
       const bytes = await invoke<ArrayBuffer>('home_thumb_read', { id });
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+      // 빈 것은 암호 문서다.
+      const url = bytes.byteLength ? URL.createObjectURL(new Blob([bytes], { type: 'image/png' })) : '';
       const old = this.urls.get(id);
       this.urls.set(id, url);
       if (old) URL.revokeObjectURL(old);
@@ -300,7 +308,7 @@ export class Home {
     for (const well of this.element.querySelectorAll<HTMLElement>('[data-id]')) {
       if (well.dataset.id !== id) continue;
       const paper = well.querySelector<HTMLElement>('.paper');
-      if (paper) showImage(paper, url);
+      if (paper) showThumb(paper, url);
     }
   }
 
@@ -310,7 +318,10 @@ export class Home {
     this.observer.disconnect();
     if (!this.loaded) return;
     this.element.classList.toggle('first-run', this.records.length === 0);
-    this.element.replaceChildren(this.records.length === 0 ? this.firstRun() : this.returning());
+    const main = this.records.length === 0 ? this.firstRun() : this.returning();
+    const recovery = this.hooks.recovery();
+    if (recovery) main.prepend(recovery);
+    this.element.replaceChildren(main);
     if (this.records.length) {
       this.renderResume();
       this.renderRecent();
@@ -509,7 +520,7 @@ export class Home {
     well.dataset.id = rec.id;
     well.append(paperEl(rec.kind));
     const url = this.urls.get(rec.id);
-    if (url) showImage(well.querySelector('.paper') as HTMLElement, url);
+    if (url !== undefined) showThumb(well.querySelector('.paper') as HTMLElement, url);
     const body = el('div', 'r-body');
     body.append(el('div', 'r-kicker', t('마지막으로 쓰던 문서')), el('div', 'r-name', rec.name));
     const path = el('div', 'r-path');
@@ -554,7 +565,7 @@ export class Home {
     actions.append(btn(t(isWindows ? '파일 탐색기에서 보기' : 'Finder에서 보기'), 'btn', null, () => this.reveal(rec)));
     body.append(actions);
     box.replaceChildren(well, body);
-    if (!url) this.observer.observe(well);
+    if (url === undefined) this.observer.observe(well);
   }
 
   private askBar(): HTMLElement {
@@ -694,7 +705,7 @@ export class Home {
     const paper = paperEl(rec.kind);
     well.append(paper);
     const url = this.urls.get(rec.id);
-    if (url) showImage(paper, url);
+    if (url !== undefined) showThumb(paper, url);
     else this.observer.observe(well);
     const meta = el('div', 'mt');
     meta.append(el('span', `fmt f-${formatOf(rec.kind) ?? 'none'}`, kindLabel(rec.kind)));

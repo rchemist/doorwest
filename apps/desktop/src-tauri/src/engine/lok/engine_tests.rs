@@ -544,6 +544,44 @@ fn start(app: &Path, root: &Path) -> Office {
     Office::init(app, &root.join("profile"), &root.join("work"), |_, _| {}).expect("init")
 }
 
+/// 적어 둔 설정이 엔진을 올리고 문서를 연 뒤에도 프로필에 남아 있는지.
+fn settings_hold(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    create(&mut office, "docx");
+    let file = root.join("profile/user/registrymodifications.xcu");
+    let held = |xml: &str| -> Vec<String> {
+        super::profile::SETTINGS
+            .iter()
+            .filter(|(path, name, value)| {
+                let item = format!("<item oor:path=\"{path}\"><prop oor:name=\"{name}\" ");
+                let value = format!("<value>{value}</value>");
+                !xml.lines()
+                    .any(|line| line.starts_with(&item) && line.contains(&value))
+            })
+            .map(|(_, name, _)| name.to_string())
+            .collect()
+    };
+    // LibreOffice는 설정을 늦게 적는다 — 제 항목(LastCompatibilityCheckID)이 보일 때까지 기다린다.
+    let limit = Instant::now() + Duration::from_secs(30);
+    let xml = loop {
+        let xml = std::fs::read_to_string(&file).unwrap_or_default();
+        if xml.contains("LastCompatibilityCheckID") {
+            break xml;
+        }
+        assert!(Instant::now() < limit, "profile not rewritten");
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    assert_eq!(held(&xml), Vec::<String>::new(), "settings lost:\n{xml}");
+}
+
+#[test]
+fn profile_settings_hold_with_installed_libreoffice() {
+    in_child(
+        "engine_tests::profile_settings_hold_with_installed_libreoffice",
+        settings_hold,
+    );
+}
+
 /// 빈 문서를 만들어 연다.
 fn create(office: &mut Office, format: &str) -> u64 {
     let bytes = agent::blank(office, format).expect("blank");

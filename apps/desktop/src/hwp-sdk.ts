@@ -152,6 +152,18 @@ export interface AgentToolResultV1 {
   documentEpoch?: number;
 }
 
+export interface StudioSealedExport extends StudioSaveReceipt {
+  bytes: Uint8Array;
+}
+
+export interface StudioSaveReceipt {
+  exportId: string;
+  documentEpoch: number;
+  changeSeq: number;
+  format: 'hwp' | 'hwpx';
+  protection: 'password-protected';
+}
+
 /** createStudio가 돌려주는 studio 창의 표면(앱이 쓰는 자리만). */
 export interface StudioInstance {
   loadFile(
@@ -161,6 +173,18 @@ export interface StudioInstance {
   ): Promise<{ pageCount: number }>;
   /** 저장 형식 통지: dirty 해제 + 자동복구 draft 정리까지 끝난 뒤 resolve(저장 성공 뒤에만). */
   notifySaved(fileName?: string): Promise<{ ok: true; wasDirty: boolean }>;
+  /** 저장에 암호가 필요한 문서인지(password-save-v1). */
+  getSaveProtectionState(): Promise<{ requiresPasswordForSave: boolean; documentEpoch: number; changeSeq: number }>;
+  /** 지금 리비전의 암호본(password-save-v1). 평문은 어디에도 남기지 않는다. */
+  exportPasswordProtectedDocument(request: {
+    schemaVersion: 1;
+    format: 'hwp' | 'hwpx';
+    password: string;
+    expectedDocumentEpoch: number;
+    expectedChangeSeq: number;
+  }): Promise<StudioSealedExport>;
+  /** 위 내보내기를 파일에 다 쓴 뒤에만 부른다. */
+  acknowledgeHostSave(request: StudioSaveReceipt & { schemaVersion: 1 }): Promise<{ ok: true }>;
   /** 문서 상태(dirty·changeSeq). 사람 편집 dirty 판정은 이걸 주기적으로 읽는다. */
   getDocumentState(): Promise<StudioDocState>;
   /** 에이전트 apply/revert가 commit된 뒤 부르는 리스너 등록. 끊는 함수를 돌려준다. */

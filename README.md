@@ -26,17 +26,17 @@
 - Android: [Google Play](https://play.google.com/store/apps/details?id=io.rchemist.doorwest)
 - iPhone·iPad: [App Store](https://apps.apple.com/kr/app/id6837432419)
 - Mac: [릴리스](https://github.com/rchemist/doorwest/releases)의 DMG(macOS 12 이상, Apple Silicon·Intel)
-- Windows: [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.2)의 설치 파일(x64, Windows 11에서 확인). 처음 실행할 때 경고 창이 뜹니다. [설치 방법](#windows에서-설치하기)을 먼저 봐 주세요.
+- Windows: [릴리스](https://github.com/rchemist/doorwest/releases)의 설치 파일(x64, Windows 11에서 확인). 처음 실행할 때 경고 창이 뜹니다. [설치 방법](#windows에서-설치하기)을 먼저 봐 주세요.
 
 소개와 자주 묻는 질문은 [rchemist.io/doorwest](https://rchemist.io/doorwest)에 있습니다.
 
 ### Windows에서 설치하기
 
-1. [릴리스](https://github.com/rchemist/doorwest/releases/tag/win-v0.3.2)에서 `DoorWest_0.3.2_x64-setup.exe`를 받습니다. 브라우저가 "일반적으로 다운로드되지 않는 파일"이라고 알리면 파일 옆 메뉴에서 유지를 고릅니다.
+1. [릴리스](https://github.com/rchemist/doorwest/releases)에서 이름이 `DoorWest_<버전>_x64-setup.exe`인 최신 파일을 받습니다. 브라우저가 "일반적으로 다운로드되지 않는 파일"이라고 알리면 파일 옆 메뉴에서 유지를 고릅니다.
 2. 받은 파일을 확인합니다. PowerShell에서 아래 명령을 실행해 나온 값이 릴리스 페이지의 SHA-256과 같으면 우리가 올린 파일 그대로입니다. 다르면 실행하지 말고 지워 주세요.
 
    ```powershell
-   Get-FileHash "$HOME\Downloads\DoorWest_0.3.2_x64-setup.exe" -Algorithm SHA256
+   Get-FileHash "$HOME\Downloads\DoorWest_*_x64-setup.exe" -Algorithm SHA256
    ```
 
 3. 파일을 실행합니다. "Windows의 PC 보호" 창이 뜨면 **추가 정보**를 누르고, 이어서 나오는 **실행**을 누릅니다.

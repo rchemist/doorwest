@@ -219,6 +219,26 @@ pub fn compare(old: &[u8], new: &[u8], kind: Kind) -> Result<Report, Error> {
 }
 
 pub fn compare_with(old: &[u8], new: &[u8], kind: Kind, options: Options) -> Result<Report, Error> {
+    checked(old, new, kind, options, None)
+}
+
+/// As [`compare`], opening password-protected HWP/HWPX with `password`.
+pub fn compare_unlocking(
+    old: &[u8],
+    new: &[u8],
+    kind: Kind,
+    password: &str,
+) -> Result<Report, Error> {
+    checked(old, new, kind, Options::default(), Some(password))
+}
+
+fn checked(
+    old: &[u8],
+    new: &[u8],
+    kind: Kind,
+    options: Options,
+    password: Option<&str>,
+) -> Result<Report, Error> {
     for (data, version) in [(old, Version::Old), (new, Version::New)] {
         if data.len() > MAX_INPUT {
             return Err(Error::new(ErrorCode::TooLarge, "input file").of(version));
@@ -230,17 +250,23 @@ pub fn compare_with(old: &[u8], new: &[u8], kind: Kind, options: Options) -> Res
     std::thread::scope(|scope| {
         std::thread::Builder::new()
             .stack_size(STACK)
-            .spawn_scoped(scope, || run(old, new, kind, options))
+            .spawn_scoped(scope, || run(old, new, kind, options, password))
             .map_err(|e| Error::new(ErrorCode::Internal, e.to_string()))?
             .join()
             .unwrap_or_else(|_| Err(Error::new(ErrorCode::Internal, "the reader panicked")))
     })
 }
 
-fn run(old: &[u8], new: &[u8], kind: Kind, options: Options) -> Result<Report, Error> {
+fn run(
+    old: &[u8],
+    new: &[u8],
+    kind: Kind,
+    options: Options,
+    password: Option<&str>,
+) -> Result<Report, Error> {
     let mut out = units::Collector::new(options.max_changes);
     let same = match kind {
-        Kind::Hwp | Kind::Hwpx => hwp::compare(old, new, options.pages, &mut out)?,
+        Kind::Hwp | Kind::Hwpx => hwp::compare(old, new, password, options.pages, &mut out)?,
         Kind::Docx | Kind::Pptx | Kind::Xlsx => ooxml::compare(old, new, kind, &mut out)?,
     };
     Ok(out.finish(same))

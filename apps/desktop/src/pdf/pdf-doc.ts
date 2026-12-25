@@ -51,6 +51,21 @@ export class PdfHistory {
     this.savedRev = rev;
   }
 
+  /** 지금 상태를 저장한 적 없는 것으로 둔다(되살린 내용). */
+  hold(): void {
+    this.savedRev = -1;
+  }
+
+  /** 지금 상태만 이어받은 사본. 여기에 더해도 원래 기록은 그대로다. */
+  fork(): PdfHistory {
+    const copy = new PdfHistory();
+    copy.current = this.current;
+    copy.nextRev = this.nextRev;
+    copy.nextId = this.nextId;
+    copy.savedRev = this.savedRev;
+    return copy;
+  }
+
   undo(): boolean {
     const prev = this.past.pop();
     if (!prev) return false;

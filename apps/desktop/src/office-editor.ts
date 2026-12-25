@@ -6,6 +6,7 @@
 // W3c의 MCP 도구는 `docKey`로 같은 문서를 가리킨다.
 import { invoke } from '@tauri-apps/api/core';
 
+import { onAway } from './away';
 import type { DocEditor, EditorCommand } from './editors';
 import { t, tx } from './i18n';
 import { svg } from './icons';
@@ -52,6 +53,8 @@ import {
 } from './office';
 import { nativePaste } from './native-paste';
 import { dropInvisibleColors } from './paste-colors';
+import { notice } from './dialog';
+import { clockTime } from './time-text';
 
 function openErrorText(code: string): string {
   switch (code) {
@@ -129,9 +132,11 @@ function unoArgs(values: Record<string, [type: string, value: string | number | 
   );
 }
 
+const DRAFT_LEFT = '보관한 내용을 다시 싣지 못했습니다. 남겨 두었으니 홈의 저장하지 못한 문서에서 되살릴 수 있습니다';
+
 /** 엔진이 멈춘 탭에 온 에이전트 호출의 답. */
 export const STOPPED_FOR_AGENT =
-  'The document engine stopped and edits since the last save of this document were lost. '
+  'The document engine stopped. Edits since the last save of this document may be lost. '
   + 'Ask the user to press the reopen button on its tab, or close the document and open it again.';
 
 function forAgent(error: unknown): never {
@@ -196,6 +201,11 @@ export class OfficeEditor implements DocEditor {
   private follow = false;
   private dragging = false;
   private dragFrame = 0;
+  /** 끌어 옮긴 횟수. 그림·표 크기 바꾸기는 편집 번호에 잡히지 않는다. */
+  private drags = 0;
+  /** 마지막으로 엔진에 입력을 보낸 때. */
+  private sentAt = 0;
+  private dragged = false;
   private headers: { columns: Header[]; rows: Header[] } = { columns: [], rows: [] };
   private headerTimer: ReturnType<typeof setTimeout> | null = null;
   /** 이 문서에서 마지막으로 복사한 글 — 같으면 서식까지 담긴 엔진 클립보드를 붙인다. */
@@ -217,6 +227,13 @@ export class OfficeEditor implements DocEditor {
   private name = '';
   /** 엔진이 멈췄다는 안내. 있으면 다시 열기 전까지 문서가 없다. */
   private stoppedEl: HTMLElement | null = null;
+  /** 엔진이 멈춘 뒤 다시 싣기 전. 바뀜 표시를 내리기 전에 세운다. */
+  private lost = false;
+  /** 마지막으로 보관한 임시 내용. 앱이 준다. */
+  recover: (() => Promise<{ bytes: Uint8Array; takenAt: number } | null>) | null = null;
+  private recovery: Promise<{ bytes: Uint8Array; takenAt: number } | null> = Promise.resolve(null);
+  /** 그 보관본을 지우지 않고 목록에 남긴다. 앱이 준다. */
+  keepDraft: (() => Promise<void>) | null = null;
   /** 문서를 열지 못했으면 그 오류 코드. */
   private openError = '';
   private offStopped: () => void;
@@ -337,10 +354,11 @@ export class OfficeEditor implements DocEditor {
   }
 
   // ── 엔진이 멈췄을 때 ────────────────────────────
-  /** 엔진 도우미가 죽었다. 마지막 저장 뒤의 변경은 사라지고, 다시 열기를 기다린다. */
+  /** 엔진 도우미가 죽었다. 다시 열기를 기다리고, 임시 보관본이 있으면 그것으로 되살린다. */
   private engineStopped(): void {
     if (this.tornDown || this.stoppedEl) return;
-    const lost = this.dirty.dirty;
+    const unsaved = this.dirty.dirty;
+    this.lost = true;
     this.offEvents?.();
     this.offEvents = null;
     this.key = null;
@@ -361,9 +379,7 @@ export class OfficeEditor implements DocEditor {
     title.className = 'viewer-name';
     title.textContent = t('문서 엔진이 멈췄습니다');
     const note = document.createElement('div');
-    note.textContent = lost
-      ? t('마지막으로 저장한 뒤에 고친 내용은 사라졌습니다')
-      : t('저장하지 않은 변경은 없었습니다');
+    note.textContent = unsaved ? '' : t('저장하지 않은 변경은 없었습니다');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'office-reopen';
@@ -372,11 +388,27 @@ export class OfficeEditor implements DocEditor {
     panel.append(title, note, button);
     this.stoppedEl = panel;
     this.container.append(panel);
+    this.recovery = Promise.resolve(null);
+    if (unsaved) {
+      button.disabled = true;
+      let unreadable = false;
+      // 읽지 못했으면 지우지 않고 남긴다. 저장한 내용으로 다시 연다.
+      this.recovery = (this.recover?.() ?? Promise.resolve(null)).catch(async () => {
+        unreadable = true;
+        await this.keepDraft?.();
+        return null;
+      });
+      void this.recovery.then((draft) => {
+        button.disabled = false;
+        if (draft) note.textContent = tx('{time}까지 고친 내용을 다시 열 때 되살립니다', { time: clockTime(draft.takenAt) });
+        else note.textContent = unreadable ? t(DRAFT_LEFT) : t('마지막으로 저장한 뒤에 고친 내용은 사라졌습니다');
+      });
+    }
     this.contentChanged();
     this.stateCb?.();
   }
 
-  /** 도우미를 다시 띄우고 마지막으로 저장한 내용을 싣는다. */
+  /** 도우미를 다시 띄우고 임시 보관본이나 마지막으로 저장한 내용을 싣는다. */
   private async reopen(button: HTMLButtonElement, note: HTMLElement): Promise<void> {
     if (!this.saved) return;
     button.disabled = true;
@@ -384,7 +416,20 @@ export class OfficeEditor implements DocEditor {
     this.showBusy(t('문서를 여는 중'));
     try {
       await listenOffice();
-      const { key, info } = await officeOpen(this.saved, this.name);
+      let draft = await this.recovery;
+      let opened: Awaited<ReturnType<typeof officeOpen>> | null = null;
+      let fellBack = false;
+      if (draft) {
+        opened = await officeOpen(draft.bytes, this.name).catch(() => null);
+        // 보관본을 싣지 못하면 다시 열 길이 막히지 않게 저장한 내용으로 돌아간다.
+        if (!opened || officeGone(opened.key)) {
+          if (opened) void officeClose(opened.key).catch(() => {});
+          await this.dropRecovery();
+          opened = draft = null;
+          fellBack = true;
+        }
+      }
+      const { key, info } = opened ?? (await officeOpen(this.saved, this.name));
       if (this.tornDown || officeGone(key)) {
         void officeClose(key).catch(() => {});
         button.disabled = false;
@@ -397,6 +442,12 @@ export class OfficeEditor implements DocEditor {
       this.attach(key, info);
       this.clearStopped();
       this.hideBusy();
+      if (draft) {
+        this.holdDirty();
+        notice(tx('{time}까지 고친 내용을 되살렸습니다. 그 뒤에 고친 것은 사라졌습니다', { time: clockTime(draft.takenAt) }));
+      }
+      if (fellBack) notice(t(DRAFT_LEFT));
+      this.lost = false;
       // 다시 실은 문서에는 undo 기록이 없다.
       this.exportEpoch += 1;
       this.contentChanged();
@@ -410,6 +461,12 @@ export class OfficeEditor implements DocEditor {
       note.textContent = String(error) === 'write_denied' ? openErrorText('write_denied') : t('문서 엔진을 불러오지 못했습니다');
       void invoke('dw_log', { msg: `office_reopen_failed ${String(error)}` }).catch(() => {});
     }
+  }
+
+  /** 보관본을 남기고, 다음 다시 열기는 저장한 내용으로 한다. */
+  private async dropRecovery(): Promise<void> {
+    this.recovery = Promise.resolve(null);
+    await this.keepDraft?.();
   }
 
   private clearStopped(): void {
@@ -955,11 +1012,48 @@ export class OfficeEditor implements DocEditor {
     if (old !== null) await officeClose(old).catch(() => {});
     this.clearOverlay();
     this.dirty.hold();
+    this.lost = false;
     this.reportDirty();
     this.contentChanged();
     this.resetTiles();
     this.layout();
     this.renderBar();
+  }
+
+  holdDirty(): void {
+    this.dirty.hold();
+    this.reportDirty();
+    this.contentChanged();
+  }
+
+  get loadFailed(): boolean {
+    return this.openError !== '' || this.key === null;
+  }
+
+  /** 엔진이 멈춰 내용이 없는 동안. */
+  get contentLost(): boolean {
+    return this.lost;
+  }
+
+  draftSeq(): string {
+    return `${this.changeSeq}:${this.drags}`;
+  }
+
+  draftBusy(): boolean {
+    return this.key === null || this.composing || this.dragging;
+  }
+
+  /**
+   * Calc는 내보낼 때 입력 중인 셀을 확정해, 이어서 친 글자가 그 셀을 덮는다.
+   * 커서가 보이면 셀 편집 중이다. 그 알림이 오기 전의 틈은 방금 보낸 입력으로 본다.
+   */
+  draftEditing(): boolean {
+    if (this.kind !== 'xlsx' && this.kind !== 'ods') return false;
+    return this.cursorVisible || performance.now() - this.sentAt < 1500;
+  }
+
+  draftBytes(): Promise<Uint8Array> {
+    return this.snapshotBytes();
   }
 
   /** 쪽·시트·슬라이드(1부터)의 PNG(base64). */
@@ -1060,6 +1154,7 @@ export class OfficeEditor implements DocEditor {
   // ── 입력 ────────────────────────────────────────
   private send(...inputs: OfficeInput[]): void {
     if (this.key === null || this.tornDown || inputs.length === 0) return;
+    this.sentAt = performance.now();
     if (inputs.some(mayEdit)) {
       this.dirty.edited();
       this.reportDirty();
@@ -1137,23 +1232,35 @@ export class OfficeEditor implements DocEditor {
       this.focus();
       this.follow = false;
       this.dragging = true;
+      this.dragged = false;
       this.mouse(0, e, e.detail);
     });
     const move = (e: MouseEvent) => {
       if (!this.dragging || this.dragFrame) return;
       this.dragFrame = window.setTimeout(() => {
         this.dragFrame = 0;
-        if (this.dragging) this.mouse(2, e, 1);
+        if (this.dragging) {
+          this.dragged = true;
+          this.mouse(2, e, 1);
+        }
       }, 16);
     };
     const up = (e: MouseEvent) => {
       if (!this.dragging) return;
       this.dragging = false;
+      if (this.dragged) this.drags += 1;
       this.mouse(1, e, Math.max(1, e.detail));
     };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
+    const offAway = onAway(() => {
+      if (this.dragged && this.dragging) this.drags += 1;
+      this.dragging = false;
+      this.composing = false;
+    });
+    ime.addEventListener('blur', () => (this.composing = false));
     this.offWindow = () => {
+      offAway();
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
     };

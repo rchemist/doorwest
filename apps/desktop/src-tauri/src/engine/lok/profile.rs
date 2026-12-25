@@ -8,10 +8,10 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// (설정 노드, 속성, 값)
-const SETTINGS: [(&str, &str, &str); 9] = [
+pub(super) const SETTINGS: [(&str, &str, &str); 9] = [
     // 보기 화면에 맞춤법 물결선을 긋지 않는다.
     (
-        "/org.openoffice.Office.Linguistic/General",
+        "/org.openoffice.Office.Linguistic/SpellChecking",
         "IsSpellAuto",
         "false",
     ),
@@ -84,8 +84,14 @@ pub fn write(profile: &Path) -> io::Result<()> {
          xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n",
     );
     for (path, name, value) in SETTINGS {
+        // 작업(Job)의 인자는 형식을 적지 않으면 읽다가 멈춰 그 뒤 설정까지 모두 버려진다.
+        let kind = if name == "AutoCheckEnabled" {
+            " oor:type=\"xs:boolean\""
+        } else {
+            ""
+        };
         xml.push_str(&format!(
-            "<item oor:path=\"{path}\"><prop oor:name=\"{name}\" oor:op=\"fuse\"><value>{value}</value></prop></item>\n"
+            "<item oor:path=\"{path}\"><prop oor:name=\"{name}\" oor:op=\"fuse\"{kind}><value>{value}</value></prop></item>\n"
         ));
     }
     xml.push_str("</oor:items>\n");

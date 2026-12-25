@@ -17,7 +17,7 @@ import { confirmDialog, notice, textDialog } from './dialog';
 import { Home, type HomeFacts } from './home';
 import type { HomeRecord } from './home-model';
 import { saveFirstPage } from './home-capture';
-import { HwpEditor } from './hwp-editor';
+import { HwpEditor, NoLockedCopy, type Unlock } from './hwp-editor';
 import type { StudioInstance } from './hwp-sdk';
 import { startMcpBridge } from './mcp-bridge';
 import { HistoryPanel } from './history-panel';
@@ -29,6 +29,8 @@ import { OfficeEditor } from './office-editor';
 import { PdfEditor } from './pdf/pdf-editor';
 import { maskHooks } from './pdf/pdf-mask';
 import { PdfPageList } from './pdf/pdf-page-list';
+import { quietStudioAutosave } from './draft-legacy';
+import { Recovery } from './recovery';
 import { currentLang, t } from './i18n';
 import { svg } from './icons';
 import {
@@ -51,6 +53,8 @@ import {
 } from './store';
 import { folderOf, isWindows } from './platform';
 import { printDocument, type PrintMode } from './print';
+import { askingPassword, passwordAsker } from './save-password';
+import { SaveCancelled } from './save-protection';
 import { Statusbar } from './statusbar';
 import { Thumbnails } from './thumbnails';
 import { Titlebar } from './titlebar';
@@ -70,6 +74,9 @@ const ERROR_TEXT: Record<string, string> = {
     '문서를 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았거나 쓸 권한이 없을 수 있습니다. 바꾼 내용은 화면에 남아 있습니다',
 };
 const errorText = (code: unknown): string => t(ERROR_TEXT[String(code)] ?? '파일을 읽지 못했습니다');
+
+// 편집기의 자동 저장 대신 앱이 보관한다(recovery.ts). studio가 뜨기 전에 끈다.
+quietStudioAutosave(localStorage);
 
 // ── 화면 조각 ──────────────────────────────────
 const hostEl = document.getElementById('host') as HTMLElement;
@@ -131,9 +138,22 @@ const history = new HistoryPanel(document.getElementById('history-panel') as HTM
   reload: async (tab) => {
     const index = tabs.list().indexOf(tab);
     const path = tab.record.path;
+    const hwp = hwpOf(tab);
+    const sealed = hwp?.sealed ?? false;
+    const password = hwp?.documentPassword;
     removeTab(tab);
-    const again = await openPath(path);
-    if (again) tabs.moveTo(again, index);
+    if (sealed) reopening = { path, unlock: { password, otherwise: 'ask', keep: true } };
+    let again: Tab | null;
+    try {
+      again = await openPath(path, undefined, false);
+    } finally {
+      reopening = null;
+    }
+    if (!again) return;
+    tabs.moveTo(again, index);
+    const opened = hwpOf(again);
+    await opened?.whenLoaded();
+    if (opened?.resealed) notice(t('이 버전에는 암호가 없습니다. 저장하면 다시 암호를 겁니다'));
   },
   outside: (tab, code) => {
     if (!(code in OUTSIDE)) return false;
@@ -144,7 +164,8 @@ const history = new HistoryPanel(document.getElementById('history-panel') as HTM
     if (!(document.getElementById('ai-panel') as HTMLElement).hidden) aiPanel.toggle();
   },
   opened: (open) => titlebar.setVersionsOpen(open),
-  password: (tab) => (tab.editor instanceof PdfEditor ? tab.editor.documentPassword : undefined),
+  password: (tab) =>
+    tab.editor instanceof PdfEditor || tab.editor instanceof HwpEditor ? tab.editor.documentPassword : undefined,
   goTo: (tab, place, side) => {
     const editor = tab.editor;
     if (editor instanceof HwpEditor) {
@@ -197,6 +218,8 @@ function focusOffice(): void {
 async function openPath(
   path: string,
   report: (code: unknown) => void = (code) => notice(errorText(code)),
+  /** 사람이 연 것이면 남은 임시 보관본을 알린다. */
+  offer = true,
 ): Promise<Tab | null> {
   const show = (tab: Tab): Tab => {
     tabs.activate(tabs.list().indexOf(tab));
@@ -220,7 +243,9 @@ async function openPath(
     report('io');
     return null;
   }
-  return openRecord(record, new Uint8Array(bytes));
+  const tab = await openRecord(record, new Uint8Array(bytes));
+  if (tab && offer) void recovery.offerFor(tab);
+  return tab;
 }
 
 // ── 새 문서 ─────────────────────────────────────
@@ -263,7 +288,14 @@ async function newDocument(
 async function unsavedBytes(tab: Tab): Promise<Uint8Array | undefined> {
   const hwp = hwpOf(tab);
   const dirty = hwp ? await hwp.isDirtyNow() : tab.editor.isDirty();
-  return dirty ? tab.editor.exportBytes() : undefined;
+  if (!dirty) return undefined;
+  if (!hwp) return tab.editor.exportBytes();
+  try {
+    return await hwp.copyBytes();
+  } catch (e) {
+    if (e instanceof NoLockedCopy) notice(t('암호를 몰라 지금 내용의 사본을 남기지 못합니다. 먼저 저장해 주세요'));
+    throw e;
+  }
 }
 
 /** 저장이 받은 원본을 처음 보관했으면 한 번 알린다. */
@@ -295,7 +327,11 @@ async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | n
   const tab = tabs.add(record, editor);
   // studio가 가로채 넘긴 수명주기 단축키(Cmd+S 등)는 네이티브 메뉴와 같은 흐름으로 돌린다.
   editor.onHostShortcut?.((commandId) => void handleHostShortcut(commandId, tab));
+  if (editor instanceof HwpEditor) editor.askPassword = passwordAsker(() => tab.record.name);
+  if (editor instanceof HwpEditor && reopening?.path === record.path) editor.unlock = reopening.unlock;
   if (editor instanceof OfficeEditor) {
+    editor.recover = () => recovery.lastContent(tab);
+    editor.keepDraft = () => recovery.keep(tab);
     editor.onStatusChanged(() => {
       if (tabs.active() === tab) void statusbar.refresh();
       const pos = editor.position;
@@ -418,6 +454,8 @@ function viewOf(tab: Tab): { page: number; pages: number } | null {
 // studio 부팅(iframe·27MB wasm 컴파일·글꼴)이 문서 열기 시간의 큰 몫이다. 보이지 않는
 // 탭 자리에 하나를 미리 부팅해 두고, HWP 문서를 열면 그 편집기에 바로 싣는다.
 let spareHwp: HwpEditor | null = null;
+/** 다시 여는 암호 문서. 탭의 암호를 새 편집기에 잇는다(메모리에만). */
+let reopening: { path: string; unlock: Unlock } | null = null;
 let spareTimer: ReturnType<typeof setTimeout> | null = null;
 
 function takeSpareHwp(): HwpEditor {
@@ -486,39 +524,72 @@ async function pickAndOpen(): Promise<void> {
 }
 
 // ── 저장 ───────────────────────────────────────
+/** 암호 문서의 쓰기는 탭마다 하나다(암호 창이 떠 있는 동안의 저장은 그것에 합친다). */
+const sealedWrites = new WeakMap<Tab, Promise<void>>();
+
+function oneWrite(tab: Tab, write: () => Promise<void>): Promise<void> {
+  if (!hwpOf(tab)?.sealed) return write();
+  const running = write().finally(() => sealedWrites.delete(tab));
+  sealedWrites.set(tab, running);
+  return running;
+}
+
 /** 원본 경로에 쓴다(실패는 던진다). */
 async function writeTab(tab: Tab, source: 'save' | 'ai' | 'restore'): Promise<void> {
+  const running = sealedWrites.get(tab);
+  if (running) return running;
   // 엔진이 멈춘 탭은 바뀜이 없어 보인다 — 저장한 것으로 답하지 않는다.
   if (tab.editor instanceof OfficeEditor && tab.editor.engineLost) await tab.editor.exportBytes();
   // 바뀐 것이 없는 Office 문서는 다시 쓰지 않는다 — LibreOffice가 다시 적으면 원본과 달라진다.
   // PDF도 같다(버전 이력에 같은 내용이 쌓이지 않게).
   if ((tab.editor instanceof OfficeEditor || tab.editor instanceof PdfEditor) && !tab.editor.isDirty()) return;
-  const bytes = await tab.editor.exportBytes();
-  await saveDoc(tab.record.id, bytes, source);
-  void tellOriginal(tab);
-  void history.refresh();
-  await tab.editor.markSaved(bytes);
+  await oneWrite(tab, () =>
+    keepingDraft(tab, async () => {
+      const bytes = await tab.editor.exportBytes(undefined, { interactive: source !== 'ai' });
+      await saveDoc(tab.record.id, bytes, source);
+      void tellOriginal(tab);
+      void history.refresh();
+      await tab.editor.markSaved(bytes);
+    }),
+  );
   onDirtyChanged();
   scheduleFirstPage(tab, 400);
+}
+
+/** 저장하는 동안에는 임시 보관본을 뜨지 않고, 저장되면 지운다. */
+async function keepingDraft(tab: Tab, work: () => Promise<void>): Promise<void> {
+  const done = await recovery.saving(tab);
+  let saved = false;
+  try {
+    await work();
+    saved = true;
+  } finally {
+    await done(saved);
+  }
 }
 
 /** target에 새로 쓰고 탭이 그 파일을 가리키게 한다(실패는 던진다). */
 async function writeTabTo(tab: Tab, target: string, source: 'save' | 'ai' = 'save'): Promise<void> {
   const hwp = hwpOf(tab);
-  const bytes = await tab.editor.exportBytes(target);
-  const updated = isUntitled(tab)
-    ? await saveDocNew(target, bytes, source)
-    : await saveDocAs(tab.record.id, target, bytes, source);
-  hwp?.setFormatFor(updated.name);
-  tabs.setRecord(tab, updated);
-  void tellOriginal(tab);
-  void history.refresh();
-  await tab.editor.markSaved(bytes);
+  // 다른 저장이 끝나지 않았다. 새 경로의 쓰기는 거기에 합칠 수 없다.
+  if (sealedWrites.has(tab)) throw new SaveCancelled();
+  await oneWrite(tab, () => keepingDraft(tab, async () => {
+    const bytes = await tab.editor.exportBytes(target, { interactive: source !== 'ai', saveAs: true });
+    const updated = isUntitled(tab)
+      ? await saveDocNew(target, bytes, source)
+      : await saveDocAs(tab.record.id, target, bytes, source);
+    hwp?.setFormatFor(updated.name);
+    tabs.setRecord(tab, updated);
+    void tellOriginal(tab);
+    void history.refresh();
+    await tab.editor.markSaved(bytes);
+  }));
   onDirtyChanged();
   scheduleFirstPage(tab, 400);
 }
 
 function noticeSaveFailure(e: unknown): void {
+  if (e instanceof SaveCancelled) return;
   if (e instanceof Error && e.message === 'unsupported') {
     notice(t('이 형식은 곧 지원할 예정입니다'));
   } else if (e instanceof Error && e.message === 'format-mismatch') {
@@ -579,7 +650,7 @@ async function reopenChanged(tab: Tab): Promise<void> {
     return;
   }
   removeTab(tab);
-  await openPath(path);
+  await openPath(path, undefined, false);
 }
 
 /** 창을 다시 볼 때 열린 파일을 확인한다. 같은 일은 한 번만 알린다. */
@@ -612,6 +683,9 @@ async function checkOutside(): Promise<void> {
 
 /** 바깥 에이전트의 저장: 묻지 않고 까닭을 돌려준다. 덮어쓰는 길은 없다. */
 function failForAgent(e: unknown): never {
+  if (e instanceof SaveCancelled) {
+    throw new Error('Not saved: the user has not finished saving this document. Nothing was written.');
+  }
   const outside = OUTSIDE[String(e)];
   if (!outside) throw e;
   throw new Error(
@@ -679,6 +753,7 @@ async function saveActiveTab(): Promise<boolean> {
 }
 
 async function saveTabAs(tab: Tab): Promise<boolean> {
+  if (askingPassword()) return false;
   try {
     const target = await pickSavePath(tab.record.name, folderOf(tab.record.path));
     if (!target) return false;
@@ -774,8 +849,20 @@ function onDirtyChanged(): void {
 }
 
 // ── 닫기(탭·창) ────────────────────────────────
+/** 편집기에 직접 물은 바뀜. HWP의 알림은 조금 늦게 와, 지우기 전에는 이것을 본다. */
+async function isDirtyNow(tab: Tab): Promise<boolean> {
+  const hwp = hwpOf(tab);
+  return hwp ? hwp.isDirtyNow().catch(() => hwp.isDirty()) : tab.editor.isDirty();
+}
+
+/** 창을 닫기 전에 보관본 지우기를 기다리는 한도. 답 없는 디스크가 창을 붙들지 않게 한다. */
+const CLOSE_WAIT_MS = 3000;
 async function closeTab(tab: Tab): Promise<void> {
-  if (tab.editor.isDirty()) {
+  // 암호 창이 떠 있으면 저장이 끝나지 않았다. 그 창에 먼저 답한다.
+  if (askingPassword()) return;
+  const dirty = await isDirtyNow(tab);
+  if (!tabs.list().includes(tab)) return;
+  if (dirty) {
     const choice = await confirmDialog({
       title: t('저장하지 않은 변경이 있습니다'),
       message: tab.record.name,
@@ -783,12 +870,14 @@ async function closeTab(tab: Tab): Promise<void> {
     });
     if (choice === 2) return;
     // 저장하는 동안 고친 것이 있으면 닫지 않는다.
-    if (choice === 0 && (!(await saveTab(tab)) || tab.editor.isDirty())) return;
+    if (choice === 0 && (!(await saveTab(tab)) || (await isDirtyNow(tab)))) return;
   }
   removeTab(tab);
 }
 
 function removeTab(tab: Tab): void {
+  // 편집기를 없애기 전에 부른다(멈춘 엔진의 보관본은 남긴다).
+  void recovery.close(tab);
   dropHomeWork(tab);
   tabs.remove(tab);
   onDirtyChanged();
@@ -797,7 +886,7 @@ function removeTab(tab: Tab): void {
 let closingWindow = false;
 /** 창 닫기와 종료가 함께 부른다. 묻는 동안 다시 와도 확인 창은 하나다. */
 async function closeWindowConfirm(): Promise<void> {
-  if (closingWindow) return;
+  if (closingWindow || askingPassword()) return;
   closingWindow = true;
   try {
     await confirmAndClose();
@@ -807,9 +896,16 @@ async function closeWindowConfirm(): Promise<void> {
 }
 
 async function confirmAndClose(): Promise<void> {
-  const dirty = tabs.dirtyTabs();
-  if (dirty.length === 0) {
+  const flags = await Promise.all(tabs.list().map(isDirtyNow));
+  const dirty = tabs.list().filter((_, i) => flags[i]);
+  // 여기까지 오면 저장했거나 저장 안 함을 고른 것이다. 지운 뒤에 창을 닫는다.
+  const closeAll = async (): Promise<void> => {
+    const removed = Promise.all(tabs.list().map((tab) => recovery.close(tab))).catch(() => {});
+    await Promise.race([removed, new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT_MS))]);
     await forceCloseWindow();
+  };
+  if (dirty.length === 0) {
+    await closeAll();
     return;
   }
   const choice = await confirmDialog({
@@ -821,10 +917,10 @@ async function confirmAndClose(): Promise<void> {
   if (choice === 0) {
     for (const tab of dirty) {
       // 저장 실패, 또는 저장하는 동안 고친 것이 있으면 창을 닫지 않는다.
-      if (!(await saveTab(tab)) || tab.editor.isDirty()) return;
+      if (!(await saveTab(tab)) || (await isDirtyNow(tab))) return;
     }
   }
-  await forceCloseWindow();
+  await closeAll();
 }
 
 // ── 메뉴·네이티브 이벤트 ───────────────────────
@@ -977,6 +1073,42 @@ const home = new Home(homeEl, {
   agentName: () => aiPanel.choiceName,
   agentId: () => aiPanel.choiceId,
   openAgentSettings: () => void openAgentsDialog(),
+  recovery: () => recovery.banner(),
+});
+
+const recovery = new Recovery({
+  tabs: () => tabs.list(),
+  openOriginal: async (path, bytes) => {
+    try {
+      const record = await openDocByPath(path);
+      // 읽어 두어야 저장할 때 밖에서 바뀐 것을 안다.
+      await readDoc(record.id);
+      return await openRecord(record, bytes);
+    } catch (e) {
+      notice(errorText(e));
+      return null;
+    }
+  },
+  openUnsaved: (name, kind, id, bytes) =>
+    openRecord(
+      {
+        id: `untitled-recovered-${id}`,
+        path: '',
+        name,
+        kind: kind as DocRecord['kind'],
+        openedAt: Date.now(),
+        savedAt: null,
+      },
+      bytes,
+    ),
+  removeTab,
+  isDirty: isDirtyNow,
+  dropTab: (tab) => {
+    dropHomeWork(tab);
+    tabs.remove(tab);
+    onDirtyChanged();
+  },
+  changed: () => home.redraw(),
 });
 
 appEl.classList.add('is-home');
@@ -1031,10 +1163,12 @@ void (async () => {
   });
   await listen('close-request', () => void closeWindowConfirm());
   await listen('tauri://focus', () => void checkOutside());
+  // 임시 보관을 시작한다. 남은 보관본 읽기는 파일 열기와 MCP를 막지 않는다.
+  recovery.start();
   // 내장 MCP 서버의 도구 호출(바깥 에이전트).
   await startMcpBridge({
     tabs,
-    openPath,
+    openPath: (path, report) => openPath(path, report, false),
     newDocument,
     save: async (tab) => {
       await refuseSignedOverwrite(tab);

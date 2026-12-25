@@ -18,9 +18,10 @@ export interface PastPages {
   close(): void;
 }
 
-async function hwpPages(bytes: Uint8Array, name: string): Promise<PastPages> {
+async function hwpPages(bytes: Uint8Array, name: string, password?: string): Promise<PastPages> {
   // studio는 화면에 붙어 있어야 부팅한다. 보이지 않는 자리에 둔다.
   const editor = new HwpEditor();
+  editor.unlock = { password, otherwise: 'fail' };
   const stage = document.createElement('div');
   stage.className = 'past-stage';
   stage.append(editor.container);
@@ -36,7 +37,7 @@ async function hwpPages(bytes: Uint8Array, name: string): Promise<PastPages> {
     await editor.load(bytes, name);
     studio = editor.studioInstance;
     count = studio ? ((await editor.readShellState()).pageCount ?? 0) : 0;
-    if (!studio || count <= 0) throw new Error('unreadable');
+    if (!studio || count <= 0) throw new Error(editor.locked ? LOCKED : 'unreadable');
   } catch (e) {
     // 어디서 실패하든 숨긴 편집기를 남기지 않는다.
     close();
@@ -109,10 +110,10 @@ async function pdfPages(bytes: Uint8Array, password?: string): Promise<PastPages
 /** 암호가 걸렸는데 지금 문서의 암호로 열리지 않는 PDF. */
 export const LOCKED = 'locked';
 
-/** `password`는 지금 열려 있는 PDF의 것이다(지난 버전은 대개 같은 암호다). */
+/** `password`는 지금 열려 있는 문서의 것이다(지난 버전은 대개 같은 암호다). */
 export function openPastPages(kind: string, bytes: Uint8Array, name: string, password?: string): Promise<PastPages> {
   if (kind === 'pdf') return pdfPages(bytes, password);
-  if (kind === 'hwp' || kind === 'hwpx') return hwpPages(bytes, name);
+  if (kind === 'hwp' || kind === 'hwpx') return hwpPages(bytes, name, password);
   if (isOfficeKind(kind)) return officePages(bytes, name);
   return Promise.reject(new Error('unsupported'));
 }

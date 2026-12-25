@@ -128,6 +128,7 @@ export function svg(name: string): string {
     'eye': icon('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/>'),
     'compare': icon('<path d="M2.5 3h4.5v10H2.5ZM9 3h4.5v10H9Z"/>'),
     'h-copy': icon('<path d="M6 6h7.5v7.5H6Z"/><path d="M10 6V2.5H2.5V10H6"/>'),
+    'lock': icon('<path d="M3.5 7h9v6.5h-9Z"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>'),
     'trash': icon('<path d="M3 4.5h10M6 4.5v-2h4v2M4.5 4.5l.6 9h5.8l.6-9"/>'),
     close: CLOSE,
     folder: FOLDER,

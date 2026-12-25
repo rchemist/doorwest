@@ -3,7 +3,10 @@
 //
 // dirty 추적: studio의 onContentChanged(사람 편집 포함, 250ms 스로틀)로 따라 간다 — 폴링 없음.
 // 저장·문서 로드의 dirty 해제도 같은 이벤트(reason host-save/document-load)로 온다.
+import { svg } from './icons';
+import { MIN_PASSWORD, passwordFor, savePlan, type PasswordAsker, type SaveIntent } from './save-protection';
 import { invoke } from '@tauri-apps/api/core';
+import { onAway } from './away';
 import { parseHits, pickHit, searchTerms, type Place, type Side } from './compare-text';
 import type { DocEditor, EditorCommand } from './editors';
 import {
@@ -11,6 +14,7 @@ import {
   createHwpStudio,
   execStudio,
   resolveHwpctrl,
+  type StudioSaveReceipt,
   type StudioFormatState,
   type StudioInstance,
 } from './hwp-sdk';
@@ -50,14 +54,69 @@ function dropStaleStudio(): Promise<void> {
   ));
 }
 
+/**
+ * 암호본을 만드는 동안 studio가 화면을 붙든다(느린 PC에서 수 초). 시간을 잴 수 없어 바로 띄우고,
+ * 그려진 뒤에 돌아온다. 돌려받은 것을 불러 치운다.
+ */
+async function showLocking(): Promise<() => void> {
+  const busy = document.createElement('div');
+  busy.className = 'past-busy save-busy';
+  busy.setAttribute('role', 'status');
+  busy.innerHTML = svg('spinner');
+  busy.append(t('저장하는 중'));
+  document.body.append(busy);
+  // 가려진 창에서는 프레임이 오지 않는다.
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    setTimeout(resolve, 100);
+  });
+  return () => busy.remove();
+}
+
+export class NoLockedCopy extends Error {
+  constructor() {
+    super('no-locked-copy');
+  }
+}
+
+export interface Unlock {
+  password?: string;
+  /** 암호가 맞지 않을 때: 창을 사람에게 남기거나(ask), 열기를 그만둔다(fail). */
+  otherwise: 'ask' | 'fail';
+  /** 열린 것에 암호가 없어도 보호를 잇는다. */
+  keep?: boolean;
+}
+
 export class HwpEditor implements DocEditor {
   readonly container: HTMLElement;
+  /** 암호로 보호한 문서를 열었다. 암호는 이 탭의 메모리에만 있다. */
+  private protectedDoc = false;
+  private password: string | null = null;
+  private unknownProtection = false;
+  /** 사람이 '암호 없이 저장'을 골랐다. */
+  private unsealed = false;
+  /** 내보낸 바이트의 보호. null은 보호를 푼 평문이다. */
+  private readonly seals = new WeakMap<
+    Uint8Array,
+    { password: string; receipt: StudioSaveReceipt } | null
+  >();
+  /** 열기 전에 준다: 암호를 물으면 이것으로 답한다. */
+  unlock: Unlock | null = null;
+  /** 맞는 암호가 없어 열지 못했다. */
+  locked = false;
+  /** 저장 암호를 묻는 곳. 앱이 준다. */
+  askPassword: PasswordAsker | null = null;
   private studio: StudioInstance | null = null;
   private showTurn = 0;
   private dirty = false;
   /** 아직 저장하지 않았는데 studio는 깨끗하다고 여김(restore로 다시 실음, 저장 알림 중에 고침). 따로 든다. */
   private restored = false;
   private dirtyCb: (() => void) | null = null;
+  /** 내용이 바뀐 알림의 수(임시 보관본의 편집 번호). */
+  private edits = 0;
+  private composing = false;
+  private offAway: (() => void) | null = null;
+  private pressing = false;
   private hostShortcutCb: ((commandId: string) => void) | null = null;
   private exportFormat: 'hwp' | 'hwpx' = 'hwp';
   /** destroy 뒤에도 load가 계속되면(부팅 중 탭 닫기) 새로 만든 studio를 바로 치운다. */
@@ -130,22 +189,49 @@ export class HwpEditor implements DocEditor {
     } catch {
       // page-nav-v1이 없는 studio — 쪽 목록은 캐럿 쪽으로 대신한다.
     }
+    const opening = this.watchOpenPassword();
+    const answering = this.unlock ? this.answerPassword(this.unlock) : () => {};
     try {
       // 임베드에서는 안내창(검증·글꼴 감지)이 loadFile 응답을 잠그지 않게 억제한다(SDK 기본값).
       await this.studio.loadFile(bytes, name, { skipUnsavedGuard: true, suppressDialogs: true });
     } catch (error) {
       const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
       void invoke('dw_log', { msg: `hwp_load_failed ${text}` }).catch(() => {});
+      answering();
+      opening.stop();
       this.showUnavailable();
       return;
     }
     const tLoad = performance.now();
+    this.protectedDoc = await this.studio
+      .getSaveProtectionState()
+      .then(
+        (state) => state.requiresPasswordForSave,
+        () => {
+          // 저장은 상태를 다시 읽고, 못 읽으면 쓰지 않는다.
+          this.unknownProtection = true;
+          return false;
+        },
+      );
+    if (this.protectedDoc && opening.value().length >= MIN_PASSWORD) this.password = opening.value();
+    answering();
+    opening.stop();
+    // 보호하던 탭에 암호 없는 지난 버전을 되돌렸다: 보호를 잇고, 저장하면 다시 건다.
+    if (!this.protectedDoc && this.unlock?.keep) {
+      // 암호를 모르면 다음 저장 때 묻는다.
+      this.protectedDoc = true;
+      this.resealed = true;
+      this.password = this.unlock.password ?? null;
+      this.restored = true;
+      this.dirty = true;
+    }
     void invoke('dw_log', {
       msg: `hwp_load studio_ms=${Math.round(tStudio - t0)} load_ms=${Math.round(tLoad - tStudio)} bytes=${bytes.length}`,
     }).catch(() => {});
     if (this.tornDown) return;
     // 사람 편집·에이전트 편집·저장/로드 초기화 전부 여기로 온다(250ms 스로틀).
     this.studio.onContentChanged((event) => {
+      this.edits += 1;
       if (event.dirty) this.markDirty();
       else if (!this.restored) this.clearDirty();
       for (const cb of this.contentCbs) cb();
@@ -178,6 +264,19 @@ export class HwpEditor implements DocEditor {
     };
     doc.addEventListener('pointerup', notify, true);
     doc.addEventListener('keyup', notify, true);
+    doc.addEventListener('compositionstart', () => (this.composing = true), true);
+    doc.addEventListener('compositionend', () => (this.composing = false), true);
+    doc.addEventListener('pointerdown', () => (this.pressing = true), true);
+    const away = (): void => {
+      this.composing = false;
+      this.pressing = false;
+    };
+    // iframe 밖에서 뗀 손과 초점을 잃으며 끊긴 조합.
+    this.studio?.element?.contentWindow?.addEventListener('blur', away);
+    this.offAway = onAway(away);
+    for (const name of ['pointerup', 'pointercancel'] as const) {
+      doc.addEventListener(name, () => (this.pressing = false), true);
+    }
   }
 
   /** 편집기 안에서 누르거나 키를 뗄 때 부른다. */
@@ -211,7 +310,36 @@ export class HwpEditor implements DocEditor {
     if (!this.studio) throw new Error('studio-missing');
     this.restored = true;
     await this.studio.loadFile(bytes, name, { skipUnsavedGuard: true, suppressDialogs: true });
+    this.edits += 1;
     this.markDirty();
+  }
+
+  holdDirty(): void {
+    this.restored = true;
+    this.markDirty();
+  }
+
+  get loadFailed(): boolean {
+    return this.studio === null;
+  }
+
+  draftSeq(): string {
+    return String(this.edits);
+  }
+
+  draftBusy(): boolean {
+    return !this.studio || this.composing || this.pressing;
+  }
+
+  /** 저장에 암호가 필요한 문서는 평문으로 남기지 않는다. 알 수 없으면 던져서 뜨지 않는다. */
+  async draftBytes(): Promise<Uint8Array | null> {
+    if (!this.studio) throw new Error('studio-missing');
+    const { requiresPasswordForSave } = await this.studio.getSaveProtectionState();
+    if (this.sealed || requiresPasswordForSave) return null;
+    const revision = await this.revision();
+    const bytes = await this.plainBytes();
+    this.exportedAt.set(bytes, revision);
+    return bytes;
   }
 
   /** 파일 이름의 확장자로 저장 형식을 정한다. */
@@ -220,14 +348,121 @@ export class HwpEditor implements DocEditor {
   }
 
   /** name을 주면 그 확장자의 형식으로 내보낸다(다른 이름으로 저장). */
-  async exportBytes(name?: string): Promise<Uint8Array> {
+  async exportBytes(name?: string, intent: SaveIntent = { interactive: true }): Promise<Uint8Array> {
     const format = name === undefined ? this.exportFormat : name.toLowerCase().endsWith('.hwpx') ? 'hwpx' : 'hwp';
+    const studio = this.studio;
+    if (!studio) throw new Error('hwpctrl-export-missing');
+    // 보호 상태를 못 읽으면 던진다(평문으로 물러서지 않는다).
+    const { requiresPasswordForSave } = await studio.getSaveProtectionState();
+    const protectedDoc = !this.unsealed && (this.protectedDoc || requiresPasswordForSave);
+    const password = await passwordFor(savePlan(protectedDoc, this.password, intent), this.askPassword);
+    if (password === null) {
+      const revision = await this.revision();
+      const bytes = await this.plainBytes(format);
+      this.exportedAt.set(bytes, revision);
+      // 보호하던 문서를 사람이 풀었다. 쓰기가 끝나면 그때부터 보호하지 않는다.
+      if (protectedDoc) this.seals.set(bytes, null);
+      return bytes;
+    }
+    // 암호를 묻는 동안 달라졌을 수 있어 지금 다시 읽는다.
+    const state = await studio.getSaveProtectionState();
+    const revision = await this.revision();
+    const done = await showLocking();
+    const sealed = await studio
+      .exportPasswordProtectedDocument({
+        schemaVersion: 1,
+        format,
+        password,
+        expectedDocumentEpoch: state.documentEpoch,
+        expectedChangeSeq: state.changeSeq,
+      })
+      .finally(done);
+    // 확인에는 이 필드만 받는다(더 실으면 거절된다).
+    const { bytes, exportId, documentEpoch, changeSeq, protection } = sealed;
+    const receipt = { exportId, documentEpoch, changeSeq, format: sealed.format, protection };
+    this.exportedAt.set(bytes, revision);
+    this.seals.set(bytes, { password, receipt });
+    return bytes;
+  }
+
+  /**
+   * 지난 버전으로 남길 지금 내용. 암호 문서는 잠근 것만 만든다. 암호를 모르면 던진다(묻지 않는다:
+   * '암호 없이'를 고를 자리가 아니다).
+   */
+  async copyBytes(): Promise<Uint8Array> {
+    if (this.sealed && (this.password === null || this.password.length < MIN_PASSWORD)) throw new NoLockedCopy();
+    return this.exportBytes(undefined, { interactive: false });
+  }
+
+  async plainBytes(format = this.exportFormat): Promise<Uint8Array> {
     const ctrl = this.studio ? resolveHwpctrl(this.studio) : null;
     if (!ctrl) throw new Error('hwpctrl-export-missing');
-    const revision = await this.revision();
-    const bytes = await ctrl.exportBytes(format);
-    this.exportedAt.set(bytes, revision);
-    return bytes;
+    return ctrl.exportBytes(format);
+  }
+
+  /** 내용에서 나온 것(첫 쪽 그림·보관본)을 남기면 안 된다. 보호 상태를 못 읽었어도 그렇다. */
+  get sealed(): boolean {
+    return this.unknownProtection || (this.protectedDoc && !this.unsealed);
+  }
+
+  /** 보호하던 탭에 암호 없는 내용을 실었다. 저장할 때까지 파일은 평문이다. */
+  resealed = false;
+
+  /** 지금 문서의 암호(메모리에만 있다). */
+  get documentPassword(): string | undefined {
+    return this.password ?? undefined;
+  }
+
+  /**
+   * studio의 암호 창에 `unlock`의 암호를 한 번 넣는다. 맞지 않거나 없으면 사람에게 남기거나
+   * 창을 닫는다. 화면 밖 편집기의 창은 아무도 못 보므로 닫지 않으면 열기가 끝나지 않는다.
+   */
+  private answerPassword(unlock: Unlock): () => void {
+    const doc = this.studio?.element?.contentDocument;
+    if (!doc) return () => {};
+    let tried = false;
+    let answered: Element | null = null;
+    const answer = (): void => {
+      const input = doc.getElementById('hwp-password-input') as HTMLInputElement | null;
+      if (!input || input === answered) return;
+      answered = input;
+      if (!tried && unlock.password) {
+        tried = true;
+        input.value = unlock.password;
+        input.dispatchEvent(
+          new (doc.defaultView ?? window).KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      } else if (unlock.otherwise === 'fail') {
+        this.locked = true;
+        input.closest('[role="dialog"]')?.querySelector<HTMLElement>('.dialog-close')?.click();
+      }
+    };
+    // 창은 모양을 다 갖춘 뒤 keydown을 듣기 시작하므로 다음 차례에 답한다.
+    const observer = new MutationObserver(() => setTimeout(answer, 0));
+    observer.observe(doc.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }
+
+  /**
+   * studio의 암호 창에 친 것을 읽는다(같은 출처의 iframe). 여는 데 성공한 암호만 남긴다.
+   * 창의 모양이 달라져 못 읽으면 저장할 때 묻는다.
+   */
+  private watchOpenPassword(): { value(): string; stop(): void } {
+    const doc = this.studio?.element?.contentDocument;
+    let typed = '';
+    const read = (): void => {
+      const input = doc?.getElementById('hwp-password-input') as HTMLInputElement | null;
+      if (input?.value) typed = input.value;
+    };
+    const events = ['input', 'keydown', 'click'] as const;
+    for (const name of events) doc?.addEventListener(name, read, true);
+    return {
+      value: () => typed,
+      stop: () => {
+        typed = '';
+        for (const name of events) doc?.removeEventListener(name, read, true);
+      },
+    };
   }
 
   isDirty(): boolean {
@@ -263,11 +498,24 @@ export class HwpEditor implements DocEditor {
   markSaved(saved: Uint8Array): Promise<void> {
     const studio = this.studio;
     if (!studio) return Promise.resolve();
+    // 파일에 쓰였으니 그 바이트의 보호가 지금 파일의 보호다.
+    const seal = this.seals.get(saved);
+    if (seal !== undefined) {
+      this.unsealed = seal === null;
+      this.protectedDoc = seal !== null;
+      this.password = seal?.password ?? null;
+    }
     const settled = settleSaved({
       exported: this.exportedAt.get(saved) ?? null,
       revision: () => this.revision(),
       // studio의 dirty 해제·draft 정리 통지. capability가 없어 실패해도 앱 dirty는 정리한다.
-      notify: () => studio.notifySaved().catch(() => {}),
+      notify: () =>
+        (seal ? studio.acknowledgeHostSave({ schemaVersion: 1, ...seal.receipt }) : studio.notifySaved()).then(
+          () => {},
+          (e: unknown) => {
+            void invoke('dw_log', { msg: `hwp_saved_notice_failed ${(e as { code?: string })?.code ?? ''}` }).catch(() => {});
+          },
+        ),
     }).then((outcome) => {
       if (outcome === 'clean') {
         this.restored = false;
@@ -438,6 +686,7 @@ export class HwpEditor implements DocEditor {
 
   destroy(): void {
     this.tornDown = true;
+    this.offAway?.();
     this.pageCbs.clear();
     this.contentCbs.clear();
     this.interactionCbs.clear();

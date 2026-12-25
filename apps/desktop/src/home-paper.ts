@@ -1,5 +1,7 @@
 // 홈 화면의 종이(문서 첫 쪽) 자리 표시. 실제 첫 쪽 그림이 아직 없을 때와 처음 켠 화면의 종이 더미에 쓴다.
 // 안에 사용자 글이 들어가지 않는 고정 마크업이다.
+import { t } from './i18n';
+import { svg } from './icons';
 import { formatOf, isLandscape } from './home-model';
 
 const LN = (cls = '', style = ''): string => `<div class="ln ${cls}"${style ? ` style="${style}"` : ''}></div>`;
@@ -60,4 +62,16 @@ export function showImage(paper: HTMLElement, url: string): void {
   img.src = url;
   paper.classList.add('has-img');
   paper.replaceChildren(...(edge ? [edge] : []), img);
+}
+
+/** 그림이 비어 있으면(url '') 암호 문서다: 첫 쪽 대신 자물쇠. */
+export function showThumb(paper: HTMLElement, url: string): void {
+  if (url) return showImage(paper, url);
+  const edge = paper.querySelector('.edge');
+  const lock = document.createElement('div');
+  lock.className = 'page-lock';
+  lock.innerHTML = svg('lock');
+  lock.append(t('암호 문서'));
+  // has-img는 종이를 그림 크기에 맞춘다. 자물쇠는 빈 종이 크기 그대로 둔다.
+  paper.replaceChildren(...(edge ? [edge] : []), lock);
 }

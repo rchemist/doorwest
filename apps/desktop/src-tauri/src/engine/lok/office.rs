@@ -551,8 +551,13 @@ impl Office {
         // SAFETY: raw는 유효하고 문자열은 호출 동안 살아 있다.
         let raw = unsafe {
             let class = &*(*self.raw).class;
-            // Batch: 비밀번호·필터 물음 창을 띄우지 않고 실패로 돌려준다.
-            call!(class, document_load_with_options)(self.raw, url.as_ptr(), c"Batch=true".as_ptr())
+            // Batch: 비밀번호·필터 물음 창을 띄우지 않고 실패로 돌려준다. MacroSecurityLevel: 빼면
+            // 엔진이 문서를 열 때 설정을 1로 덮어쓴다.
+            call!(class, document_load_with_options)(
+                self.raw,
+                url.as_ptr(),
+                c"Batch=true,MacroSecurityLevel=3".as_ptr(),
+            )
         };
         if raw.is_null() {
             eprintln!("DW office load failed: {}", self.last_error());

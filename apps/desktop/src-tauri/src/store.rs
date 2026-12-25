@@ -16,7 +16,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
-use std::hash::{DefaultHasher, Hasher};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -94,8 +93,7 @@ pub struct VersionInfo {
 
 /// 디스크에 남는 해시(FNV-1a). 앱을 다시 켜도, 도구 판이 바뀌어도 같아야 한다.
 fn stable_hash(bytes: &[u8]) -> String {
-    let h = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3));
-    format!("{h:016x}")
+    format!("{:016x}", content_hash(bytes))
 }
 
 fn parse_original_name(name: &str) -> Option<u64> {
@@ -105,14 +103,14 @@ fn parse_original_name(name: &str) -> Option<u64> {
     plain.then(|| millis.parse().ok()).flatten()
 }
 
-fn now_millis() -> u64 {
+pub(crate) fn now_millis() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
 }
 
-fn now_nanos() -> u128 {
+pub(crate) fn now_nanos() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -180,7 +178,7 @@ fn parse_version_name(name: &str) -> Option<(u64, u32, String, String)> {
 }
 
 /// 쓰기 실패의 단계와 OS 오류 번호만 남긴다(파일 이름·내용은 적지 않는다).
-fn write_failed(step: &'static str) -> impl Fn(std::io::Error) -> StoreError {
+pub(crate) fn write_failed(step: &'static str) -> impl Fn(std::io::Error) -> StoreError {
     move |e| {
         crate::log_dw(&format!("store write failed step={step} os={:?}", e.raw_os_error()));
         // 거부(Windows os error 5)는 보안 프로그램이 막는 일이 있어 화면이 따로 알린다.
@@ -234,7 +232,7 @@ fn held_by_another(target: &Path) -> bool {
 }
 
 /// 임시 파일을 원본 자리로 갈아끼운다(같은 폴더 안이라 rename은 원자적이다).
-fn promote(tmp: &Path, target: &Path) -> StoreResult<()> {
+pub(crate) fn promote(tmp: &Path, target: &Path) -> StoreResult<()> {
     rename_over(tmp, target)?;
     if let Some(dir) = target.parent() {
         if let Ok(d) = File::open(dir) {
@@ -252,14 +250,13 @@ struct Stamp {
     hash: u64,
 }
 
-fn content_hash(bytes: &[u8]) -> u64 {
-    let mut h = DefaultHasher::new();
-    h.write(bytes);
-    h.finish()
+/// 파일 내용의 FNV-1a. 임시 보관본의 바탕 확인(drafts.rs)에도 적어 두므로 판이 바뀌어도 같아야 한다.
+pub(crate) fn content_hash(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3))
 }
 
 /// 있어야 할 파일을 못 읽은 까닭. 폴더까지 없거나 읽기 자체가 실패하면 저장 장치·연결 쪽이다.
-fn unreadable(path: &Path, e: std::io::Error) -> StoreError {
+pub(crate) fn unreadable(path: &Path, e: std::io::Error) -> StoreError {
     if e.kind() == ErrorKind::NotFound && path.parent().is_some_and(Path::is_dir) {
         err("gone")
     } else {
@@ -404,6 +401,13 @@ impl Store {
         }
         self.seen.lock().unwrap().insert(id.to_string(), Stamp { modified, ..seen });
         Ok(())
+    }
+
+    /// 연 문서의 경로와, 지금 고친 것의 바탕인 파일 모습(크기·내용 해시). 임시 보관본이 적는다.
+    pub(crate) fn draft_basis(&self, id: &str) -> Option<(String, Option<(u64, u64)>)> {
+        let path = self.doc_record(id).ok()?.path;
+        let base = self.seen.lock().unwrap().get(id).map(|s| (s.size, s.hash));
+        Some((path, base))
     }
 
     /// 창을 다시 볼 때의 확인. 저장할 때와 같은 코드(`changed`·`gone`·`unavailable`)를 낸다.

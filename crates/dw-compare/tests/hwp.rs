@@ -205,3 +205,20 @@ fn broken_input() {
         let _ = compare(&good, &bad, Kind::Hwp);
     }
 }
+
+#[test]
+fn a_locked_document_is_compared_only_with_its_password() {
+    let lock = |text: &str| {
+        hwp_core(&[text])
+            .export_hwpx_native_with_password(b"fixture-1234")
+            .unwrap()
+    };
+    let (old, new) = (lock("처음 문장"), lock("고친 문장"));
+    assert_eq!(
+        compare(&old, &new, Kind::Hwpx).unwrap_err().code,
+        ErrorCode::Encrypted
+    );
+    let report = dw_compare::compare_unlocking(&old, &new, Kind::Hwpx, "fixture-1234").unwrap();
+    assert_eq!(report.counts.changed, 1);
+    assert!(dw_compare::compare_unlocking(&old, &new, Kind::Hwpx, "wrong-password").is_err());
+}

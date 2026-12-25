@@ -532,7 +532,7 @@ export class HistoryPanel {
       const report = await withProgress(
         this.body,
         t('바뀐 곳을 찾는 중'),
-        (async () => historyCompare(tab.record.id, entry.id, await this.host.unsaved(tab)))(),
+        (async () => historyCompare(tab.record.id, entry.id, await this.host.unsaved(tab), this.host.password(tab)))(),
       );
       if (this.comparing !== comparing) return;
       comparing.report = report;

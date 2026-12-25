@@ -54,6 +54,36 @@ pub async fn home_thumb_save(app: AppHandle, id: String, b64: String) -> Result<
     .map_err(|_| StoreError("io"))?
 }
 
+/// 암호 문서는 첫 쪽 그림 대신 빈 파일을 둔다(홈이 자물쇠를 그린다). 앞서 둔 그림은 덮인다.
+#[tauri::command]
+pub async fn home_thumb_lock(app: AppHandle, id: String) -> Result<(), StoreError> {
+    let dir = home_dir(&app);
+    tauri::async_runtime::spawn_blocking(move || lock_thumb(&dir, &id))
+        .await
+        .map_err(|_| StoreError("io"))?
+}
+
+fn lock_thumb(dir: &Path, id: &str) -> Result<(), StoreError> {
+    write_atomic(&thumb_path(dir, id).ok_or(StoreError("not_found"))?, b"")
+}
+
+/// 0.3.2까지는 암호 문서의 첫 쪽 그림도 남겼다. 한 번만 모두 지운다(다시 그려진다).
+pub fn forget_old_thumbs(root: &Path) {
+    let dir = root.join("home");
+    let done = dir.join("thumbs-cleared");
+    if done.exists() {
+        return;
+    }
+    let cleared = match fs::remove_dir_all(dir.join("thumbs")) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => fs::create_dir_all(&dir).and_then(|()| fs::write(&done, b"")),
+    };
+    // 못 지웠으면 표시를 남기지 않아 다음에 다시 지운다.
+    if let Err(e) = cleared {
+        crate::log_dw(&format!("thumbs clear failed os={:?}", e.raw_os_error()));
+    }
+}
+
 /// 첫 쪽 그림(원시 PNG). 아직 없으면 `not_found`.
 #[tauri::command]
 pub async fn home_thumb_read(app: AppHandle, id: String) -> Result<Response, StoreError> {
@@ -477,6 +507,24 @@ pub async fn default_handler_set(app: AppHandle) -> Result<HandlerStatus, StoreE
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_thumbs_are_forgotten_once_and_a_locked_one_is_empty() {
+        let root = std::env::temp_dir().join(format!("dw-thumbs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let dir = root.join("home");
+        let path = thumb_path(&dir, "ab12").unwrap();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, b"page").unwrap();
+        forget_old_thumbs(&root);
+        assert!(!path.exists());
+        lock_thumb(&dir, "ab12").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"");
+        // 두 번째 시작은 새 그림을 건드리지 않는다.
+        forget_old_thumbs(&root);
+        assert!(path.exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn thumbs_are_only_kept_under_hex_ids() {

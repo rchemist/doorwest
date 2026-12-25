@@ -18,6 +18,7 @@ import { hasDigitalSignature } from '../../../mobile/src/pdf-signed';
 import type { FormFontKind } from '../../../mobile/src/pdf-write';
 import { signMime, type SignImage } from '../../../mobile/src/sign';
 import type { DocEditor, EditorCommand } from '../editors';
+import { onAway } from '../away';
 import { notice } from '../dialog';
 import { currentLang, t, tx } from '../i18n';
 import { svg } from '../icons';
@@ -52,7 +53,14 @@ type View = {
   canvas: HTMLCanvasElement | null; text: HTMLDivElement | null; layer: TextLayer | null;
   drawn: boolean; seq: number;
 };
-type OpenInput = { el: HTMLInputElement; changed(): boolean; commit(): void; cancel(): void };
+type OpenInput = {
+  el: HTMLInputElement;
+  changed(): boolean;
+  commit(): void;
+  cancel(): void;
+  /** 적던 글을 그 기록에 넣는다(입력 칸은 닫지 않는다). */
+  apply(history: PdfHistory): void;
+};
 
 const calc = (v: number): string => `calc(var(--s) * ${v}px)`;
 
@@ -109,6 +117,16 @@ export class PdfEditor implements DocEditor {
   private signUrls = new Map<SignImage, string>();
   private savedBytes = new WeakMap<Uint8Array, number>();
   private signatureAccepted = false;
+  /** 되살린 임시 보관본을 원본으로 싣고 있다. */
+  private recovered = false;
+  /** 입력 칸에 친 횟수(임시 보관본의 편집 번호). */
+  private typed = 0;
+  private composing = false;
+  private pressing = false;
+  private readonly offAway = onAway(() => {
+    this.pressing = false;
+    this.composing = false;
+  });
   private destroyed = false;
   private abortPassword: (() => void) | null = null;
   private dirtyCb: (() => void) | null = null;
@@ -540,9 +558,9 @@ export class PdfEditor implements DocEditor {
       page: i, x: at.x, y, w: 180, h: size * 1.3, size, value: '',
       label: t('넣을 글자'),
       hint: pickFieldHint([leftLabel(pieces, [at.x, y, 0, size])]),
-      commit: (text) => {
+      put: (history, text) => {
         if (!text) return;
-        this.history.add<TextItem>({ kind: 'text', page: i, x: at.x, y, size, text });
+        history.add<TextItem>({ kind: 'text', page: i, x: at.x, y, size, text });
       },
     });
   }
@@ -551,7 +569,7 @@ export class PdfEditor implements DocEditor {
     this.openInput({
       page: item.page, x: item.x, y: item.y, w: 180, h: item.size * 1.3, size: item.size, value: item.text,
       label: t('넣을 글자'), hint: null,
-      commit: (text) => (text ? this.history.update(item.id, { text }) : this.history.remove(item.id)),
+      put: (history, text) => (text ? history.update(item.id, { text }) : history.remove(item.id)),
     });
   }
 
@@ -568,6 +586,7 @@ export class PdfEditor implements DocEditor {
   }
 
   private drawRedact(i: number, from: { x: number; y: number }): void {
+    this.pressing = true;
     const v = this.views[i];
     const ghost = make('div', 'pdf-redact drawing');
     v.over.append(ghost);
@@ -579,6 +598,7 @@ export class PdfEditor implements DocEditor {
       place(ghost, r.x, r.y, r.w, r.h);
     };
     const up = (): void => {
+      this.pressing = false;
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
@@ -634,13 +654,13 @@ export class PdfEditor implements DocEditor {
       hint: pickFieldHint([f.alt, leftLabel(pieces, f.rect), f.name]),
       maxLen: f.maxLen,
       field: f,
-      commit: (value) => this.setFields([{ field: f, value }]),
+      put: (history, value) => void history.setValues([{ name: f.name, value, original: f.original }]),
     });
   }
 
   private openInput(o: {
     page: number; x: number; y: number; w: number; h: number; size: number; value: string; label: string;
-    hint: string | null; maxLen?: number; field?: Field; commit(value: string): void;
+    hint: string | null; maxLen?: number; field?: Field; put(history: PdfHistory, value: string): void;
   }): void {
     this.input?.commit();
     const over = this.views[o.page].over;
@@ -673,16 +693,25 @@ export class PdfEditor implements DocEditor {
       commit: () => {
         const value = input.value;
         if (!close()) return;
-        o.commit(value);
+        o.put(this.history, value);
         this.render();
       },
+      apply: (history) => o.put(history, input.value),
       cancel: () => {
         if (close()) this.changed();
       },
     };
     this.input = entry;
-    input.addEventListener('input', () => this.changed());
-    input.addEventListener('blur', () => entry.commit());
+    input.addEventListener('input', () => {
+      this.typed += 1;
+      this.changed();
+    });
+    input.addEventListener('compositionstart', () => (this.composing = true));
+    input.addEventListener('compositionend', () => (this.composing = false));
+    input.addEventListener('blur', () => {
+      this.composing = false;
+      entry.commit();
+    });
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return; // 한글 조합 중의 Enter·Tab은 조합을 끝낸다
       if (e.key === 'Enter') {
@@ -820,7 +849,9 @@ export class PdfEditor implements DocEditor {
       next = { x: item.x, y: item.y, w: nw, h: nh };
       place(el, item.x, item.y, nw, nh);
     };
+    this.pressing = true;
     const up = (): void => {
+      this.pressing = false;
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
@@ -901,7 +932,8 @@ export class PdfEditor implements DocEditor {
   /** 지금 상태를 쓰면 원본의 전자 서명이 깨지고, 아직 승낙을 받지 않았는가. 고친 것이 없으면 원본 그대로라 아니다. */
   async breaksSignature(): Promise<boolean> {
     this.input?.commit();
-    if (this.signatureAccepted || this.history.pristine) return false;
+    // 되살린 내용은 더한 것이 없어 보여도 원본을 다시 쓴다.
+    if (this.signatureAccepted || (this.history.pristine && !this.recovered)) return false;
     const done = this.busy(t('저장하는 중'));
     try {
       return await hasDigitalSignature(this.base);
@@ -926,19 +958,7 @@ export class PdfEditor implements DocEditor {
     } else {
       const done = this.busy(t('저장하는 중'));
       try {
-        const pdf = this.pdf;
-        const res = await buildPdf({
-          base: this.base,
-          password: this.password,
-          state: this.history.state,
-          kinds: this.kinds,
-          page: async (i) => {
-            const page = await pdf.getPage(i + 1);
-            return { rotate: page.rotate, viewport: page.getViewport({ scale: 1 }) };
-          },
-          font: async (kind) => new Uint8Array(await (await fetch(FONT_URL[kind])).arrayBuffer()),
-          locale: currentLang(),
-        });
+        const res = await this.build(this.history.state);
         bytes = res.bytes;
         const problems: string[] = [];
         if (res.missingChars.length) problems.push(tx('이 글자는 PDF에 넣을 수 없어 빠졌습니다: {chars}', { chars: res.missingChars.slice(0, 10).join('') }));
@@ -950,6 +970,53 @@ export class PdfEditor implements DocEditor {
     }
     this.savedBytes.set(bytes, rev);
     return bytes;
+  }
+
+  private build(state: PdfHistory['state']): ReturnType<typeof buildPdf> {
+    const pdf = this.pdf!;
+    return buildPdf({
+      base: this.base,
+      password: this.password,
+      state,
+      kinds: this.kinds,
+      page: async (i) => {
+        const page = await pdf.getPage(i + 1);
+        return { rotate: page.rotate, viewport: page.getViewport({ scale: 1 }) };
+      },
+      font: async (kind) => new Uint8Array(await (await fetch(FONT_URL[kind])).arrayBuffer()),
+      locale: currentLang(),
+    });
+  }
+
+  // ── 임시 보관 ────────────────────────────────
+  draftSeq(): string {
+    return `${this.history.rev}:${this.typed}`;
+  }
+
+  draftBusy(): boolean {
+    return !this.pdf || this.composing || this.pressing;
+  }
+
+  /** 적던 입력 칸을 닫지 않고, 알림·진행 표시 없이 뜬다. 암호 문서는 같은 암호로 잠긴다. */
+  async draftBytes(): Promise<Uint8Array> {
+    if (!this.pdf) throw new Error('unsupported');
+    let history = this.history;
+    if (this.input?.changed()) {
+      history = history.fork();
+      this.input.apply(history);
+    }
+    return history.pristine ? this.base.slice() : (await this.build(history.state)).bytes;
+  }
+
+  holdDirty(): void {
+    this.recovered = true;
+    this.history.hold();
+    this.wasDirty = false;
+    this.changed();
+  }
+
+  get sealed(): boolean {
+    return this.password !== undefined;
   }
 
   /** 인쇄에 넘길 바이트. 암호 문서는 푼 것(OS 인쇄가 암호를 모른다). */
@@ -1121,6 +1188,7 @@ export class PdfEditor implements DocEditor {
 
   destroy(): void {
     this.destroyed = true;
+    this.offAway();
     this.abortPassword?.();
     this.input?.cancel();
     this.observer?.disconnect();

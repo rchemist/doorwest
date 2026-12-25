@@ -185,7 +185,7 @@ export class ChangeLog {
     try {
       turn.snapshots.set(
         tab.docId,
-        editor instanceof HwpEditor ? await editor.exportBytes() : await editor.snapshotBytes(),
+        editor instanceof HwpEditor ? await editor.plainBytes() : await editor.snapshotBytes(),
       );
     } catch (e) {
       console.error('DW ai snapshot failed', e);
