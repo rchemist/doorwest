@@ -94,6 +94,7 @@ export class HwpEditor implements DocEditor {
   /** 암호로 보호한 문서를 열었다. 암호는 이 탭의 메모리에만 있다. */
   private protectedDoc = false;
   private password: string | null = null;
+  private loading = false;
   private unknownProtection = false;
   /** 사람이 '암호 없이 저장'을 골랐다. */
   private unsealed = false;
@@ -159,9 +160,11 @@ export class HwpEditor implements DocEditor {
   }
 
   async load(bytes: Uint8Array, name: string): Promise<void> {
+    this.loading = true;
     try {
       await this.loadInto(bytes, name);
     } finally {
+      this.loading = false;
       this.settleLoad();
     }
   }
@@ -191,6 +194,12 @@ export class HwpEditor implements DocEditor {
     } catch {
       // page-nav-v1이 없는 studio — 쪽 목록은 캐럿 쪽으로 대신한다.
     }
+    // 네이티브 메뉴 가속기와 같은 수명주기 단축키 — studio가 가로채 여기로 넘긴다. 여는 동안(암호 창
+    // 포함)에는 까닭을 알리는 인쇄만 넘긴다: 다 열리지 않은 문서를 저장하지 않게.
+    this.studio.onHostShortcut((event) => {
+      if (this.loading && event.commandId !== 'file:print') return;
+      this.hostShortcutCb?.(event.commandId);
+    });
     const opening = this.watchOpenPassword();
     const answering = this.unlock ? this.answerPassword(this.unlock) : () => {};
     try {
@@ -236,10 +245,6 @@ export class HwpEditor implements DocEditor {
       if (event.dirty) this.markDirty();
       else if (!this.restored) this.clearDirty();
       for (const cb of this.contentCbs) cb();
-    });
-    // 네이티브 메뉴 가속기와 같은 수명주기 단축키 — studio가 가로채 여기로 넘긴다.
-    this.studio.onHostShortcut((event) => {
-      this.hostShortcutCb?.(event.commandId);
     });
     if (this.dirty) this.markDirty();
   }
@@ -320,6 +325,11 @@ export class HwpEditor implements DocEditor {
   holdDirty(): void {
     this.restored = true;
     this.markDirty();
+  }
+
+  /** 아직 여는 중이다(암호를 기다리는 때도). */
+  get opening(): boolean {
+    return this.loading;
   }
 
   get loadFailed(): boolean {

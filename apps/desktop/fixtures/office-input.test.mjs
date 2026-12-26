@@ -163,11 +163,30 @@ test('undo after a save makes a slide deck dirty although the engine says nothin
   assert.equal(after(false, 'enabled'), false);
 });
 
-test('undo while a slide deck is being saved keeps it dirty', () => {
+// 깨지면: 저장하는 사이에 되돌린 것을 저장했다고 본다.
+test('undo while a document is being saved keeps it dirty', () => {
+  for (const slides of [true, false]) {
+    const dirty = new DirtyState();
+    dirty.edited();
+    const mark = dirty.mark();
+    dirty.historyMoved(slides, 'enabled');
+    // 글 엔진은 앞서 저장한 내용으로 돌아가면 저장이 끝나기 전에 깨끗하다고 알린다.
+    dirty.engineModified(false);
+    assert.equal(dirty.saved(mark), false);
+    assert.equal(dirty.dirty, true);
+    dirty.engineModified(false);
+    assert.equal(dirty.dirty, true);
+    assert.equal(dirty.saved(dirty.mark()), true);
+    assert.equal(dirty.dirty, false);
+  }
+});
+
+// 깨지면: 고친 것이 사라진 탭이 저장할 것이 있다고 알린다.
+test('a save taken before the engine was lost does not mark the tab', () => {
   const dirty = new DirtyState();
   dirty.edited();
   const mark = dirty.mark();
-  dirty.historyMoved(true, 'enabled');
+  dirty.discard();
   assert.equal(dirty.saved(mark), false);
-  assert.equal(dirty.dirty, true);
+  assert.equal(dirty.dirty, false);
 });

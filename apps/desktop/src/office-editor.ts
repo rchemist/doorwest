@@ -181,8 +181,6 @@ export class OfficeEditor implements DocEditor {
   private dirty = new DirtyState();
   private shownDirty = false;
   private saveMark = 0;
-  /** 되돌리기·다시 하기 횟수 — 바뀜 표시와 따로 세어 `changeSeq`에만 더한다. */
-  private historyMoves = 0;
   private contentCbs: Array<() => void> = [];
   /** 에이전트 쓰기 뒤의 `changeSeq` → 그 쓰기의 undo 단계 수. */
   private writes = new Map<number, number>();
@@ -989,7 +987,7 @@ export class OfficeEditor implements DocEditor {
   // ── 에이전트(MCP) ───────────────────────────────
   /** 사람이든 에이전트든 문서를 고칠 때마다 커지는 번호(HWP의 changeSeq 자리). */
   get changeSeq(): number {
-    return this.dirty.mark() + this.historyMoves;
+    return this.dirty.mark();
   }
 
   onContentChanged(cb: () => void): void {
@@ -1161,7 +1159,10 @@ export class OfficeEditor implements DocEditor {
     }
     this.diagramRisk = false;
     // 저장 바이트를 뜬 뒤에 친 것이 있으면 바뀜을 그대로 둔다.
-    if (!this.dirty.saved(this.saveMark)) return;
+    if (!this.dirty.saved(this.saveMark)) {
+      this.reportDirty();
+      return;
+    }
     this.send({ type: 'uno', command: '.uno:Modified', args: unoArgs({ Modified: ['boolean', false] }) });
     this.reportDirty();
   }
@@ -1243,7 +1244,6 @@ export class OfficeEditor implements DocEditor {
     } else {
       const move = inputs.find((i) => i.type === 'uno' && (i.command === '.uno:Undo' || i.command === '.uno:Redo'));
       if (move?.type === 'uno') {
-        this.historyMoves += 1;
         this.dirty.historyMoved(this.info?.docType === 'slides', this.states.get(move.command));
         this.reportDirty();
         this.contentChanged();

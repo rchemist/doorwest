@@ -831,6 +831,13 @@ async function saveTabAs(tab: Tab): Promise<boolean> {
 let printing = false;
 
 
+/** 다 열리지 않은 HWP는 내보낼 쪽이 없다. 쓰기 실패로 알리지 않고 까닭을 알린다. */
+function stillOpening(tab: Tab): boolean {
+  if (!hwpOf(tab)?.opening) return false;
+  notice(t('문서가 다 열린 뒤에 다시 해 주세요'));
+  return true;
+}
+
 /** 인쇄(macOS 인쇄 창) 또는 PDF로 내보내기(저장 위치를 묻고 바로 쓴다). */
 async function printTab(tab: Tab, mode: PrintMode): Promise<void> {
   const hwp = hwpOf(tab);
@@ -843,6 +850,7 @@ async function printTab(tab: Tab, mode: PrintMode): Promise<void> {
     notice(t('이 형식은 곧 지원할 예정입니다'));
     return;
   }
+  if (stillOpening(tab)) return;
   if (printing) return;
   printing = true;
   try {
@@ -1041,7 +1049,7 @@ async function onMenu(id: string): Promise<void> {
     case 'app:export':
       // PDF 문서의 내보내기는 고친 것을 담은 PDF 사본이다.
       if (tab?.editor instanceof PdfEditor) await printTab(tab, 'pdf');
-      else if (tab) await runExport(tab, tabs);
+      else if (tab && !stillOpening(tab)) await runExport(tab, tabs);
       break;
     case 'app:export-pdf':
       if (tab) await printTab(tab, 'pdf');

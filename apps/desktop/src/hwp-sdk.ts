@@ -254,9 +254,8 @@ type CreateStudio = (
 const SDK_URL = '/rhwp-editor/index.js';
 const STUDIO_URL = 'studio/index.html';
 const TRUSTED_APP_ORIGIN = true;
-/** 네이티브 메뉴 가속기와 같은 수명주기 단축키를 studio 대신 앱이 받는다.
- * print는 네이티브 메뉴에 인쇄 항목이 없어 아직 클레임하지 않는다. */
-const HOST_SHORTCUTS = ['file:save', 'file:save-as', 'file:open', 'file:close'];
+/** 네이티브 메뉴 가속기와 같은 수명주기 단축키를 studio 대신 앱이 받는다. */
+const HOST_SHORTCUTS = ['file:save', 'file:save-as', 'file:open', 'file:close', 'file:print'];
 /** SDK 기본 1초는 CPU가 바쁠 때 studio 응답보다 짧다 — trusted 모드는 넘기면 곧장 실패한다. */
 const HANDSHAKE_TIMEOUT_MS = 10_000;
 

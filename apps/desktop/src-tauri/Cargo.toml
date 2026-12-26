@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-desktop"
-version = "0.3.5"
+version = "0.3.6"
 description = "도어웨스트 맥 작업대"
 license = "MIT"
 edition = "2021"

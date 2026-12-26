@@ -40,8 +40,8 @@ HWP 엔진은 [rhwp](https://github.com/edwardkim/rhwp)의 [포크](https://gith
 
 | 빌드 결과 | 포크 커밋 |
 |---|---|
-| `apps/mobile/vendor/rhwp-core` | `e5360ed253`(v0.9.3 기반) |
-| `apps/desktop/vendor/rhwp-studio`, `rhwp-editor` | `e5360ed253`(v0.9.3 기반) |
+| `apps/mobile/vendor/rhwp-core` | `cd2c685f8f`(v0.9.3 기반) |
+| `apps/desktop/vendor/rhwp-studio`, `rhwp-editor` | `cd2c685f8f`(v0.9.3 기반) |
 
 rhwp-studio는 다음처럼 빌드합니다. 외부 글꼴 내려받기와 서비스 워커를 끄고, 앱의 하위 경로에서 열리게 합니다.
 

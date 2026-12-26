@@ -57,6 +57,7 @@ export const en: Record<string, string> = {
   'PDF로 저장했습니다': 'Saved as PDF',
   'PDF로 저장하지 못했습니다. 보안 프로그램이 쓰기를 막았을 수 있습니다': 'Could not save as PDF. Security software may be blocking the write',
   '인쇄하지 못했습니다': 'Could not print',
+  '문서가 다 열린 뒤에 다시 해 주세요': 'Try again after the document finishes opening',
   '복사': 'Copy',
   '붙이기': 'Paste',
   '모양 복사': 'Format Paint',

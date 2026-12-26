@@ -205,6 +205,8 @@ export class DirtyState {
   private engine = false;
   private pending = false;
   private edits = 0;
+  /** 엔진이 죽은 때의 표시. 그 전에 뜬 저장은 지금 문서와 상관이 없다. */
+  private lostAt = 0;
   /** 되돌리기로 다시 실은 문서 — 엔진은 깨끗하다고 알려도 파일과 다를 수 있다. */
   private held = false;
 
@@ -224,11 +226,13 @@ export class DirtyState {
   }
 
   /**
-   * 되돌리기·다시 실행을 보냈다. 슬라이드 엔진은 저장한 뒤의 되돌리기를 바뀜으로 알리지 않으므로
-   * 저장할 때까지 바뀜으로 둔다. 글·시트는 엔진의 알림을 따른다. `state`는 그 명령의 상태 알림.
+   * 되돌리기·다시 실행을 보냈다. 저장하는 사이였으면 그 저장으로 깨끗해지지 않는다. 슬라이드 엔진은
+   * 저장한 뒤의 되돌리기를 바뀜으로 알리지 않으므로 저장할 때까지 바뀜으로 둔다. 글·시트는 엔진의
+   * 알림을 따른다. `state`는 그 명령의 상태 알림.
    */
   historyMoved(slides: boolean, state: string | undefined): void {
-    if (slides && state !== 'disabled') this.hold();
+    if (slides && state !== 'disabled') this.held = true;
+    this.edits += 1;
   }
 
   engineModified(modified: boolean): void {
@@ -242,6 +246,7 @@ export class DirtyState {
     this.pending = false;
     this.held = false;
     this.edits += 1;
+    this.lostAt = this.edits;
   }
 
   /** 저장할 바이트를 뜨기 직전의 표시. */
@@ -249,9 +254,15 @@ export class DirtyState {
     return this.edits;
   }
 
-  /** mark 뒤로 편집이 없었으면 깨끗해진다(그때 참 — 엔진의 표시도 내려야 한다). */
+  /**
+   * mark 뒤로 편집이 없었으면 깨끗해진다(그때 참 — 엔진의 표시도 내려야 한다). 있었으면 다음 저장까지
+   * 바뀜으로 둔다. 그 사이 되돌려 앞서 저장한 내용이 되면 엔진은 깨끗하다고 알리지만 파일은 다르다.
+   */
   saved(mark: number): boolean {
-    if (mark !== this.edits) return false;
+    if (mark !== this.edits) {
+      if (mark >= this.lostAt) this.held = true;
+      return false;
+    }
     this.engine = false;
     this.pending = false;
     this.held = false;
