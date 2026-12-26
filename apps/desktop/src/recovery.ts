@@ -7,7 +7,7 @@ import { deleteLegacyRow, importLegacy, readLegacyRows } from './draft-legacy';
 import { DraftSchedule, type DraftDoc } from './draft-schedule';
 import { t, tx } from './i18n';
 import { svg } from './icons';
-import { OfficeEditor } from './office-editor';
+import { DETOUR_NOTE, OfficeEditor } from './office-editor';
 import { folderOf } from './platform';
 import { toBase64 } from './store';
 import type { Tab } from './tabs';
@@ -47,15 +47,9 @@ const WRITE_WAIT_MS = 10_000;
 const TAKE_TIMEOUT_MS = 60_000;
 
 const PROTECTED_NOTE = '암호가 걸린 문서는 임시 보관을 하지 않습니다. 자주 저장해 주세요';
-const SLIDES_NOTE = '슬라이드(PPTX)는 임시 보관을 하지 않습니다. 자주 저장해 주세요';
 
 const newId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-
-/** LibreOffice는 슬라이드를 내보낼 때 되돌리기 항목을 더할 수 있어, 슬라이드는 보관하지 않는다. */
-const isSlides = (tab: Tab): boolean =>
-  ['pptx', 'ppt', 'odp'].includes(tab.record.kind) ||
-  (tab.editor instanceof OfficeEditor && tab.editor.docType === 'slides');
 
 function within<T>(ms: number, work: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -87,7 +81,6 @@ export class Recovery {
   private docs = new WeakMap<Tab, TabDoc>();
   private told = new WeakSet<Tab>();
   private toldFull = false;
-  private toldSlides = false;
   private restoring = false;
   private readonly hooks: RecoveryHooks;
   private readonly schedule: DraftSchedule<TabDoc>;
@@ -121,20 +114,10 @@ export class Recovery {
 
   /** 보관을 시작한다. 남은 것은 뒤에서 읽는다(Rust가 켤 때 있던 것을 이미 정해 두었다). */
   start(): void {
-    window.setInterval(() => {
-      this.warnSlides();
-      void this.schedule.tick(this.open());
-    }, 1000);
+    window.setInterval(() => void this.schedule.tick(this.open()), 1000);
     this.loaded = this.importOld()
       .catch((e) => void invoke('dw_log', { msg: `draft_legacy_failed ${String(e)}` }))
       .then(() => this.reload());
-  }
-
-  /** 슬라이드를 처음 고쳤을 때 앱 실행마다 한 번 알린다. */
-  private warnSlides(): void {
-    if (this.toldSlides || !this.hooks.tabs().some((tab) => isSlides(tab) && tab.editor.isDirty())) return;
-    this.toldSlides = true;
-    notice(t(SLIDES_NOTE));
   }
 
   private async importOld(): Promise<void> {
@@ -168,7 +151,7 @@ export class Recovery {
   // ── 열린 탭 ─────────────────────────────────
   private doc(tab: Tab): TabDoc | null {
     const { editor } = tab;
-    if (!editor.draftSeq || !editor.draftBytes || isSlides(tab)) return null;
+    if (!editor.draftSeq || !editor.draftBytes) return null;
     let doc = this.docs.get(tab);
     if (!doc) {
       doc = {
@@ -325,7 +308,8 @@ export class Recovery {
       const doc = this.doc(tab);
       if (doc) this.schedule.adopt(doc, id, item.savedAt);
       await this.reload();
-      notice(whyUnsaved(how));
+      const differs = tab.editor instanceof OfficeEditor && tab.editor.throughOdp ? `. ${t(DETOUR_NOTE)}` : '';
+      notice(whyUnsaved(how) + differs);
     } catch (error) {
       void invoke('dw_log', { msg: `draft_restore_failed ${String(error)}` }).catch(() => {});
       notice(t('되살리지 못했습니다. 보관한 내용은 남겨 두었습니다'));

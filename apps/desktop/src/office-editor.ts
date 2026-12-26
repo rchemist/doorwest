@@ -57,6 +57,7 @@ import { nativePaste } from './native-paste';
 import { dropInvisibleColors } from './paste-colors';
 import { notice } from './dialog';
 import { clockTime } from './time-text';
+import { hasDiagram, isOdp, loadName } from './slide-draft';
 
 function openErrorText(code: string): string {
   switch (code) {
@@ -155,6 +156,9 @@ const searchInput = (text: string, backward: boolean): OfficeInput => ({
   }),
 });
 
+/** 되살린 PPTX를 알리는 말(t()로 감싸 쓴다). */
+export const DETOUR_NOTE = '되살린 슬라이드는 테마 글꼴·색, 쓰지 않는 레이아웃, 다이어그램이 원본과 다를 수 있습니다';
+
 export class OfficeEditor implements DocEditor {
   readonly container: HTMLElement;
   private scrollEl: HTMLElement;
@@ -184,6 +188,8 @@ export class OfficeEditor implements DocEditor {
   private writes = new Map<number, number>();
   /** 프레젠테이션을 파일로 내보낸 횟수. 그보다 앞선 쓰기는 단계 수로 되돌릴 수 없다. */
   private exportEpoch = 0;
+  /** 되살린 내용을 원본에 쓰면 원본의 다이어그램이 도형으로 바뀐다. */
+  private diagramRisk = false;
   private frameEl: HTMLElement;
   private cornerEl: HTMLElement;
   private columnsEl: HTMLElement;
@@ -341,7 +347,7 @@ export class OfficeEditor implements DocEditor {
     this.showBusy(t('문서를 여는 중'));
     try {
       await listenOffice();
-      const { key, info } = await officeOpen(bytes, name);
+      const { key, info } = await officeOpen(bytes, loadName(bytes, name));
       if (this.tornDown) {
         void officeClose(key).catch(() => {});
         return;
@@ -437,7 +443,7 @@ export class OfficeEditor implements DocEditor {
       let opened: Awaited<ReturnType<typeof officeOpen>> | null = null;
       let fellBack = false;
       if (draft) {
-        opened = await officeOpen(draft.bytes, this.name).catch(() => null);
+        opened = await officeOpen(draft.bytes, loadName(draft.bytes, this.name)).catch(() => null);
         // 보관본을 싣지 못하면 다시 열 길이 막히지 않게 저장한 내용으로 돌아간다.
         if (!opened || officeGone(opened.key)) {
           if (opened) void officeClose(opened.key).catch(() => {});
@@ -446,7 +452,7 @@ export class OfficeEditor implements DocEditor {
           fellBack = true;
         }
       }
-      const { key, info } = opened ?? (await officeOpen(this.saved, this.name));
+      const { key, info } = opened ?? (await officeOpen(this.saved, loadName(this.saved, this.name)));
       if (this.tornDown || officeGone(key)) {
         void officeClose(key).catch(() => {});
         button.disabled = false;
@@ -459,9 +465,15 @@ export class OfficeEditor implements DocEditor {
       this.attach(key, info);
       this.clearStopped();
       this.hideBusy();
+      // 다시 실은 것이 ODP면 원본과의 차이가 이어지고, 저장한 내용이면 없다.
+      const source = draft ? draft.bytes : this.saved;
+      this.diagramRisk =
+        this.kind !== 'odp' && isOdp(source) && (this.diagramRisk || (!isOdp(this.saved) && hasDiagram(this.saved)));
       if (draft) {
         this.holdDirty();
-        notice(tx('{time}까지 고친 내용을 되살렸습니다. 그 뒤에 고친 것은 사라졌습니다', { time: clockTime(draft.takenAt) }));
+        const back = tx('{time}까지 고친 내용을 되살렸습니다. 그 뒤에 고친 것은 사라졌습니다', { time: clockTime(draft.takenAt) });
+        const differs = this.kind !== 'odp' && isOdp(source) ? `. ${t(DETOUR_NOTE)}` : '';
+        notice(back + differs);
       }
       if (fellBack) notice(t(DRAFT_LEFT));
       this.lost = false;
@@ -1042,7 +1054,8 @@ export class OfficeEditor implements DocEditor {
   /** 사본을 같은 탭에 다시 싣는다. 저장하기 전까지 바뀐 문서다. */
   async restore(bytes: Uint8Array, name: string): Promise<void> {
     const old = this.key;
-    const { key, info } = await officeOpen(bytes, name);
+    const { key, info } = await officeOpen(bytes, loadName(bytes, name));
+    this.diagramRisk = false;
     this.attach(key, info);
     this.clearStopped();
     if (old !== null) await officeClose(old).catch(() => {});
@@ -1088,8 +1101,30 @@ export class OfficeEditor implements DocEditor {
     return this.cursorVisible || performance.now() - this.sentAt < 1500;
   }
 
-  draftBytes(): Promise<Uint8Array> {
-    return this.snapshotBytes();
+  /** 슬라이드는 ODP로 뜬다(slide-draft.ts). */
+  async draftBytes(): Promise<Uint8Array> {
+    if (this.info?.docType !== 'slides') return this.snapshotBytes();
+    if (this.key === null) throw new Error('unsupported');
+    return new Uint8Array(await officeExport(this.key, 'odp'));
+  }
+
+  /** 되살린 PPTX가 ODP 보관본에서 왔다: 모양 일부가 원본과 다를 수 있다. 저장하면 끝난다. */
+  get throughOdp(): boolean {
+    return this.kind !== 'odp' && this.saved !== null && isOdp(this.saved);
+  }
+
+  /** 원본 파일 자리에 되살렸다. `original`은 그 파일의 내용이다. */
+  noteOriginal(original: Uint8Array): void {
+    this.diagramRisk = this.throughOdp && hasDiagram(original);
+  }
+
+  /** 원본에 쓰기 전에 사람에게 물어야 하는가. */
+  get savingLosesDiagrams(): boolean {
+    return this.diagramRisk;
+  }
+
+  acceptDiagramLoss(): void {
+    this.diagramRisk = false;
   }
 
   /** 쪽·시트·슬라이드(1부터)의 PNG(base64). */
@@ -1124,6 +1159,7 @@ export class OfficeEditor implements DocEditor {
       ({ kind: this.kind, name: this.name } = this.pending);
       this.pending = null;
     }
+    this.diagramRisk = false;
     // 저장 바이트를 뜬 뒤에 친 것이 있으면 바뀜을 그대로 둔다.
     if (!this.dirty.saved(this.saveMark)) return;
     this.send({ type: 'uno', command: '.uno:Modified', args: unoArgs({ Modified: ['boolean', false] }) });

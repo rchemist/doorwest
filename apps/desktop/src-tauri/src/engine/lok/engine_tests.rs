@@ -1120,3 +1120,142 @@ fn agent_tools_on_a_spreadsheet() {
 fn agent_tools_on_a_presentation() {
     in_child("engine_tests::agent_tools_on_a_presentation", agent_slides);
 }
+
+/// 되돌리기·다시 하기 목록의 항목 이름.
+fn history(office: &mut Office, key: u64, command: &str) -> Vec<String> {
+    office.settle(key).unwrap();
+    let raw = office.command_values(key, command).unwrap();
+    let value: Value = serde_json::from_str(&raw).unwrap();
+    value["actions"]
+        .as_array()
+        .map(|a| a.iter().map(|x| x["comment"].to_string()).collect())
+        .unwrap_or_default()
+}
+
+/// 슬라이드 임시 보관본(ODP 내보내기)은 문서를 건드리지 않는다.
+fn slide_draft(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let o = &mut office;
+    let doc = create(o, "pptx");
+    let title = |o: &mut Office, text: &str| {
+        ok(
+            o,
+            doc,
+            "insert_blocks",
+            json!({ "slide": 1, "blocks": [{ "type": "heading", "level": 1, "text": text }] }),
+        );
+    };
+    let unchanged = |o: &mut Office, shown: &str| {
+        let state = |o: &mut Office| {
+            (
+                history(o, doc, ".uno:Undo"),
+                history(o, doc, ".uno:Redo"),
+                o.info(doc).unwrap().parts,
+            )
+        };
+        let before = state(o);
+        let draft = o.export(doc, "odp").expect("draft");
+        o.export(doc, "odp").expect("draft again");
+        assert_eq!(state(o), before);
+        let (copy, info) = o.open(&draft, "draft.odp").expect("open draft");
+        assert_eq!(info.parts, before.2);
+        assert!(exported(o, copy, "fodp").contains(shown), "{shown}");
+        o.close(copy);
+        before
+    };
+    title(o, "first draft title");
+    title(o, "second draft title");
+    step(o, doc, ".uno:Undo", 1);
+    let (_, redo, _) = unchanged(o, "first draft title");
+    assert!(!redo.is_empty(), "redo survives a draft");
+    // 공식 LibreOffice의 PPTX 저장은 빈 덱에 "Delete slides" 항목을 남긴다(고친 sd는 남기지 않는다).
+    // 어느 쪽이든 화면 그대로 뜬다.
+    title(o, "saved title");
+    o.export(doc, "pptx").expect("save");
+    let (undo, _, parts) = unchanged(o, "saved title");
+    // 그 항목이 맨 위면 되돌리기는 글이 아니라 그것을 되돌린다.
+    let shown = if undo[0].contains("Delete slides") {
+        "saved title"
+    } else {
+        "first draft title"
+    };
+    step(o, doc, ".uno:Undo", 1);
+    assert_eq!(history(o, doc, ".uno:Undo").len(), undo.len() - 1);
+    assert!(o.info(doc).unwrap().parts >= parts);
+    unchanged(o, shown);
+}
+
+#[test]
+fn slide_drafts_leave_the_document_alone() {
+    in_child(
+        "engine_tests::slide_drafts_leave_the_document_alone",
+        slide_draft,
+    );
+}
+
+/// PPTX로 저장해도 되돌리기·다시 하기 목록과 슬라이드 수가 그대로다. 공식 LibreOffice는 배치를 쓰며
+/// 임시 슬라이드의 삭제를 기록해 다시 하기를 지우고, 다음 되돌리기가 빈 슬라이드를 더한다.
+fn pptx_save_history(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let o = &mut office;
+    let blank = create(o, "pptx");
+    // 배치 하나만 쓰는 여러 장짜리 덱.
+    let source = create(o, "pptx");
+    ok(
+        o,
+        source,
+        "insert_blocks",
+        json!({ "blocks": [
+            { "type": "heading", "level": 1, "text": "one" },
+            { "type": "heading", "level": 1, "text": "two" },
+            { "type": "heading", "level": 1, "text": "three" },
+        ] }),
+    );
+    let many = reopen(o, source, "pptx");
+    assert_eq!(o.info(many).unwrap().parts, 3);
+    for doc in [blank, many] {
+        let state = |o: &mut Office| {
+            (
+                history(o, doc, ".uno:Undo"),
+                history(o, doc, ".uno:Redo"),
+                o.info(doc).unwrap().parts,
+            )
+        };
+        let title = |o: &mut Office, text: &str| {
+            ok(
+                o,
+                doc,
+                "insert_blocks",
+                json!({ "slide": 1, "blocks": [{ "type": "heading", "level": 1, "text": text }] }),
+            );
+        };
+        title(o, "title kept");
+        title(o, "title undone");
+        step(o, doc, ".uno:Undo", 1);
+        let before = state(o);
+        assert!(!before.1.is_empty(), "there is something to redo");
+        o.export(doc, "pptx").expect("save");
+        o.export(doc, "pptx").expect("save again");
+        assert_eq!(state(o), before, "a save leaves the history alone");
+
+        // 저장 뒤 다시 하기와 되돌리기가 마지막 편집만 오간다.
+        step(o, doc, ".uno:Redo", 1);
+        assert!(exported(o, doc, "fodp").contains("title undone"));
+        o.export(doc, "pptx").expect("save");
+        step(o, doc, ".uno:Undo", 1);
+        let text = exported(o, doc, "fodp");
+        assert!(text.contains("title kept") && !text.contains("title undone"));
+        assert_eq!(o.info(doc).unwrap().parts, before.2);
+    }
+}
+
+/// 고친 sd 라이브러리를 담은 LibreOffice에서만 지나간다(apps/desktop/engine/macos/SOURCE.md):
+/// `DOORWEST_LIBREOFFICE=<그 앱> cargo test --lib -- --ignored pptx_save_leaves_the_history_alone`
+#[test]
+#[ignore = "needs the patched sd library"]
+fn pptx_save_leaves_the_history_alone() {
+    in_child(
+        "engine_tests::pptx_save_leaves_the_history_alone",
+        pptx_save_history,
+    );
+}

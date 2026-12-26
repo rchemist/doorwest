@@ -23,3 +23,7 @@
   기본 SVG→PDF 경로의 합성 굵게가 텍스트 검색·추출을 중복시키지 않게 하는 패치다.
   제품 경로 회귀는 `tests/cases/issue_6936_pdf_synthetic_bold.rs`, 한컴 및 음성 대조군 증적은
   `samples/issue6936/README.md`와 `mydocs/pr/assets/issue_6936/README.md`에 있다.
+
+- `src/render/image.rs`: 디코드할 수 없는 래스터 그림은 `InvalidImage`로 문서 전체를 실패시키지 않고 그 그림만
+  빼고 stderr에 경고를 남긴다. IDAT가 깨진 1×1 PNG를 담은 문서는 PDF를 아예 내보낼 수 없었다.
+  제품 경로 회귀는 `tests/cases/pdf_undecodable_image.rs`에서 확인한다.

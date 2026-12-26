@@ -80,7 +80,7 @@ export async function leavesUnlocked(tab: Tab, format: ExportFormat): Promise<bo
 }
 
 /** 암호가 빠지는 파일을 만들어도 되는지 사람에게 묻는다. */
-async function confirmUnlocked(tab: Tab, format: ExportFormat): Promise<boolean> {
+export async function confirmUnlocked(tab: Tab, format: ExportFormat): Promise<boolean> {
   if (!(await leavesUnlocked(tab, format))) return true;
   const choice = await confirmDialog({
     title: t('암호가 걸린 문서입니다'),

@@ -1,6 +1,6 @@
 # Windows 설치 파일을 공개 소스에서 만든다(손으로 실행할 때만). 릴리스에 올리지 않고 산출물로만 남긴다.
-# engine: 고친 LibreOffice의 sclo.dll 하나를 만든다(apps/desktop/engine/windows). 배포할 파일이 늘 이 실행에서 나오도록 캐시하지 않는다.
-# installer: 공식 LibreOffice에 그 파일을 얹어 NSIS 설치 파일을 만든다.
+# engine: 고친 LibreOffice의 sclo.dll·sdlo.dll을 만든다(apps/desktop/engine/windows). 배포할 파일이 늘 이 실행에서 나오도록 캐시하지 않는다.
+# installer: 공식 LibreOffice에 그 파일들을 얹어 NSIS 설치 파일을 만든다.
 name: manual-windows-installer
 
 on:
@@ -46,21 +46,21 @@ jobs:
           $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$msi`" /qn TARGETDIR=C:\lo-official"
           if ($p.ExitCode) { throw "msiexec /a failed: $($p.ExitCode)" }
           Remove-Item $msi
-      - name: Build sclo.dll
+      - name: Build sclo.dll and sdlo.dll
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           & powershell -ExecutionPolicy Bypass -File apps\desktop\engine\windows\build.ps1 -Official C:\lo-official -Out C:\lo-doorwest -Jobs 4
           if ($LASTEXITCODE) { throw "build.ps1 failed: $LASTEXITCODE" }
           New-Item -Force -ItemType Directory .ci-cache\engine | Out-Null
-          Copy-Item C:\lo-doorwest\program\sclo.dll .ci-cache\engine\
+          Copy-Item C:\lo-doorwest\program\sclo.dll, C:\lo-doorwest\program\sdlo.dll .ci-cache\engine\
       - shell: powershell
         run: |
-          "sclo.dll SHA-256 ``$((Get-FileHash .ci-cache\engine\sclo.dll).Hash.ToLower())``" >> $env:GITHUB_STEP_SUMMARY
+          Get-ChildItem .ci-cache\engine\*.dll | ForEach-Object { "$($_.Name) SHA-256 ``$((Get-FileHash $_).Hash.ToLower())``" } >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sclo
-          path: .ci-cache/engine/sclo.dll
+          name: lo-patch
+          path: .ci-cache/engine/*.dll
           include-hidden-files: true
           if-no-files-found: error
 
@@ -87,9 +87,9 @@ jobs:
       - if: inputs.engine
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: sclo
+          name: lo-patch
           path: .ci-cache/engine
-      - name: Put sclo.dll into the official LibreOffice
+      - name: Put the rebuilt DLLs into the official LibreOffice
         if: inputs.engine
         shell: powershell
         run: |
@@ -101,7 +101,7 @@ jobs:
           $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$msi`" /qn TARGETDIR=C:\lo-doorwest"
           if ($p.ExitCode) { throw "msiexec /a failed: $($p.ExitCode)" }
           Remove-Item $msi
-          Copy-Item .ci-cache\engine\sclo.dll C:\lo-doorwest\program\ -Force
+          Copy-Item .ci-cache\engine\sclo.dll, .ci-cache\engine\sdlo.dll C:\lo-doorwest\program\ -Force
           New-Item -ItemType Directory C:\lo-doorwest\doorwest-patch | Out-Null
           Copy-Item apps\desktop\engine\windows\* C:\lo-doorwest\doorwest-patch\
       - name: Build the installer

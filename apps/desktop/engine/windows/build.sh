@@ -1,5 +1,5 @@
 # build.ps1이 Cygwin bash로 부른다: build.sh <작업 폴더(C:/…)> <동시 작업 수> <공식 LibreOffice 폴더> <포크 주소> <커밋>
-# program/sclo.dll 하나만 LibreOffice의 정식 빌드 규칙(gbuild)과 옵션으로 만든다.
+# program/sclo.dll과 program/sdlo.dll만 LibreOffice의 정식 빌드 규칙(gbuild)과 옵션으로 만든다.
 set -e -o pipefail
 exec 2>&1
 WORK=$1; JOBS=$2; OFFICIAL=$(/usr/bin/cygpath -u "$3"); U=$(/usr/bin/cygpath -u "$WORK")
@@ -28,7 +28,7 @@ if [ "$(cat doorwest-commit 2>/dev/null)" != "$COMMIT" ]; then
   echo "$WORK/src is not $COMMIT; use another -Work folder"; exit 1
 fi
 
-# sc의 컴파일에 쓰이는 옵션은 공식 빌드와 같게 두고, sc가 쓰지 않는 것만 끈다.
+# sc와 sd의 컴파일에 쓰이는 옵션은 공식 빌드와 같게 두고, 둘이 쓰지 않는 것만 끈다.
 if [ ! -f config_host.mk ]; then
   cat > autogen.input <<OPT
 --host=x86_64-pc-cygwin
@@ -57,7 +57,7 @@ fi
 make.exe -r fetch
 
 # 다른 LibreOffice 라이브러리는 공식 DLL에서 만든 가져오기 라이브러리로 링크하고(-o: 이미 있는 것으로 친다),
-# sc가 헤더도 쓰지 않는 외부 라이브러리는 건너뛴다. 잘못 건너뛰면 컴파일이나 링크가 실패한다.
+# 둘이 헤더도 쓰지 않는 외부 라이브러리는 건너뛴다. 잘못 건너뛰면 컴파일이나 링크가 실패한다.
 W=$WORK/src/workdir; L=workdir/LinkTarget/Library; mkdir -p $L
 SKIP=
 lib() { cp "../ilib/$1.lib" "$L/$2.lib"; SKIP="$SKIP -o $W/LinkTarget/Library/$3.exports"; }
@@ -87,4 +87,4 @@ chmod -R +x ../python/tools
 export PYTHONUTF8=1
 # gbuild는 설정할 때의 PATH를 다시 쓴다. svidl이 공식 mergedlo.dll을 찾도록 덧붙인다.
 P=$(sed -n 's/^export PATH=//p' config_host.mk | tr -d '\r')
-make.exe -r -j"$JOBS" "PATH=$P;$(cygpath -m "$OFFICIAL")/program" PYTHON_FOR_BUILD=$WORK/python/tools/python.exe -f Makefile.gbuild $SKIP "$WORK/src/instdir/program/sclo.dll"
+make.exe -r -j"$JOBS" "PATH=$P;$(cygpath -m "$OFFICIAL")/program" PYTHON_FOR_BUILD=$WORK/python/tools/python.exe -f Makefile.gbuild $SKIP "$WORK/src/instdir/program/sclo.dll" "$WORK/src/instdir/program/sdlo.dll"

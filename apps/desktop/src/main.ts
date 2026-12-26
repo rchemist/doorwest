@@ -14,7 +14,7 @@ import { createCommandArea, type CommandArea } from './command-area';
 import type { OfficeCommandArea } from './office-command-area';
 import { HWP_FORMAT_TOGGLES, HWP_FORMAT_VALUES, HWP_TOOLBOX } from './commands';
 import { confirmDialog, notice, textDialog } from './dialog';
-import { pickSaveAs, runExport } from './export';
+import { confirmUnlocked, pickSaveAs, runExport } from './export';
 import { extensionOf, isCross } from './export-formats';
 import { Home, type HomeFacts } from './home';
 import type { HomeRecord } from './home-model';
@@ -718,6 +718,8 @@ async function saveTab(tab: Tab): Promise<boolean> {
   try {
     const pdf = tab.editor instanceof PdfEditor ? tab.editor : null;
     if (pdf?.isDirty() && (await pdf.breaksSignature())) return await askSigned(tab, pdf);
+    const office = tab.editor instanceof OfficeEditor ? tab.editor : null;
+    if (office?.isDirty() && office.savingLosesDiagrams) return await askDiagrams(tab, office);
     await writeTab(tab, 'save');
     return true;
   } catch (e) {
@@ -758,8 +760,32 @@ async function askSigned(tab: Tab, editor: PdfEditor): Promise<boolean> {
   return true;
 }
 
-/** 바깥 에이전트는 서명을 깨는 덮어쓰기를 하지 않는다. */
+// ── 되살린 슬라이드의 다이어그램 ─────────────────
+let askingDiagrams = false;
+/** ODP 보관본에서 되살린 내용을 원본에 쓰기 전에 사람이 고른다. */
+async function askDiagrams(tab: Tab, editor: OfficeEditor): Promise<boolean> {
+  if (askingDiagrams) return false;
+  askingDiagrams = true;
+  const choice = await confirmDialog({
+    title: t('원본의 다이어그램이 도형으로 바뀝니다'),
+    message: `${tab.record.name}\n\n${t('되살린 내용을 원본에 저장하면 다이어그램은 도형 묶음이 되고, 테마 글꼴과 쓰지 않는 레이아웃도 달라질 수 있습니다. 다른 이름으로 저장하면 원본은 그대로 남습니다.')}`,
+    buttons: [t('다른 이름으로 저장…'), t('덮어쓰기'), t('취소')],
+  });
+  askingDiagrams = false;
+  if (choice === 1) {
+    editor.acceptDiagramLoss();
+    return saveTab(tab);
+  }
+  return choice === 0 ? saveTabAs(tab) : false;
+}
+
+/** 바깥 에이전트는 서명을 깨거나 다이어그램을 잃는 덮어쓰기를 하지 않는다. */
 async function refuseSignedOverwrite(tab: Tab): Promise<void> {
+  if (tab.editor instanceof OfficeEditor && tab.editor.isDirty() && tab.editor.savingLosesDiagrams) {
+    throw new Error(
+      'Not saved: this deck was restored from a recovery copy and saving over the original would turn its diagrams into plain shapes. Nothing was written. Use save_as with a different path, or ask the user to save it.',
+    );
+  }
   if (tab.editor instanceof PdfEditor && tab.editor.isDirty() && (await tab.editor.breaksSignature())) {
     throw new Error(
       'Not saved: this PDF carries a digital signature that rewriting it would invalidate. Nothing was written. Use save_as with a different path, or ask the user to save it.',
@@ -784,6 +810,9 @@ async function saveTabAs(tab: Tab): Promise<boolean> {
     }
     const pdf = tab.editor instanceof PdfEditor ? tab.editor : null;
     if (pdf && samePath(target, tab.record.path)) return saveTab(tab);
+    if (tab.editor instanceof OfficeEditor && tab.editor.savingLosesDiagrams && samePath(target, tab.record.path)) {
+      return saveTab(tab);
+    }
     const breaks = (await pdf?.breaksSignature()) ?? false;
     await writeTabTo(tab, target);
     if (pdf && breaks) {
@@ -819,6 +848,7 @@ async function printTab(tab: Tab, mode: PrintMode): Promise<void> {
   try {
     let pdfPath: string | undefined;
     if (mode === 'pdf') {
+      if (!(await confirmUnlocked(tab, 'pdf'))) return;
       const base = tab.record.name.replace(/\.[^.]+$/, '') || tab.record.name;
       const picked = await pickPdfPath(`${base}.pdf`, folderOf(tab.record.path));
       if (!picked) return;
@@ -1112,8 +1142,10 @@ const recovery = new Recovery({
     try {
       const record = await openDocByPath(path);
       // 읽어 두어야 저장할 때 밖에서 바뀐 것을 안다.
-      await readDoc(record.id);
-      return await openRecord(record, bytes);
+      const disk = new Uint8Array(await readDoc(record.id));
+      const tab = await openRecord(record, bytes);
+      if (tab?.editor instanceof OfficeEditor) tab.editor.noteOriginal(disk);
+      return tab;
     } catch (e) {
       notice(errorText(e));
       return null;
