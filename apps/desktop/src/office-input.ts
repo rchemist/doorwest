@@ -223,6 +223,14 @@ export class DirtyState {
     this.edits += 1;
   }
 
+  /**
+   * 되돌리기·다시 실행을 보냈다. 슬라이드 엔진은 저장한 뒤의 되돌리기를 바뀜으로 알리지 않으므로
+   * 저장할 때까지 바뀜으로 둔다. 글·시트는 엔진의 알림을 따른다. `state`는 그 명령의 상태 알림.
+   */
+  historyMoved(slides: boolean, state: string | undefined): void {
+    if (slides && state !== 'disabled') this.hold();
+  }
+
   engineModified(modified: boolean): void {
     this.engine = modified;
     if (!modified) this.pending = false;

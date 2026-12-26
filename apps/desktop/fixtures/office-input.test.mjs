@@ -147,3 +147,27 @@ test('a restored document stays dirty until it is saved', () => {
   assert.equal(state.saved(state.mark()), true);
   assert.equal(state.dirty, false);
 });
+
+// 깨지면: 저장한 발표 자료를 되돌린 뒤 닫을 때 묻지 않아 변경을 잃는다.
+test('undo after a save makes a slide deck dirty although the engine says nothing', () => {
+  const after = (slides, state) => {
+    const dirty = new DirtyState();
+    dirty.edited();
+    dirty.saved(dirty.mark());
+    dirty.historyMoved(slides, state);
+    dirty.engineModified(false);
+    return dirty.dirty;
+  };
+  assert.equal(after(true, 'enabled'), true);
+  assert.equal(after(true, 'disabled'), false);
+  assert.equal(after(false, 'enabled'), false);
+});
+
+test('undo while a slide deck is being saved keeps it dirty', () => {
+  const dirty = new DirtyState();
+  dirty.edited();
+  const mark = dirty.mark();
+  dirty.historyMoved(true, 'enabled');
+  assert.equal(dirty.saved(mark), false);
+  assert.equal(dirty.dirty, true);
+});

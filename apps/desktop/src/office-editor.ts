@@ -1240,9 +1240,14 @@ export class OfficeEditor implements DocEditor {
       this.dirty.edited();
       this.reportDirty();
       this.contentChanged();
-    } else if (inputs.some((i) => i.type === 'uno' && (i.command === '.uno:Undo' || i.command === '.uno:Redo'))) {
-      this.historyMoves += 1;
-      this.contentChanged();
+    } else {
+      const move = inputs.find((i) => i.type === 'uno' && (i.command === '.uno:Undo' || i.command === '.uno:Redo'));
+      if (move?.type === 'uno') {
+        this.historyMoves += 1;
+        this.dirty.historyMoved(this.info?.docType === 'slides', this.states.get(move.command));
+        this.reportDirty();
+        this.contentChanged();
+      }
     }
     void officeInput(this.key, inputs).catch((error) => {
       void invoke('dw_log', { msg: `office_input_failed ${String(error)}` }).catch(() => {});
