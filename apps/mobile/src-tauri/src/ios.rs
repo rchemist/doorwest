@@ -568,6 +568,17 @@ pub fn system_lang() -> String {
     if first.trim().is_empty() { "ko".to_string() } else { first }
 }
 
+/// 이 앱이 Apple 칩 Mac에서 돌고 있는지. 못 읽으면 false.
+pub fn app_on_mac() -> bool {
+    let Some(class) = objc2::runtime::AnyClass::get(c"NSProcessInfo") else { return false };
+    // SAFETY: NSProcessInfo.processInfo(공유 객체)와 isiOSAppOnMac(BOOL, iOS 14 이상). 읽기만 한다.
+    unsafe {
+        let info: Retained<AnyObject> = msg_send![class, processInfo];
+        let known: bool = msg_send![&*info, respondsToSelector: objc2::sel!(isiOSAppOnMac)];
+        known && msg_send![&*info, isiOSAppOnMac]
+    }
+}
+
 /// StoreKit 프레임워크를 프로세스에 올린다(이미 올라 있으면 그대로). 시뮬레이터에서도 dyld가
 /// 런타임 루트 아래의 같은 경로를 찾는다.
 fn load_store_kit() -> bool {

@@ -797,6 +797,15 @@ async fn calendar_add(webview: tauri::Webview, title: String, date: String, note
     }
 }
 
+/// 아이폰·아이패드용 앱이 Mac(Apple 칩)에서 돌고 있는지. 다른 플랫폼은 false.
+#[tauri::command]
+fn ios_app_on_mac() -> bool {
+    #[cfg(target_os = "ios")]
+    return ios::app_on_mac();
+    #[cfg(not(target_os = "ios"))]
+    false
+}
+
 /// 읽어 주기를 이 기기에서 쓸 수 있는지. Android는 웹 화면의 DoorWestSpeech 다리(SpeechBridge.kt)를 쓰므로
 /// 여기서는 iOS(AVSpeechSynthesizer)만 true고, 다른 플랫폼은 false다.
 #[tauri::command]
@@ -1403,6 +1412,7 @@ pub fn run() {
             scan_clean,
             calendar_add,
             speak_supported,
+            ios_app_on_mac,
             speak,
             speak_stop,
             ai_save,

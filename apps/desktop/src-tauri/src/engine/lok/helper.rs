@@ -179,11 +179,12 @@ fn handle(
 ) -> Answer {
     let fail = |e: LokError| e.to_string();
     let office = match &request {
-        Request::Open { .. } | Request::Blank { .. } => started(slot, paths, writer),
+        Request::Warm | Request::Open { .. } | Request::Blank { .. } => started(slot, paths, writer),
         _ => slot.as_mut().ok_or(LokError("closed")),
     }
     .map_err(fail)?;
     match request {
+        Request::Warm => json_only(()),
         Request::Open { name } => {
             let t0 = Instant::now();
             let (key, info) = office.open(&data, &name).map_err(fail)?;

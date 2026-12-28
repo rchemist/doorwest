@@ -97,6 +97,7 @@ function mockTauri(arg) {
         case 'save_doc': docs.get(a.id).bytes = fromB64(a.b64); return `/docs/${a.id}`;
         case 'delete_doc': docs.delete(a.id); return null;
         case 'set_favorite': { const d = docs.get(a.id); if (d) d.meta.favorite = a.on; return null; }
+        case 'ios_app_on_mac': return !!arg.onMac;
         case 'list_folders': return [...folders.values()];
         case 'create_folder': {
           const name = trimName(a.name);
@@ -452,6 +453,43 @@ async function wrapSuite() {
       }
     }
   }
+}
+// ── Mac에서 켠 폰 앱: PC용 안내는 Mac에서만 뜨고, 받기는 언어에 맞는 홈페이지를 열고, 닫으면 다시 안 뜬다 ──
+async function macNoticeSuite() {
+  const shown = (page) => page.locator('#mac-notice').isVisible();
+  if (mine()) {
+    const { ctx, page } = await openWith('phone', { noDoc: true, home: true });
+    check('mac notice: hidden on a phone', !(await shown(page)));
+    await ctx.close();
+  }
+  for (const [locale, url] of [['ko-KR', 'https://rchemist.io/doorwest'], ['de-DE', 'https://rchemist.io/doorwest/en']]) {
+    if (!mine()) continue;
+    const { ctx, page } = await openWith(`mac ${locale}`, { noDoc: true, home: true, onMac: true, locale, width: locale === 'ko-KR' ? 1024 : 430 });
+    check(`mac notice ${locale}: shown on a Mac`, await shown(page));
+    await shot(page, `mac-notice-${locale}`);
+    await page.evaluate(() => {
+      const real = window.__TAURI_INTERNALS__.invoke;
+      window.__opened = [];
+      window.__TAURI_INTERNALS__.invoke = (cmd, a) => { if (cmd === 'plugin:opener|open_url') window.__opened.push(a.url); return real(cmd, a); };
+    });
+    await page.click('#mac-notice [data-act="get"]');
+    await page.waitForFunction(() => window.__opened.length > 0);
+    check(`mac notice ${locale}: opens the website`, (await page.evaluate(() => window.__opened[0])) === url);
+    await page.click('#mac-notice [data-act="close"]');
+    check(`mac notice ${locale}: closes`, !(await shown(page)));
+    await page.reload();
+    await page.waitForSelector('#home:not([hidden])', { timeout: 30000 });
+    await sleep(500);
+    check(`mac notice ${locale}: stays closed`, !(await shown(page)));
+    await ctx.close();
+  }
+}
+if (process.env.E2E_MACNOTICE_ONLY) {
+  await macNoticeSuite();
+  await browser.close(); server.closeAllConnections(); server.close();
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} passed`);
+  process.exit(failed.length ? 1 : 0);
 }
 if (process.env.E2E_WRAP_ONLY) {
   await wrapSuite();
@@ -3669,6 +3707,7 @@ if (mine()) {
 }
 
 await wrapSuite();
+await macNoticeSuite();
 
 await browser.close();
 server.closeAllConnections();

@@ -510,6 +510,7 @@ body.find-open.replace-open #pages { padding-top: calc(var(--tb) + 112px + env(s
      .fab:active 크기 변환(transform)과 부딪히지 않는다. */
   #home { align-items: center; }
   #home .home-head, #home .home-title, #home .recents, #home .empty { width: 100%; max-width: 720px; }
+  #home .mac-notice { width: calc(100% - 32px); max-width: 688px; }
   #home .fab { max-width: 720px; margin-left: auto; margin-right: auto; }
 
   /* 처음 켰을 때: 520px 카드. 건너뛰기는 열의 오른쪽 가장자리에 둔다. */
@@ -720,6 +721,13 @@ body.editing .office-xlsx .xlsx-sheet td { cursor: text; }
 .home-scroll { flex-grow: 1; overflow-y: auto; padding-bottom: calc(64px + 56px * var(--fs) + env(safe-area-inset-bottom)); }
 .home-scroll::-webkit-scrollbar { display: none; }
 .home-scroll .recents { overflow: visible; flex-grow: 0; }
+.mac-notice { margin: 8px 16px; padding: 14px 16px 4px; border-radius: 20px; background: var(--surface); }
+.mac-notice p { margin: 0; }
+.mac-notice .t { font-size: calc(16px * var(--fs)); font-weight: 600; }
+.mac-notice .s { margin-top: 4px; font-size: calc(14px * var(--fs)); line-height: calc(20px * var(--fs)); color: var(--ink2); }
+.mac-notice .acts { display: flex; gap: 20px; }
+.mac-notice .link { min-height: calc(44px * var(--fs)); font-size: calc(15px * var(--fs)); font-weight: 600; color: var(--accent-text); }
+.mac-notice .link.quiet { color: var(--ink2); }
 .fav-label { margin: 14px 24px 2px; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--ink2); }
 
 /* 행: 아래 깔린 지우기 칸과, 왼쪽으로 미는 앞면. 세로 스크롤은 시스템에 맡긴다(pan-y).

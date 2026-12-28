@@ -26,6 +26,7 @@ import { HistoryPanel } from './history-panel';
 import { searchTerms } from './compare-text';
 import { parseStudioId } from './menu-model';
 import { UnsupportedViewer, type DocEditor } from './editors';
+import { warmFormats } from './office-warm';
 import { isOfficeKind, officeBlank, type OfficeKind } from './office';
 import { OfficeEditor } from './office-editor';
 import { PdfEditor } from './pdf/pdf-editor';
@@ -41,6 +42,7 @@ import {
   pickPdfPath,
   pickSavePath,
   pendingOpenPaths,
+  recentList,
   readDoc,
   saveDoc,
   saveDocAs,
@@ -1259,6 +1261,18 @@ void (async () => {
   handleOpenPaths(pending);
   // 열 문서가 없으면 첫 HWP 문서를 빨리 열도록 예비 편집기를 바로 부팅한다.
   if (pending.length === 0) warmSpareHwp(300);
+  // 예비 HWP 부팅 뒤에 최근 사용한 Office 모듈만 올린다.
+  if (warmFormats(pending).length === 0) {
+    setTimeout(async () => {
+      try {
+        const recent = await recentList();
+        const formats = warmFormats(recent.map((record) => record.kind));
+        if (formats.length) await invoke('office_warm', { formats });
+      } catch (error) {
+        console.debug('DW office warm failed', error);
+      }
+    }, 2000);
+  }
   // 첫 화면이 홈이면 최근 문서로 바로 그린다(열 문서가 대기 중이면 그 탭이 앞에 온다).
   if (tabs.active() === null) void home.show();
 })();

@@ -684,5 +684,8 @@ const D: Record<string, string> = {
 "그대로 저장": "Trotzdem speichern",
 "사본": "Kopie",
 "사본에 저장했어요. 원본은 그대로예요": "In einer Kopie gespeichert. Das Original ist unverändert.",
+"Mac에서는 PC용 도어웨스트가 따로 있어요": "Für den Mac gibt es ein eigenes DoorWest",
+"지금 앱은 아이폰·아이패드용이에요. PC용은 홈페이지에서 무료로 받을 수 있어요.": "Diese App ist für iPhone und iPad. Die Computer-Version gibt es kostenlos auf unserer Website.",
+"PC용 받기": "Computer-Version laden",
 };
 export default D;

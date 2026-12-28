@@ -54,7 +54,7 @@ export async function bakePdf(o: {
   if (redactPages.size) {
     // 고친 것까지 적은 뒤 가린 쪽을 굳힌다(서명·글상자도 그림 안에 함께 남는다).
     const { redactPdf } = await import('./pdf-redact');
-    const { getDocument } = await import('pdfjs-dist');
+    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const task = getDocument({ data: res.bytes.slice() });
     try {
       const proxy = await task.promise;

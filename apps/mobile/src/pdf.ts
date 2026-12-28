@@ -1,9 +1,9 @@
 // PDF 보기(읽기 전용): PDF.js로 열어 HWP 화면과 같은 규칙으로 쪽을 만든다.
 // 화면에 가까운 쪽만 그리고 멀어지면 비트맵을 비워 메모리를 아낀다(drawPage/dropPage는 main.ts와 같은 모양).
 // 양식 칸 채우기·서명은 pdf-edit.ts가 이 모듈의 쪽 상태(pdfState)를 빌려 얹는다. 한국어 주석, 화면 문구는 조용한 종이 톤을 따른다.
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { invoke } from '@tauri-apps/api/core';
 import { t } from './i18n';
 import { thumbAfterFirstPage } from './thumbs.ts';

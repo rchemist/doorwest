@@ -169,7 +169,7 @@ fn replies_match_ids_events_carry_public_keys_and_a_closed_socket_is_a_crash() {
         // 셋째 요청은 답 없이 끊는다.
         Frame::read(&mut input).unwrap();
     });
-    let connection = client.adopt(mine, |_| Duration::MAX);
+    let connection = client.adopt(mine, |_| WAIT);
     let tile = connection.request(&Request::Info { key: 1 }, Vec::new());
     let other = connection.request(&Request::Info { key: 2 }, Vec::new());
     connection
@@ -200,7 +200,7 @@ fn replies_match_ids_events_carry_public_keys_and_a_closed_socket_is_a_crash() {
 
     // 새 세대의 번호는 죽은 문서의 번호와 겹치지 않는다.
     let (mine, _theirs) = Stream::pair().unwrap();
-    let next = client.adopt(mine, |_| Duration::MAX);
+    let next = client.adopt(mine, |_| WAIT);
     assert!(next.public_key(1) > below);
     let old = client.document(connection.public_key(1));
     assert_eq!(old.err().map(|e| e.0), Some("engine_crashed"));
@@ -856,4 +856,100 @@ fn lok_latency_helper() {
     });
     client.shutdown();
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn warm_failure_is_quiet_and_open_reconnects() {
+    let Some(app) = installed() else { return };
+    for hang in [false, true] {
+        let root = temp(if hang { "warm-hang" } else { "warm-crash" });
+        let (client, notices) = client(real(&app, &root));
+        let (mine, mut peer) = Stream::pair().unwrap();
+        let connection = client.adopt(mine, |_| Duration::from_millis(200));
+        let reader = std::thread::spawn(move || {
+            Frame::read(&mut peer).unwrap();
+            if hang {
+                assert!(Frame::read(&mut peer).is_err());
+            }
+        });
+        assert!(tauri::async_runtime::block_on(connection.warm(vec!["docx".into()])).is_err());
+        reader.join().unwrap();
+        let fresh = client.connect().unwrap();
+        assert_ne!(fresh.public_key(1), connection.public_key(1));
+        open(&fresh, &long_text(1), "test.fodt");
+        assert!(!notices.try_iter().any(|n| matches!(n, Notice::Stopped { .. })));
+        client.shutdown();
+        let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[test]
+fn first_open_with_and_without_warm() {
+    let Some(app) = installed() else { return };
+    let root = temp("first-open");
+    let (maker, _) = client(real(&app, &root));
+    let source = maker.connect().unwrap();
+    let formats = ["docx", "xlsx", "pptx"];
+    let fixtures = formats.map(|format| {
+        ask(&source, Request::Blank { format: format.into() }, Vec::new()).1
+    });
+    maker.shutdown();
+    for (format, bytes) in formats.into_iter().zip(fixtures) {
+        for warm in [false, true] {
+            let dir = root.join(format!("{format}-{warm}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            let (client, notices) = client(real(&app, &dir));
+            let start = Instant::now();
+            let connection = client.connect().unwrap();
+            if warm {
+                let modules = formats.map(String::from).to_vec();
+                tauri::async_runtime::block_on(connection.warm(modules.clone())).unwrap();
+                tauri::async_runtime::block_on(connection.warm(modules)).unwrap();
+            } else {
+                ask(&connection, Request::Warm, Vec::new());
+            }
+            let init = start.elapsed().as_millis();
+            assert!(notices.try_recv().is_err());
+            #[cfg(target_os = "macos")]
+            if warm {
+                let rss = Command::new("/bin/ps")
+                    .args(["-o", "rss=", "-p", &client.helper_pid().unwrap().to_string()])
+                    .output().unwrap();
+                println!("{format} idle rss KiB={}", String::from_utf8_lossy(&rss.stdout).trim());
+            }
+            let start = Instant::now();
+            let key = open(&connection, &bytes, &format!("fixture.{format}"));
+            println!("{format} warm={warm} init_or_warm_ms={init} first_open_ms={}", start.elapsed().as_millis());
+            ask(&connection, Request::Close { key }, Vec::new());
+            client.shutdown();
+        }
+    }
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn warm_yields_to_open_and_runs_once() {
+    let (client, _) = client(nothing(""));
+    let (mine, mut peer) = Stream::pair().unwrap();
+    let connection = client.adopt(mine, |_| WAIT);
+    let first = connection.clone();
+    let worker = std::thread::spawn(move || {
+        let warm = Frame::read(&mut peer).unwrap();
+        assert!(matches!(serde_json::from_slice(&warm.json), Ok(Request::Warm)));
+        let pending = first.request(&Request::Open { name: "a.docx".into() }, Vec::new());
+        for id in [warm.id, Frame::read(&mut peer).unwrap().id] {
+            Frame::new(Kind::Ok, id, &Value::Null, Vec::new())
+                .write(&mut peer)
+                .unwrap();
+        }
+        pending.blocking_wait().unwrap();
+        let last = Frame::read(&mut peer).unwrap();
+        assert!(matches!(serde_json::from_slice(&last.json), Ok(Request::Info { .. })));
+        Frame::new(Kind::Ok, last.id, &Value::Null, Vec::new()).write(&mut peer).unwrap();
+    });
+    let formats = vec!["docx".into()];
+    connection.warm(formats.clone()).await.unwrap();
+    connection.warm(formats).await.unwrap();
+    connection.request(&Request::Info { key: 1 }, Vec::new()).wait().await.unwrap();
+    worker.join().unwrap();
 }

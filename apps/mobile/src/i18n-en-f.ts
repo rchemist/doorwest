@@ -34,4 +34,7 @@ export const EN_F: Record<string, string> = {
 "만들기": "Create",
 "폴더": "Folders",
 "고르기|지우기": "Delete",
+"Mac에서는 PC용 도어웨스트가 따로 있어요": "There’s a separate DoorWest for computers",
+"지금 앱은 아이폰·아이패드용이에요. PC용은 홈페이지에서 무료로 받을 수 있어요.": "This app is made for iPhone and iPad. You can get the computer version free from our website.",
+"PC용 받기": "Get the computer version",
 };

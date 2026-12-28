@@ -626,33 +626,8 @@ fn step(office: &mut Office, key: u64, command: &str, times: u32) {
     }
 }
 
-/// Windows의 LibreOffice는 txt를 시스템 코드페이지로 내보낸다.
-#[cfg(windows)]
-fn ansi_text(bytes: &[u8]) -> String {
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn MultiByteToWideChar(
-            page: u32,
-            flags: u32,
-            from: *const u8,
-            from_len: i32,
-            to: *mut u16,
-            to_len: i32,
-        ) -> i32;
-    }
-    let mut wide = vec![0u16; bytes.len()];
-    let len = i32::try_from(bytes.len()).unwrap();
-    // SAFETY: 두 버퍼의 길이를 그대로 넘긴다. UTF-16 글자 수는 바이트 수를 넘지 않는다.
-    let used = unsafe { MultiByteToWideChar(0, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), len) };
-    String::from_utf16_lossy(&wide[..used as usize])
-}
-
 fn exported(office: &mut Office, key: u64, format: &str) -> String {
     let bytes = office.export(key, format).unwrap();
-    #[cfg(windows)]
-    if format == "txt" {
-        return ansi_text(&bytes);
-    }
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
@@ -1257,5 +1232,121 @@ fn pptx_save_leaves_the_history_alone() {
     in_child(
         "engine_tests::pptx_save_leaves_the_history_alone",
         pptx_save_history,
+    );
+}
+
+/// A1의 첫 구간 글꼴을 같은 셀 서식을 쓰는 숫자 C3에 적용하면 안 된다.
+fn xlsx_cell_font(app: &Path, root: &Path) {
+    use std::io::{Cursor, Read, Write};
+    use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
+
+    let mut office = start(app, root);
+    let blank = agent::blank(&mut office, "xlsx").unwrap();
+    let mut source = ZipArchive::new(Cursor::new(blank)).unwrap();
+    let mut book = ZipWriter::new(Cursor::new(Vec::new()));
+    for i in 0..source.len() {
+        let entry = source.by_index(i).unwrap();
+        let name = entry.name().unwrap().into_owned();
+        let body = match name.as_str() {
+            "xl/styles.xml" => {
+                r#"<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                <fonts count="3"><font><name val="Arial"/></font><font><name val="Calibri"/></font><font><name val="Malgun Gothic"/></font></fonts>
+                <cellStyleXfs count="1"><xf fontId="0"/></cellStyleXfs>
+                <cellXfs count="3"><xf fontId="0" xfId="0"/><xf fontId="1" xfId="0" applyFont="1"/><xf fontId="2" xfId="0" applyFont="1"/></cellXfs>
+                </styleSheet>"#
+            }
+            "xl/worksheets/sheet1.xml" => {
+                r#"<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                <sheetData>
+                <row r="1"><c r="A1" s="2" t="inlineStr"><is>
+                <r><rPr><rFont val="Calibri"/></rPr><t>한글</t></r>
+                <r><rPr><rFont val="Arial"/><b/></rPr><t>ABC</t></r></is></c></row>
+                <row r="2"><c r="B2" s="1" t="inlineStr"><is><t>서울</t></is></c></row>
+                <row r="3"><c r="C3" s="2"><v>42</v></c></row>
+                </sheetData>
+                </worksheet>"#
+            }
+            _ => {
+                book.raw_copy_file(entry).unwrap();
+                continue;
+            }
+        };
+        book.start_file(name, SimpleFileOptions::default()).unwrap();
+        book.write_all(body.as_bytes()).unwrap();
+    }
+    let bytes = book.finish().unwrap().into_inner();
+    let (key, _) = office.open(&bytes, "글꼴.xlsx").unwrap();
+    let saved = office.export(key, "xlsx").unwrap();
+    office.close(key);
+    let mut archive = ZipArchive::new(Cursor::new(saved)).unwrap();
+    let mut xml = |name: &str| {
+        let mut data = String::new();
+        archive
+            .by_name(name)
+            .unwrap()
+            .read_to_string(&mut data)
+            .unwrap();
+        data
+    };
+    let sheet = xml("xl/worksheets/sheet1.xml");
+    let styles = xml("xl/styles.xml");
+    let index = |tag: &str, attr: &str| {
+        tag.split_once('>')
+            .unwrap()
+            .0
+            .split_once(attr)
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap()
+            .parse::<usize>()
+            .unwrap()
+    };
+    let font_name = |cell: &str| {
+        let style = index(
+            sheet.split_once(&format!(r#"<c r="{cell}""#)).unwrap().1,
+            " s=\"",
+        );
+        let xf = styles
+            .split_once("<cellXfs")
+            .unwrap()
+            .1
+            .split("<xf ")
+            .nth(style + 1)
+            .unwrap();
+        let font = index(xf, "fontId=\"");
+        styles
+            .split("<font>")
+            .nth(font + 1)
+            .unwrap()
+            .split("</font>")
+            .next()
+            .unwrap()
+    };
+    for (cell, face) in [("B2", "Calibri"), ("C3", "Malgun Gothic")] {
+        let record = font_name(cell);
+        assert!(
+            record.contains(&format!(r#"<name val="{face}""#)),
+            "{cell} {record}"
+        );
+    }
+    let runs = xml("xl/sharedStrings.xml");
+    let korean = runs
+        .split_once("한글")
+        .unwrap()
+        .0
+        .rsplit_once("<r>")
+        .unwrap()
+        .1;
+    assert!(korean.contains(r#"<rFont val="Calibri""#), "{korean}");
+}
+
+#[test]
+#[ignore = "고친 scfilt 라이브러리가 필요하다"]
+fn xlsx_save_keeps_korean_cell_font() {
+    in_child(
+        "engine_tests::xlsx_save_keeps_korean_cell_font",
+        xlsx_cell_font,
     );
 }

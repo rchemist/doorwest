@@ -589,6 +589,7 @@ pub fn run() {
             lok::office_close,
             lok::office_agent,
             lok::office_render,
+            lok::office_warm,
             lok::office_blank
         ])
         .build(tauri::generate_context!())

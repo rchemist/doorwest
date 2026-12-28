@@ -46,6 +46,7 @@ import { findPdfSlots, type FillSlot, type PdfFillSlot } from './fill-match';
 import { suggestSendName } from './filename';
 import { openReportSheet } from './report';
 import { openExternal } from './external';
+import { showMacNotice } from './mac-notice';
 import { openAiHandoffSheet } from './ai-handoff-sheet';
 import { AI_SUMMARY_LIMIT, aiConfig, aiIsConnected, aiProviderName, aiSummaryPlan, aiSummarySystem, buildAiSendText } from './ai-client';
 import { openAiConfirmSheet } from './ai-ask';
@@ -1900,6 +1901,8 @@ async function openSample() {
   }
 }
 $('btn-sample-empty').addEventListener('click', () => void openSample());
+
+void showMacNotice($('mac-notice'), () => toast(t("외부 앱으로 열지 못했어요")));
 
 // ── 도어웨스트 정보 ─────────────────────────────────────────
 const CHEVRON = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';

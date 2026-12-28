@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>redact harness</title>
 <script type="module">
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { findPdfPii, redactPdf } from '/src/pdf-redact.ts';
 GlobalWorkerOptions.workerSrc = workerUrl;
 window.run = async (b64) => {

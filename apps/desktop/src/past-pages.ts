@@ -1,9 +1,9 @@
 // 지난 버전을 읽기 전용 쪽 그림으로 보여 준다. 형식마다 쪽을 그리는 길 하나만 둔다
 // (새 형식은 openPastPages에 가지 하나를 더한다).
 import '../../mobile/src/polyfills'; // PDF.js가 옛 WebKit에서도 돌게
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { HwpEditor } from './hwp-editor';
 import { isOfficeKind, officeClose, officeOpen, officePagePng } from './office';
 import { namespaceIds } from './print';

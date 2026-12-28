@@ -2,7 +2,7 @@
 // 글자 조각을 지우는 것은 pdf-lib로 확실하지 않으므로, 쪽 전체를 새 쪽(그림 한 장)으로 바꿔 보이지 않는 글자층까지 없앤다.
 // 번호 원문은 로그·화면에 남기지 않는다(개수와 쪽 번호만).
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { getDocument } from 'pdfjs-dist';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PDFDocument } from 'pdf-lib';
 import { findPii, maskPii, type PiiFinding } from './pii-find';
 import { relockPdf, unlockPdf } from './pdf-lock';

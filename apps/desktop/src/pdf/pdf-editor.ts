@@ -2,9 +2,9 @@
 // 고친 내용은 pdf-doc.ts의 상태에만 있고, 저장할 때 원본에 굽는다(pdf-save.ts — 쓰기 모듈은 폰 앱과 같다).
 // 쪽 위 좌표는 모두 pt이며 배율은 CSS 변수 --s 하나로 따라간다.
 import '../../../mobile/src/polyfills'; // PDF.js 글자 읽기가 옛 WebKit에서도 되게
-import { getDocument, GlobalWorkerOptions, TextLayer } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions, TextLayer } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { findPdfSlots, type PdfFieldInfo, type PdfFillSlot } from '../../../mobile/src/fill-match';
 import { pickFieldHint } from '../../../mobile/src/fill-words';
 import krFontUrl from '../../../mobile/src/fonts/NotoSansKR-Form.woff?url';

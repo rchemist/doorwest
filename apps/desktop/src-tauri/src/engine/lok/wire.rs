@@ -157,6 +157,7 @@ pub enum Input {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Request {
+    Warm,
     /// 바이너리: 문서 바이트.
     Open {
         name: String,
@@ -235,6 +236,7 @@ impl Request {
             Duration::from_secs(s)
         }
         match self {
+            Request::Warm => secs(10),
             Request::Open { .. } | Request::Blank { .. } => secs(120),
             Request::Export { .. } | Request::ExportPdf { .. } => secs(90),
             Request::Render { .. } | Request::Agent { .. } => secs(45),
@@ -303,6 +305,7 @@ mod tests {
                 inputs: Vec::new(),
             },
             Request::Close { key: 1 },
+            Request::Warm,
         ];
         for request in &sample {
             assert!(request.limit() >= Duration::from_secs(10), "{request:?}");

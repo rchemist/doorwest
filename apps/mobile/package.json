@@ -1,14 +1,14 @@
 {
   "name": "@doorwest/mobile",
   "private": true,
-  "version": "0.2.7",
+  "version": "0.2.8",
   "type": "module",
   "scripts": {
     "predev": "node scripts/build-dw-pptx.mjs",
     "dev": "vite",
     "prebuild": "node scripts/build-dw-pptx.mjs",
     "build": "tsc --noEmit && vite build",
-    "tauri": "tauri"
+    "tauri": "node ../../scripts/fetch-rhwp.mjs && tauri"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",

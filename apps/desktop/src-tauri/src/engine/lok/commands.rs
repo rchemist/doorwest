@@ -1,5 +1,5 @@
 //! Office 탭의 Tauri 명령. LOK은 엔진 도우미 프로세스(`helper.rs`)에만 올리고, 여기서는 요청을
-//! 넘기고 답을 받는다(`client.rs`). 도우미는 첫 Office 문서를 열 때 띄운다.
+//! 넘기고 답을 받는다(`client.rs`). 도우미는 예열하거나 첫 Office 문서를 열 때 띄운다.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -132,6 +132,39 @@ fn client(app: &AppHandle) -> LokResult<&'static Client> {
             }
         })
     }))
+}
+
+#[tauri::command]
+pub async fn office_warm(app: AppHandle, formats: Vec<String>) {
+    let mut modules = Vec::new();
+    for format in formats {
+        if !matches!(format.as_str(), "docx" | "xlsx" | "pptx") {
+            crate::log_dw("office warm invalid format");
+            return;
+        }
+        if !modules.contains(&format) {
+            modules.push(format);
+        }
+    }
+    if modules.is_empty() {
+        return;
+    }
+    let start = std::time::Instant::now();
+    let result = async {
+        let data = app.path().app_data_dir().map_err(|e| e.to_string())?.join("desktop");
+        if !library(&app_path(&data)).is_file() {
+            return Ok(());
+        }
+        let connection = client(&app)
+            .and_then(Client::connect)
+            .map_err(|e| e.to_string())?;
+        connection.warm(modules).await
+    }
+    .await;
+    if let Err(error) = result {
+        crate::log_dw(&format!("office warm failed: {error}"));
+    }
+    crate::log_dw(&format!("office warm ms={}", start.elapsed().as_millis()));
 }
 
 /// 열린 문서가 하나도 없었으면 `closed`.

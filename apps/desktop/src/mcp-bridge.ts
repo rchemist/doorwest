@@ -169,7 +169,8 @@ const TOOLS = [
   tool(
     'open_documents',
     'Start here. List the documents open in DoorWest, or open, save, save_as, export or close one. '
-      + 'list returns docId, name, format, path (null if never saved), dirty and active. '
+      + 'list returns docId, name, format, path (null if never saved), dirty and active; opening is '
+      + 'true while a document is still loading or waits for its password from the user. '
       + 'save writes to the existing file. save_as writes a new file the document then belongs to: '
       + '.hwpx/.hwp, .docx/.odt, .xlsx/.ods or .pptx/.odp by document family (.pdf writes a copy). '
       + 'HWP/HWPX can also become .docx and DOCX can become .hwpx: save_as then opens the result as a new document. '
@@ -379,6 +380,7 @@ async function describe(host: McpHost, tab: Tab): Promise<Record<string, unknown
     path: tab.record.path || null,
     dirty: await isDirty(tab),
     active: host.tabs.active() === tab,
+    ...(tab.editor instanceof HwpEditor && tab.editor.opening ? { opening: true } : {}),
   };
 }
 

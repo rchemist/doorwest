@@ -315,7 +315,7 @@ async function renderHwp(bytes: Uint8Array): Promise<ThumbSource | null> {
 }
 
 async function renderPdf(bytes: Uint8Array): Promise<ThumbSource | null> {
-  const { getDocument } = await import('pdfjs-dist');
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const task = getDocument({ data: bytes.slice() });
   try {
     const pdf = await task.promise; // 암호 PDF는 PasswordException → null(아이콘)

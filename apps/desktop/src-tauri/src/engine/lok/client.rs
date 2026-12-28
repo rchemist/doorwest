@@ -108,6 +108,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 struct Waiting {
     last: u64,
+    foreground: bool,
     replies: HashMap<u64, Due>,
     /// 도우미가 마지막으로 답한 때(없으면 연결한 때). 도우미는 요청을 차례로 하나씩
     /// 처리하므로, 줄 맨 앞의 요청은 그때부터 돌고 있다.
@@ -144,6 +145,7 @@ impl Default for Waiting {
     fn default() -> Self {
         Waiting {
             last: 0,
+            foreground: false,
             replies: HashMap::new(),
             free: Instant::now(),
             dead: false,
@@ -211,6 +213,10 @@ impl Connection {
                 while let Ok(frame) = Frame::read(&mut input) {
                     match frame.kind {
                         Kind::Event => {
+                            // 예열용 빈 문서의 알림은 화면의 대기 목록에 쌓지 않는다.
+                            if !lock(&shared.waiting).foreground {
+                                continue;
+                            }
                             let mut event = frame.value();
                             if let Some(key) = event["key"].as_u64() {
                                 event["key"] = (base + key).into();
@@ -247,10 +253,10 @@ impl Connection {
                         Kind::Request => break,
                     }
                 }
-                let lost: Vec<_> = {
+                let (lost, foreground) = {
                     let mut waiting = lock(&shared.waiting);
                     waiting.dead = true;
-                    waiting.replies.drain().collect()
+                    (waiting.replies.drain().collect::<Vec<_>>(), waiting.foreground)
                 };
                 shared.signal.notify_all();
                 for (_, due) in lost {
@@ -258,6 +264,9 @@ impl Connection {
                 }
                 if !quitting.load(Ordering::SeqCst) {
                     crate::log_dw("office helper stopped");
+                    if !foreground {
+                        return;
+                    }
                     notify(Notice::Stopped {
                         below: base + GENERATION,
                     });
@@ -294,11 +303,20 @@ impl Connection {
         request: &Request,
         reply: oneshot::Sender<Answer>,
         data: Vec<u8>,
+        expected: Option<u64>,
     ) -> LokResult<()> {
         let mut waiting = lock(&self.watch.waiting);
         if waiting.dead {
             let _ = reply.send(Err(crashed()));
             return Err(LokError("engine_crashed"));
+        }
+        // 번호 확인과 삽입을 같은 잠금 안에서 한다. 다른 요청이 앞서면 예열을 끝낸다.
+        if let Some(last) = expected {
+            if waiting.last != last {
+                return Ok(());
+            }
+        } else {
+            waiting.foreground = true;
         }
         waiting.last += 1;
         let id = waiting.last;
@@ -323,10 +341,25 @@ impl Connection {
         sent.map_err(|_| LokError("engine_crashed"))
     }
 
+    // 첫 요청만 예열을 시작할 수 있어 같은 연결에서는 한 번만 돈다.
+    pub async fn warm(&self, formats: Vec<String>) -> Result<(), String> {
+        let steps = std::iter::once(Request::Warm)
+            .chain(formats.into_iter().map(|format| Request::Blank { format }));
+        for (last, request) in steps.enumerate() {
+            let (reply, answer) = oneshot::channel();
+            self.enqueue(&request, reply, Vec::new(), Some(last as u64))
+                .map_err(|e| e.to_string())?;
+            // 다른 요청이 먼저 들어와 송신자가 사라졌으면 조용히 끝낸다.
+            let Ok(result) = answer.await else { break };
+            result?;
+        }
+        Ok(())
+    }
+
     /// 요청을 줄에 세운다. 답은 `Pending`으로 받는다.
     pub fn request(&self, request: &Request, data: Vec<u8>) -> Pending {
         let (reply, answer) = oneshot::channel();
-        let _ = self.enqueue(request, reply, data);
+        let _ = self.enqueue(request, reply, data, None);
         Pending(answer)
     }
 
@@ -334,7 +367,7 @@ impl Connection {
     /// 서고, 도우미는 짧은 답을 준다.
     pub fn post(&self, request: &Request) -> LokResult<()> {
         let (reply, _) = oneshot::channel();
-        self.enqueue(request, reply, Vec::new())
+        self.enqueue(request, reply, Vec::new(), None)
     }
 
     /// 도우미의 문서 번호를 앱의 번호로.

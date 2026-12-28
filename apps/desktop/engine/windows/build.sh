@@ -1,11 +1,11 @@
 # build.ps1이 Cygwin bash로 부른다: build.sh <작업 폴더(C:/…)> <동시 작업 수> <공식 LibreOffice 폴더> <포크 주소> <커밋>
-# program/sclo.dll과 program/sdlo.dll만 LibreOffice의 정식 빌드 규칙(gbuild)과 옵션으로 만든다.
+# program/sclo.dll, program/sdlo.dll, program/scfiltlo.dll만 LibreOffice의 정식 빌드 규칙(gbuild)과 옵션으로 만든다.
 set -e -o pipefail
 exec 2>&1
 WORK=$1; JOBS=$2; OFFICIAL=$(/usr/bin/cygpath -u "$3"); U=$(/usr/bin/cygpath -u "$WORK")
 REPO=$4 COMMIT=$5
 export PATH=$U/bin:/usr/bin:/cygdrive/c/Windows/System32:/cygdrive/c/Windows
-export HOME=$U TMP=$WORK/tmp TEMP=$WORK/tmp
+export HOME=$U TMP=$WORK/tmp TEMP=$WORK/tmp TMPDIR=$WORK/tmp
 # 한국어 Windows(코드 페이지 949)에서도 외부 라이브러리의 UTF-8 소스를 바르게 읽는다. LibreOffice 쪽은 원래 -utf-8이다.
 export CL=/utf-8
 chmod +x "$U/bin/make.exe"
@@ -28,7 +28,7 @@ if [ "$(cat doorwest-commit 2>/dev/null)" != "$COMMIT" ]; then
   echo "$WORK/src is not $COMMIT; use another -Work folder"; exit 1
 fi
 
-# sc와 sd의 컴파일에 쓰이는 옵션은 공식 빌드와 같게 두고, 둘이 쓰지 않는 것만 끈다.
+# sc·sd·scfilt의 컴파일에 쓰이는 옵션은 공식 빌드와 같게 두고, 세 라이브러리가 쓰지 않는 것만 끈다.
 if [ ! -f config_host.mk ]; then
   cat > autogen.input <<OPT
 --host=x86_64-pc-cygwin
@@ -54,10 +54,10 @@ PKG_CONFIG=/usr/bin/pkg-config
 OPT
   ./autogen.sh
 fi
-make.exe -r fetch
+make.exe -r -j"$JOBS" fetch
 
 # 다른 LibreOffice 라이브러리는 공식 DLL에서 만든 가져오기 라이브러리로 링크하고(-o: 이미 있는 것으로 친다),
-# 둘이 헤더도 쓰지 않는 외부 라이브러리는 건너뛴다. 잘못 건너뛰면 컴파일이나 링크가 실패한다.
+# 세 라이브러리가 헤더도 쓰지 않는 외부 라이브러리는 건너뛴다. 잘못 건너뛰면 컴파일이나 링크가 실패한다.
 W=$WORK/src/workdir; L=workdir/LinkTarget/Library; mkdir -p $L
 SKIP=
 lib() { cp "../ilib/$1.lib" "$L/$2.lib"; SKIP="$SKIP -o $W/LinkTarget/Library/$3.exports"; }
@@ -65,6 +65,7 @@ lib mergedlo imerged mergedlo.dll
 lib i18nlangtag ii18nlangtag i18nlangtag.dll
 lib clewlo iclew clewlo.dll
 lib orcus-parser iorcus-parser orcus-parser.dll
+lib orcus iorcus orcus.dll
 # 빌드 도구 svidl이 링크하는 둘은 공식 배포본에서 mergedlo.dll에 합쳐져 있다
 lib mergedlo icomphelper comphelper.dll
 lib mergedlo itl tllo.dll
@@ -87,4 +88,9 @@ chmod -R +x ../python/tools
 export PYTHONUTF8=1
 # gbuild는 설정할 때의 PATH를 다시 쓴다. svidl이 공식 mergedlo.dll을 찾도록 덧붙인다.
 P=$(sed -n 's/^export PATH=//p' config_host.mk | tr -d '\r')
-make.exe -r -j"$JOBS" "PATH=$P;$(cygpath -m "$OFFICIAL")/program" PYTHON_FOR_BUILD=$WORK/python/tools/python.exe -f Makefile.gbuild $SKIP "$WORK/src/instdir/program/sclo.dll" "$WORK/src/instdir/program/sdlo.dll"
+# orcus는 공식 DLL에 링크하므로 컴파일에 필요한 헤더만 푼다.
+if [ ! -f "$W/UnpackedTarball/liborcus.done" ]; then
+  make.exe -r -j"$JOBS" -f Makefile.gbuild "$W/UnpackedTarball/liborcus.done"
+fi
+# 이전 설정에 남은 시스템 임시 경로도 작업 폴더로 덮어쓴다.
+make.exe -r -j"$JOBS" "TMP=$WORK/tmp" "TMPDIR=$WORK/tmp" "PATH=$P;$(cygpath -m "$OFFICIAL")/program" PYTHON_FOR_BUILD=$WORK/python/tools/python.exe -f Makefile.gbuild $SKIP "$WORK/src/instdir/program/sclo.dll" "$WORK/src/instdir/program/sdlo.dll" "$WORK/src/instdir/program/scfiltlo.dll"

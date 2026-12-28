@@ -499,7 +499,8 @@ export class HwpEditor implements DocEditor {
 
   /** 250ms 늦게 오는 알림을 기다리지 않고 studio에 직접 묻는다(닫기 판정). */
   async isDirtyNow(): Promise<boolean> {
-    if (!this.studio || this.restored) return this.dirty;
+    // 여는 동안(암호 창 포함)에는 studio에 문서가 없어 물으면 실패한다.
+    if (!this.studio || this.loading || this.restored) return this.dirty;
     await this.savedNotice;
     return (await this.studio.getDocumentState()).dirty;
   }
