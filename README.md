@@ -17,7 +17,7 @@
 | 형식 | HWP·HWPX·DOCX·XLSX·PPTX를 고쳐 받은 형식 그대로 저장합니다. PDF는 폰과 PC에서 채우고 서명합니다. |
 | 서류 작성 | 폰에서 칸을 채우고, 내 정보와 서명·도장을 넣고, 주민등록번호를 가려 보냅니다. |
 | 종이 서류 | 폰 카메라로 찍어 PDF로 만들고 바로 서명합니다. |
-| AI | PC에서는 쓰고 있는 Claude Code·Codex를, 폰에서는 본인의 API 키를 연결합니다. 요금은 그 서비스의 기준을 따릅니다. |
+| AI | PC에서는 쓰고 있는 Claude Code·Codex나 내 컴퓨터·회사 서버의 로컬 LLM을, 폰에서는 본인의 API 키를 연결합니다. 요금은 그 서비스의 기준을 따릅니다. 로컬 LLM은 [따로 적은 안내](docs/local-llm.md)를 봐 주세요. |
 | 기기 | Android, iPhone·iPad, Mac, Windows |
 | 소스 코드 | MIT 라이선스로 공개합니다. |
 

@@ -75,6 +75,7 @@ const OP_LABELS: Record<string, () => string> = {
   insert_table: () => t('표 넣기'),
   edit_table: () => t('표 고치기'),
   set_cell_text: () => t('칸 글 바꾸기'),
+  set_cells: () => t('표 칸 채우기'),
   set_cell_size: () => t('칸 크기'),
   set_table_border: () => t('표 테두리'),
   set_header_footer: () => t('머리말·꼬리말'),

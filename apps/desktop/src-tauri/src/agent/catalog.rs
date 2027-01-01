@@ -14,6 +14,8 @@ pub enum AgentKind {
     Muse,
     /// z.ai GLM: Claude Code를 앱의 키 프록시(src/glm)에 붙여 띄운다.
     Glm,
+    /// 로컬 LLM: 앱의 실행 파일이 `--local-agent`로 모델 서버와 이야기한다(src/local).
+    Local,
 }
 
 impl AgentKind {
@@ -23,6 +25,7 @@ impl AgentKind {
             Some("agy") => Self::Agy,
             Some("muse") => Self::Muse,
             Some("glm") => Self::Glm,
+            Some("local") => Self::Local,
             _ => Self::Claude,
         }
     }
@@ -48,6 +51,7 @@ impl AgentKind {
             Self::Agy => "agy",
             Self::Muse => "muse",
             Self::Glm => "glm",
+            Self::Local => "local",
         }
     }
 
@@ -58,6 +62,8 @@ impl AgentKind {
             Self::Codex => (0, 177, 0),
             Self::Agy => (1, 5, 0),
             Self::Muse => (1, 4, 0),
+            // 앱 자신이라 판을 가리지 않는다.
+            Self::Local => (0, 0, 0),
         }
     }
 
@@ -107,6 +113,7 @@ pub fn args(kind: AgentKind, codex_home: &Path, agy_home: &Path) -> Vec<String> 
             ]);
             args
         }
+        AgentKind::Local => owned(&[crate::local::AGENT_ARG]),
         AgentKind::Muse => owned(&["acp", "--disable-write", "--disable-shell"]),
         AgentKind::Codex => {
             let mut args = owned(&["app-server"]);
@@ -142,6 +149,7 @@ mod tests {
             AgentKind::Agy,
             AgentKind::Muse,
             AgentKind::Glm,
+            AgentKind::Local,
         ] {
             assert_eq!(AgentKind::parse(Some(kind.id())), kind);
         }

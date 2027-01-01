@@ -8,6 +8,7 @@ import { openAbout } from './about';
 import { openAgentsDialog } from './agents-dialog';
 import { macMenu, menuKind, readMenus } from './app-menu';
 import { openGlmSettings } from './glm-settings';
+import { openLocalSettings } from './local-settings';
 import { bindMail } from './ai-mail';
 import { AiPanel } from './ai-panel';
 import { createCommandArea, type CommandArea } from './command-area';
@@ -1093,7 +1094,7 @@ async function onMenu(id: string): Promise<void> {
       await openAgentsDialog();
       break;
     case 'settings':
-      await openGlmSettings();
+      await openGlmSettings(undefined, () => void openLocalSettings((added) => void aiPanel.localChanged(added)));
       break;
     case 'licenses':
       await showLicenses();
@@ -1142,6 +1143,7 @@ const home = new Home(homeEl, {
   ask: (text, files) => aiPanel.ask(text, files),
   agentName: () => aiPanel.choiceName,
   agentId: () => aiPanel.choiceId,
+  agentProfile: () => aiPanel.choiceProfile,
   openAgentSettings: () => void openAgentsDialog(),
   recovery: () => recovery.banner(),
 });

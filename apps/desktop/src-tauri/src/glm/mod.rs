@@ -19,6 +19,8 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, State};
 
 use crate::log_dw;
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) use keys::{KeyStore, Keychain};
 use pool::{lock, KeyStatus};
 #[cfg(any(target_os = "macos", windows))]
 use proxy::Config;

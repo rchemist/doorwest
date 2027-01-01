@@ -4,7 +4,7 @@
 import { isWindows, shortcutLabel } from './platform';
 import { invoke } from '@tauri-apps/api/core';
 
-import { AGENTS, agent as agentApi, type AgentInfo, type PickedFile } from './ai-client';
+import { AGENTS, agent as agentApi, type AgentInfo, type LocalKind, type PickedFile } from './ai-client';
 import { notice } from './dialog';
 import {
   FORMAT_FILTERS,
@@ -49,6 +49,7 @@ export interface HomeHooks {
   /** AI 패널에서 지금 고른 에이전트 이름. */
   agentName(): string;
   agentId(): AgentInfo['id'];
+  agentProfile(): string | null;
   openAgentSettings(): void;
   /** 저장하지 못한 문서 목록. 없으면 null. */
   recovery(): HTMLElement | null;
@@ -138,10 +139,10 @@ const NEW_TILES: ReadonlyArray<{ kind: NewKind; edge: string; name: () => string
 
 const PAPER_KIND: Record<NewKind, string> = { hwpx: 'hwpx', docx: 'docx', xlsx: 'xlsx', pptx: 'pptx' };
 
-type AgentRow = { id: AgentInfo['id']; name: string; state: 'checking' | 'ready' | 'not-installed' | 'needs-update' | 'no-key' };
+type AgentRow = { id: AgentInfo['id']; name: string; state: 'checking' | 'ready' | 'not-installed' | 'needs-update' | 'no-key' | LocalKind };
 /** 처음 켠 화면에 올리는 에이전트(GLM은 키가 있을 때만 끼운다). */
 /** 이름표 글자(제품 이름의 머리글자, Codex는 X). */
-const LOGO_LETTER: Partial<Record<AgentInfo['id'], string>> = { claude: 'C', codex: 'X', agy: 'A', muse: 'M', glm: 'G' };
+const LOGO_LETTER: Partial<Record<AgentInfo['id'], string>> = { claude: 'C', codex: 'X', agy: 'A', muse: 'M', glm: 'G', local: 'L' };
 const LISTED_AGENTS: ReadonlyArray<AgentInfo['id']> = ['claude', 'codex', 'agy', 'muse'];
 
 export class Home {
@@ -273,7 +274,7 @@ export class Home {
 
   private checkAgentDot(epoch: number): void {
     void agentApi
-      .status(this.hooks.agentId())
+      .status(this.hooks.agentId(), this.hooks.agentProfile())
       .then((s) => {
         if (epoch !== this.epoch) return;
         this.agentDot = s.state === 'ready' ? 'ready' : 'off';
@@ -786,5 +787,7 @@ function agentStateText(state: AgentRow['state']): string {
       return t('업데이트 필요');
     case 'no-key':
       return t('키가 필요함');
+    default:
+      return t('설정을 확인해 주세요');
   }
 }

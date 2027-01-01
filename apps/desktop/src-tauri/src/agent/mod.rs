@@ -39,7 +39,7 @@ use crate::log_dw;
 use backend::Backend;
 use catalog::AgentKind;
 pub(crate) use launch::write_private;
-use launch::Language;
+pub(crate) use launch::Language;
 use locate::Located;
 use profiles::Profile;
 use protocol::{Message, Protocol};
@@ -257,7 +257,27 @@ impl AgentState {
             .map(str::to_string)
     }
 
+    /// 고른 모델 서버. 서버가 꺼졌거나 모델이 없으면 띄우기 전에 그 종류를 낸다.
+    fn local_target(&self, id: Option<&str>) -> Result<Value, String> {
+        let server = id
+            .and_then(|id| crate::local::servers::find(&self.app_data, id))
+            .ok_or("local-none")?;
+        let target = crate::local::servers::target(&server)?;
+        tauri::async_runtime::block_on(crate::local::find::alive(&target))?;
+        serde_json::to_value(target).map_err(|_| "crashed".into())
+    }
+
     fn locate(&self, kind: AgentKind) -> Located {
+        if kind == AgentKind::Local {
+            // 앱 자신이 에이전트다.
+            return match std::env::current_exe() {
+                Ok(path) => Located::Ready {
+                    path,
+                    version: env!("CARGO_PKG_VERSION").into(),
+                },
+                Err(_) => Located::NotInstalled,
+            };
+        }
         let path = self.user_path(kind);
         locate::locate(kind, path.as_deref(), &env::system_env(), &self.home)
     }
@@ -312,13 +332,16 @@ impl AgentState {
         let mut judged = shared.clone();
         judged.push(self.app_data.clone());
         let mut ruled = shared;
-        ruled.extend(["desktop", "mcp", "glm"].map(|d| self.app_data.join(d)));
+        ruled.extend(["desktop", "mcp", "glm", "local"].map(|d| self.app_data.join(d)));
         (judged, ruled)
     }
 
     /// 도는 세션을 돌려주거나 새로 띄운다. 오류는 화면이 아는 종류 이름.
     fn profile(&self, kind: AgentKind, id: Option<&str>) -> Result<Option<Profile>, String> {
-        let Some(id) = id else { return Ok(None) };
+        // 로컬 LLM의 id는 계정이 아니라 더해 둔 모델이다.
+        let Some(id) = id.filter(|_| kind != AgentKind::Local) else {
+            return Ok(None);
+        };
         let found = profiles::find(&self.root(), kind, id);
         found.map(Some).ok_or_else(|| "no-profile".into())
     }
@@ -365,6 +388,10 @@ impl AgentState {
             pending: Mutex::default(),
         });
         host.emit(serde_json::json!({ "type": "status", "state": "starting" }));
+        let target = match kind {
+            AgentKind::Local => Some(self.local_target(profile_id)?),
+            _ => None,
+        };
         let program = match self.locate(kind) {
             Located::Ready { path, .. } => path,
             Located::NeedsUpdate { .. } => return Err("needs-update".into()),
@@ -440,6 +467,7 @@ impl AgentState {
                 token,
                 language,
                 resume: resume.as_ref().map(|r| r.session_id.clone()),
+                target,
             };
             // agy는 계정(프로필)마다 앱이 만든 `--gemini-dir`을 쓴다.
             let agy_home = profile_dir
@@ -533,7 +561,7 @@ impl AgentState {
     }
 }
 
-fn uuid() -> Result<String, getrandom::Error> {
+pub(crate) fn uuid() -> Result<String, getrandom::Error> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b)?;
     b[6] = (b[6] & 0x0f) | 0x40;
@@ -552,7 +580,7 @@ fn uuid() -> Result<String, getrandom::Error> {
 // ── 명령 ───────────────────────────────────────
 #[derive(Serialize)]
 pub struct Status {
-    /// not-installed · needs-update · no-key(GLM) · ready
+    /// not-installed · needs-update · no-key(GLM) · local-*(로컬 LLM) · ready
     state: &'static str,
     version: Option<String>,
     working: bool,
@@ -583,13 +611,31 @@ async fn blocking<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub async fn agent_status(app: AppHandle, agent: Option<String>) -> Result<Status, String> {
+pub async fn agent_status(
+    app: AppHandle,
+    agent: Option<String>,
+    profile: Option<String>,
+) -> Result<Status, String> {
     let kind = AgentKind::parse(agent.as_deref());
     blocking(move || {
         let mut status = status_of(&app.state::<AgentState>(), kind);
         let ready = kind == AgentKind::Glm && status.state == "ready";
         if ready && !tauri::async_runtime::block_on(crate::glm::has_keys(&app)) {
             status.state = "no-key";
+        }
+        if kind == AgentKind::Local {
+            let found = app.state::<AgentState>().local_target(profile.as_deref());
+            if let Err(problem) = found {
+                status.state = match problem.as_str() {
+                    "local-none" => "local-none",
+                    "local-no-model" => "local-no-model",
+                    "local-no-tools" => "local-no-tools",
+                    "local-denied" => "local-denied",
+                    "local-remote" => "local-remote",
+                    "local-key" => "local-key",
+                    _ => "local-off",
+                };
+            }
         }
         Ok(status)
     })
@@ -946,7 +992,10 @@ mod home_tests {
             json!({"k": "user", "text": "  일정표\n열 너비를   맞춰 줘 "}),
             json!({"k": "tool", "name": "x", "text": "y", "ok": true, "denied": false}),
         ];
-        assert_eq!(last_request(&entries).as_deref(), Some("일정표 열 너비를 맞춰 줘"));
+        assert_eq!(
+            last_request(&entries).as_deref(),
+            Some("일정표 열 너비를 맞춰 줘")
+        );
         let long = json!({"k": "user", "text": "가".repeat(120)});
         let clipped = last_request(&[long]).unwrap();
         assert_eq!(clipped.chars().count(), 81);

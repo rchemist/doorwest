@@ -1376,6 +1376,12 @@ textarea.ai-other {
   color: inherit;
   font: inherit;
 }
+.glm-form input[type='password'] {
+  flex: 0 1 130px;
+}
+.ai-where {
+  padding: 4px 12px;
+}
 .glm-hint {
   color: var(--text-dim);
   font-size: 12px;

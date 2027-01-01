@@ -21,6 +21,7 @@ import { openProfiles } from './ai-profiles';
 import { renderMarkdown } from './ai-markdown';
 import { TerminalPane } from './ai-terminal';
 import { glmKeys, openGlmSettings } from './glm-settings';
+import { localModels, localProblem, openLocalSettings, whereText, type LocalModel } from './local-settings';
 import { currentLang, t, tx } from './i18n';
 import { svg } from './icons';
 import type { LateWrite } from './mcp-bridge';
@@ -92,8 +93,13 @@ function errorText(kind: ErrorKind, { name }: AgentInfo): string {
       return tx('{agent}에서 요청을 처리하지 못했습니다', { agent: name });
     case 'crashed':
       return tx('{agent} 실행이 예상하지 않게 끝났습니다', { agent: name });
+    default:
+      return localProblem(kind) ?? tx('{agent}에서 요청을 처리하지 못했습니다', { agent: name });
   }
 }
+
+/** 흐름에 세울 수 있는 에이전트. 로컬 LLM은 모델을 하나 골라야 해서 뺀다. */
+const FLOW_AGENTS = AGENTS.filter((each) => each.id !== 'local');
 
 /** 도구 인자에서 변경 항목의 한 줄 요약(Rust protocol::summary와 같은 모양). */
 function writeSummary(args: Record<string, unknown>): ToolSummary {
@@ -110,12 +116,16 @@ const GLM_WINDOWS: Record<string, () => string> = {
   '1mo': () => t('월간 한도'),
 };
 const GLM_POLL_MS = 30_000;
+const QUIET_SECONDS = 10;
 
 export class AiPanel {
   /** 상태 막대에 끼우는 구독 한도 표시. 알림이 온 적 없으면 비어 있다. */
   readonly usage = el('span', 'ai-usage');
   private usageRows = new Map<string, HTMLElement>();
   private notice = el('div', 'ai-notice');
+  /** 로컬 LLM을 쓰는 동안: 문서가 가는 곳. */
+  private where = el('div', 'ai-detail ai-where');
+  private locals: LocalModel[] = [];
   private log = el('div', 'ai-log');
   /** 새 글을 따라 바닥으로 내려갈지(ai-follow). */
   private follow = true;
@@ -137,6 +147,7 @@ export class AiPanel {
   /** 지난 대화를 이미 다시 그렸다. */
   private restored = false;
   private working = false;
+  private lastEvent = 0;
   private starting = false;
   private progressLabel: string | null = null;
   private glmOption: HTMLOptionElement | null = null;
@@ -189,6 +200,7 @@ export class AiPanel {
     );
 
     this.notice.hidden = true;
+    this.where.hidden = true;
     this.busyLine.hidden = true;
     this.log.setAttribute('aria-live', 'polite');
     this.log.addEventListener('scroll', () => {
@@ -233,6 +245,7 @@ export class AiPanel {
 
     element.replaceChildren(
       head,
+      this.where,
       modes,
       this.flowForm,
       this.mail.element,
@@ -244,6 +257,9 @@ export class AiPanel {
     );
     void agent.listen((event) => this.on(event));
     window.setInterval(() => void this.showGlmUsage(), GLM_POLL_MS);
+    window.setInterval(() => {
+      if (this.chosen.id === 'local' && this.working) this.showBusy();
+    }, 1000);
     void this.restore();
   }
 
@@ -273,6 +289,10 @@ export class AiPanel {
 
   get choiceId(): AgentInfo['id'] {
     return this.chosen.id;
+  }
+
+  get choiceProfile(): string | null {
+    return this.profile;
   }
 
   /** 이어 갈 수 있는 지난 대화를 보이게 연다. 그 대화의 에이전트·프로필이 지금 고른 것과 다르면 맞춘다. */
@@ -308,7 +328,7 @@ export class AiPanel {
   private buildFlowForm(): void {
     this.flowForm.hidden = true;
     const pick = (select: HTMLSelectElement, label: string, chosen: AgentInfo['id']): HTMLLabelElement => {
-      for (const each of AGENTS) {
+      for (const each of FLOW_AGENTS) {
         const option = el('option', '', each.name);
         option.value = each.id;
         select.append(option);
@@ -475,10 +495,10 @@ export class AiPanel {
     void this.showGlmUsage();
     const timer = setTimeout(() => this.setProgress(t('연결 확인 중')), 300);
     try {
-      const chosen = this.chosen;
-      const status = await agent.status(chosen.id);
+      const { chosen, profile } = this;
+      const status = await agent.status(chosen.id, profile);
       // 확인하는 사이에 다른 에이전트를 골랐다.
-      if (chosen !== this.chosen) return;
+      if (chosen !== this.chosen || profile !== this.profile) return;
       if (status.state === 'ready') this.notice.hidden = true;
       else this.showNotice(status.state, status.version);
     } catch {
@@ -495,6 +515,9 @@ export class AiPanel {
     const row = el('div', 'ai-buttons');
     if (kind === 'no-key') {
       row.append(button(t('GLM 설정 열기'), () => this.openGlmSettings(), true));
+    }
+    if (this.chosen.id === 'local') {
+      row.append(button(t('로컬 LLM 설정 열기'), () => this.openLocalSettings(), true));
     }
     if (kind === 'not-installed') {
       card.append(
@@ -570,7 +593,8 @@ export class AiPanel {
       return;
     }
     const kind = reason as ErrorKind;
-    if (kind === 'not-installed' || kind === 'needs-update' || kind === 'no-key') this.showNotice(kind, null);
+    const known = ['not-installed', 'needs-update', 'no-key'].includes(kind) || localProblem(kind) !== null;
+    if (known) this.showNotice(kind, null);
     else this.showNotice('crashed', null);
   }
 
@@ -659,10 +683,18 @@ export class AiPanel {
 
   private async fillPicker(): Promise<void> {
     const profiles: Profile[] = await agent.profiles().catch(() => []);
+    this.locals = await localModels().catch(() => []);
     this.glmOption = null;
     this.select.replaceChildren();
     for (const each of AGENTS) {
-      const option = el('option', '', each.name);
+      if (each.id === 'local') {
+        for (const model of this.locals) {
+          const own = el('option', '', model.name);
+          own.value = `local:${model.id}`;
+          this.select.append(own);
+        }
+      }
+      const option = el('option', '', each.id === 'local' ? t('로컬 LLM 추가…') : each.name);
       option.value = each.id;
       this.select.append(option);
       if (each.id === 'glm') this.glmOption = option;
@@ -676,9 +708,12 @@ export class AiPanel {
     this.select.value = value;
     // 고른 프로필을 지웠으면 그 에이전트의 기본 계정으로 돌아간다.
     if (this.select.value !== value) {
-      this.select.value = this.chosen.id;
-      this.choose(this.chosen.id);
+      // 지운 로컬 모델은 돌아갈 기본 계정이 없다.
+      const next = this.chosen.id === 'local' ? AGENTS[0].id : this.chosen.id;
+      this.select.value = next;
+      this.choose(next);
     }
+    this.showWhere();
     void this.showGlmUsage();
   }
 
@@ -696,7 +731,30 @@ export class AiPanel {
         if (!keys.length) this.openGlmSettings();
       });
     }
+    this.showWhere();
+    if (this.chosen.id === 'local' && !this.profile) this.openLocalSettings();
     void this.reset();
+  }
+
+  private showWhere(): void {
+    const model = this.chosen.id === 'local' ? this.locals.find((each) => each.id === this.profile) : undefined;
+    this.where.hidden = !model;
+    this.where.textContent = model ? whereText(model) : '';
+  }
+
+  /** 더한 모델이 있으면 바로 고른다. */
+  private openLocalSettings(): void {
+    void openLocalSettings((added) => void this.localChanged(added));
+  }
+
+  async localChanged(added: string | null): Promise<void> {
+    await this.fillPicker();
+    if (added) {
+      this.select.value = `local:${added}`;
+      this.choose(this.select.value);
+    } else {
+      void this.check();
+    }
   }
 
   private openGlmSettings(): void {
@@ -726,8 +784,18 @@ export class AiPanel {
   }
 
   private showBusy(): void {
+    const quiet = Math.floor((Date.now() - this.lastEvent) / 1000);
+    // 로컬 LLM은 긴 글을 읽거나 서버가 붐비면 몇 분씩 말이 없다.
+    const waiting = this.chosen.id === 'local' && this.working && quiet >= QUIET_SECONDS;
     const label =
-      this.progressLabel ?? (this.working ? t('작업 중') : this.starting ? t('연결하는 중') : null);
+      this.progressLabel ??
+      (waiting
+        ? tx('모델의 답을 기다리는 중 ({n}초). 문서가 길거나 서버가 붐비면 오래 걸립니다', { n: quiet })
+        : this.working
+          ? t('작업 중')
+          : this.starting
+            ? t('연결하는 중')
+            : null);
     this.busyLine.hidden = label === null;
     (this.busyLine.lastElementChild as HTMLElement).textContent = label ?? '';
     this.stopBtn.hidden = !this.working && !this.flow;
@@ -749,6 +817,7 @@ export class AiPanel {
 
   // ── 이벤트 ─────────────────────────────────────
   private on(event: AgentEvent): void {
+    this.lastEvent = Date.now();
     this.watchFlow(event);
     switch (event.type) {
       case 'status':

@@ -1,6 +1,7 @@
 // AI 패널이 Rust 에이전트 층(src-tauri/src/agent)과 주고받는 모양. 명령 호출과 `agent-event`.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { t } from './i18n';
 
 /** 패널에서 고르는 에이전트. 앞의 것이 기본이다. 이름은 제품 이름이라 번역하지 않는다. */
 export const AGENTS = [
@@ -9,6 +10,16 @@ export const AGENTS = [
   { id: 'agy', name: 'Antigravity', command: 'agy', setup: 'https://antigravity.google/docs', update: 'agy update' },
   { id: 'glm', name: 'GLM', command: 'claude', setup: 'https://code.claude.com/docs/en/setup', update: 'claude update' },
   { id: 'muse', name: 'Muse', command: 'muse', setup: 'https://dev.meta.ai', update: 'muse update' },
+  // 앱이 모델 서버와 직접 이야기한다(src-tauri/src/local). 프로필 자리에 더해 둔 모델의 id가 온다.
+  {
+    id: 'local',
+    get name() {
+      return t('로컬 LLM');
+    },
+    command: '',
+    setup: '',
+    update: '',
+  },
 ] as const;
 
 export type AgentInfo = (typeof AGENTS)[number];
@@ -23,8 +34,20 @@ export interface Profile {
   dir: string;
 }
 
+/** 로컬 LLM의 실패(글은 local-settings.ts `localProblem`). */
+export type LocalKind =
+  | 'local-none'
+  | 'local-off'
+  | 'local-no-model'
+  | 'local-too-long'
+  | 'local-no-tools'
+  | 'local-denied'
+  | 'local-lost'
+  | 'local-key'
+  | 'local-remote';
+
 export interface AgentStatus {
-  state: 'not-installed' | 'needs-update' | 'no-key' | 'ready';
+  state: 'not-installed' | 'needs-update' | 'no-key' | LocalKind | 'ready';
   version: string | null;
   working: boolean;
 }
@@ -54,6 +77,7 @@ export interface Question {
 }
 
 export type ErrorKind =
+  | LocalKind
   | 'not-installed'
   | 'needs-update'
   | 'no-key'
@@ -123,7 +147,8 @@ export interface PickedFile {
 }
 
 export const agent = {
-  status: (id: AgentInfo['id']) => invoke<AgentStatus>('agent_status', { agent: id }),
+  status: (id: AgentInfo['id'], profile: string | null = null) =>
+    invoke<AgentStatus>('agent_status', { agent: id, profile }),
   send: (input: SendInput, id: AgentInfo['id'], profile: string | null) =>
     invoke<{ messageId: number; queued: boolean }>('agent_send', { ...input, agent: id, profile }),
   interrupt: () => invoke<void>('agent_interrupt'),

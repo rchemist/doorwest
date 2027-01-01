@@ -1,5 +1,6 @@
 // 내장 MCP 서버(src-tauri/src/mcp)의 웹뷰 쪽: 도구 정의를 알리고, `mcp-call`을 탭과 studio로 돌려
 // MCP CallToolResult로 답한다. 도구 설명·결과는 모델이 읽는 영어라 번역하지 않는다.
+import { MAX_CELLS, fillCells, occupiedRefusal, pageNote, type Cell } from './fill-cells';
 import { conversionLosses, exportPaths, exportTab, leavesUnlocked, resolveTarget } from './export';
 import { exportFormats, extensionOf, isCross, lossNotes, saveAsFormats, type ExportFormat } from './export-formats';
 import { en } from './i18n-en';
@@ -56,7 +57,7 @@ interface ToolResult {
 
 const EDIT_OPS = [
   'replace_text', 'fill_field', 'insert_paragraphs', 'format_text', 'format_paragraph', 'insert_table',
-  'delete_paragraph', 'set_list', 'apply_style', 'edit_table', 'set_cell_text', 'set_header_footer',
+  'delete_paragraph', 'set_list', 'apply_style', 'edit_table', 'set_cell_text', 'set_cells', 'set_header_footer',
   'insert_footnote', 'replace_all', 'format_cell', 'page_setup', 'set_table_border', 'set_cell_size',
   'insert_hyperlink', 'add_bookmark', 'insert_equation', 'set_columns', 'insert_textbox', 'insert_shape',
   'new_page_number', 'set_page_border', 'insert_field', 'set_chart_data', 'set_style_format',
@@ -171,7 +172,7 @@ const TOOLS = [
     'Start here. List the documents open in DoorWest, or open, save, save_as, export or close one. '
       + 'list returns docId, name, format, path (null if never saved), dirty and active; opening is '
       + 'true while a document is still loading or waits for its password from the user. '
-      + 'save writes to the existing file. save_as writes a new file the document then belongs to: '
+      + 'save writes to the existing file: only when the user asked to save. save_as writes a new file the document then belongs to: '
       + '.hwpx/.hwp, .docx/.odt, .xlsx/.ods or .pptx/.odp by document family (.pdf writes a copy). '
       + 'HWP/HWPX can also become .docx and DOCX can become .hwpx: save_as then opens the result as a new document. '
       + 'export writes a copy and leaves the document alone: the other format of the family, .docx (from HWP/HWPX), '
@@ -265,6 +266,7 @@ const TOOLS = [
   tool(
     'doc_edit',
     'Change existing content with one editing operation (one undo step). Read first to learn where. '
+      + 'To fill several cells of a table or form, use op set_cells once per table. '
       + 'The args schema of every op comes from doc_guide {topic:"ops"} — read it before first use.',
     { docId, op: { type: 'string', enum: EDIT_OPS }, args: { type: 'object', description: 'Input of the op.' }, expectedChangeSeq, mode },
     ['docId', 'op', 'args'],
@@ -529,9 +531,13 @@ function runStudio(host: McpHost, args: Args, name: string, input: Args, writes:
     const options: AgentToolCallOptionsV1 = {};
     if (args.mode === 'apply' || args.mode === 'propose') options.mode = args.mode;
     if (typeof args.expectedChangeSeq === 'number') options.expectedChangeSeq = args.expectedChangeSeq;
+    const studio = tab.editor instanceof OfficeEditor ? null : (await studioOf(tab)).studio;
+    const pages = async () => (writes && studio ? (await studio.getDocumentState()).pageCount : 0);
+    const pagesBefore = await pages();
     const result = tab.editor instanceof OfficeEditor
       ? await officeTool(tab.editor, name, input, options)
-      : await agentToolsOf((await studioOf(tab)).studio).call(name, input, options);
+      : await agentToolsOf(studio!).call(name, input, options);
+    const pagesAfter = result.applied ? await pages() : pagesBefore;
     // 글만 모델과 AI 패널에 넘기는 클라이언트(agy)도 변경 번호를 보게 마지막 줄에 싣는다.
     const seq = JSON.stringify({
       applied: result.applied,
@@ -539,7 +545,7 @@ function runStudio(host: McpHost, args: Args, name: string, input: Args, writes:
       changeSeqAfter: result.changeSeqAfter,
     });
     const reply: ToolResult = {
-      content: [{ type: 'text', text: `${result.content}\n${seq}` }],
+      content: [{ type: 'text', text: `${result.content}${pageNote(pagesBefore, pagesAfter)}\n${seq}` }],
       isError: result.isError,
       structuredContent: {
         ok: result.ok,
@@ -548,7 +554,8 @@ function runStudio(host: McpHost, args: Args, name: string, input: Args, writes:
         changeSeqBefore: result.changeSeqBefore,
         changeSeqAfter: result.changeSeqAfter,
         ...(result.proposal ? { proposal: result.proposal } : {}),
-        content: result.content,
+        ...(studio && writes ? { pagesBefore, pagesAfter } : {}),
+        content: `${result.content}${pageNote(pagesBefore, pagesAfter)}`,
       },
     };
     const { applied, changeSeqBefore, changeSeqAfter } = result;
@@ -708,6 +715,70 @@ const OP_NOTES: Record<string, string> = {
     + 'with doc_edit op format_paragraph.',
 };
 
+// ── 표 여러 칸 ──────────────────────────────────
+/** 앱이 `set_cell_text`를 이어 불러 돌리는 연산: 양식의 표를 칸마다 부르지 않고 한 번에 채운다. */
+const SET_CELLS = {
+  tool: 'doc_edit',
+  op: 'set_cells',
+  description: 'Set the text of many cells of one table in one call (HWP and HWPX). Prefer this over repeated '
+    + 'set_cell_text calls when you fill a form or a table. Works for empty cells; the look of each cell stays. '
+    + 'The heading row is row 1. If a cell already has text, nothing is written unless overwrite is true.',
+  argsSchema: {
+    type: 'object',
+    properties: {
+      find: { type: 'string', description: 'Exact text inside a cell you do not change (a header), to identify the table.' },
+      occurrence: { type: 'integer', minimum: 1, description: 'Which match, counting from 1, when find occurs more than once.' },
+      cells: {
+        type: 'array', minItems: 1, maxItems: MAX_CELLS,
+        items: {
+          type: 'object',
+          properties: {
+            row: { type: 'integer', minimum: 1, description: 'Row number, 1-based.' },
+            column: { type: 'integer', minimum: 1, description: 'Column number, 1-based.' },
+            text: { type: 'string', description: 'New text for the whole cell. No line breaks.' },
+          },
+          required: ['row', 'column', 'text'],
+          additionalProperties: false,
+        },
+      },
+      overwrite: { type: 'boolean', description: 'Replace cells that already have text. Default false.' },
+    },
+    required: ['find', 'cells'],
+    additionalProperties: false,
+  },
+};
+
+async function setCells(host: McpHost, args: Args): Promise<ToolResult> {
+  const { find, occurrence, cells, overwrite } = (args.args ?? {}) as Args;
+  if (!Array.isArray(cells) || cells.length === 0 || cells.length > MAX_CELLS) {
+    throw new Error(`cells must be a list of 1 to ${MAX_CELLS} {row, column, text}.`);
+  }
+  const where = { find, ...(occurrence === undefined ? {} : { occurrence }) };
+  if (overwrite !== true) {
+    // 쓰지 않고 떠보면 칸에 있던 글이 나온다. 여기서 안 되는 칸은 아래에서 제 까닭으로 알린다.
+    const held: string[] = [];
+    for (const cell of cells as Cell[]) {
+      const look = await runStudio(host, { ...args, mode: 'propose' }, 'set_cell_text', { ...where, ...cell }, false);
+      const proposal = look.structuredContent?.proposal as { removed?: string } | undefined;
+      held.push(proposal?.removed ?? '');
+    }
+    const refusal = occupiedRefusal(cells as Cell[], held);
+    if (refusal) return fail(refusal);
+  }
+  const { merged, done } = await fillCells(cells as Cell[], (cell, first) =>
+    runStudio(
+      host,
+      first ? args : { ...args, expectedChangeSeq: undefined },
+      'set_cell_text',
+      { ...where, ...cell },
+      true,
+    ),
+  );
+  const late = done.map((reply) => lateRecords.get(reply)).filter((each) => each !== undefined);
+  if (late.length) lateRecords.set(merged, (tool, input) => late.forEach((each) => each(tool, input)));
+  return merged;
+}
+
 async function guide(host: McpHost, args: Args): Promise<ToolResult> {
   if (args.topic === 'workflow') return { content: [{ type: 'text', text: WORKFLOW_GUIDE }] };
   if (args.topic !== 'ops') throw new Error('topic must be "workflow" or "ops".');
@@ -721,6 +792,7 @@ async function guide(host: McpHost, args: Args): Promise<ToolResult> {
       description: description + (OP_NOTES[name] ?? ''),
       argsSchema: inputSchema,
     }));
+  ops.splice(ops.findIndex((each) => each.op === 'set_cell_text') + 1, 0, SET_CELLS);
   return { content: [{ type: 'text', text: JSON.stringify(ops) }] };
 }
 
@@ -745,6 +817,7 @@ async function run(host: McpHost, name: string, args: Args): Promise<ToolResult>
     case 'doc_write':
       return runStudio(host, args, 'insert_blocks', rest(args, 'expectedChangeSeq', 'mode'), true);
     case 'doc_edit':
+      if (args.op === 'set_cells' && args.mode !== 'propose') return setCells(host, args);
       return runStudio(host, args, opArg(args, EDIT_OPS), (args.args ?? {}) as Args, true);
     case 'doc_command': {
       const op = opArg(args, COMMAND_OPS);
