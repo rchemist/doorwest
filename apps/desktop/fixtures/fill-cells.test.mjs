@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fillCells, pageNote } from '../src/fill-cells.ts';
+import { fillCells, occupiedRefusal, pageNote } from '../src/fill-cells.ts';
 
 const reply = (seq, applied = true, content = 'ok') => ({
   content: [{ type: 'text', text: content }],
@@ -42,4 +42,12 @@ test('a changed page count is told once', () => {
   assert.equal(pageNote(1, 1), '');
   assert.equal(pageNote(undefined, undefined), '');
   assert.match(pageNote(1, 2), /now has 2 pages \(1 before/);
+});
+
+test('cells that already hold text stop the whole call', () => {
+  assert.equal(occupiedRefusal(cells, ['', ' ', '']), null);
+  assert.equal(occupiedRefusal(cells, ['1', '', '']), null);
+  const text = occupiedRefusal(cells, ['보고 날짜', '', '']);
+  assert.match(text, /^Nothing was written: .*row 1, column 2 holds "보고 날짜"\. /);
+  assert.doesNotMatch(text, /row 2, column 2/);
 });

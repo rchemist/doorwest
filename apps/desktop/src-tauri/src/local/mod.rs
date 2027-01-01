@@ -6,6 +6,7 @@
 //! (redirect)은 따르지 않는다 — 화면에 적은 곳이 아닌 데로 문서가 가지 않게.
 
 mod agent;
+mod calc;
 mod chat;
 pub mod find;
 pub mod servers;

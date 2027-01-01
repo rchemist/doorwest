@@ -303,7 +303,7 @@ fn a_model_gets_only_the_tools_it_can_use() {
             .map(|t| t["function"]["name"].as_str().unwrap().to_string())
             .collect()
     };
-    assert_eq!(names(false, false), ["doc_read", "ask_user"]);
+    assert_eq!(names(false, false), ["doc_read", "ask_user", "calculate"]);
     assert_eq!(
         names(true, true),
         [
@@ -311,7 +311,8 @@ fn a_model_gets_only_the_tools_it_can_use() {
             "doc_render",
             "mail_send",
             "task_update",
-            "ask_user"
+            "ask_user",
+            "calculate"
         ]
     );
 }
@@ -430,4 +431,18 @@ fn calls_without_an_index_stay_apart() {
         .map(|c| c.name)
         .collect();
     assert_eq!(names, ["a", "b"]);
+}
+
+#[test]
+fn sums_are_exact_and_rounded_for_the_model() {
+    let text = super::calc::answer("(4,200 − 3880) ÷ 3880 × 100");
+    assert!(text.contains("one decimal: 8.2, two decimals: 8.25, whole: 8"), "{text}");
+    assert!(super::calc::answer("1.25").contains("one decimal: 1.3"));
+    assert!(super::calc::answer("1.005").contains("two decimals: 1.01"));
+    assert!(super::calc::answer("-(2+3)*4").contains("= -20 ("));
+    assert!(super::calc::answer("950-1050").contains("= -100 ("));
+    for bad in ["1/0", "", "2+", "(1", "abc", "1.2.3", "2 3)"] {
+        assert!(super::calc::evaluate(bad).is_err(), "{bad}");
+    }
+    assert!(super::calc::evaluate(&"(".repeat(300)).is_err());
 }

@@ -28,6 +28,7 @@ const MAX_ATTACHED: usize = 60_000;
 const TOOL_WAIT: Duration = Duration::from_secs(330);
 const HISTORY: &str = "conversation.json";
 const ASK: &str = "ask_user";
+const CALCULATE: &str = "calculate";
 const REMOVED: &str =
     "[This earlier result was removed to save space. Call the tool again if you need it.]";
 
@@ -111,6 +112,18 @@ pub fn tools_for(listed: &[Value], mail: bool, vision: bool) -> Vec<Value> {
                 },
             }},
             "required": ["questions"],
+        },
+    }}));
+    out.push(json!({ "type": "function", "function": {
+        "name": CALCULATE,
+        "description": "Work out sums, differences, percentages and ratios exactly. Use it for every number that is not written in a document. Example: [\"(4200-3880)/3880*100\", \"4200/4120*100\"].",
+        "parameters": {
+            "type": "object",
+            "properties": { "expressions": {
+                "type": "array", "minItems": 1, "maxItems": 40,
+                "items": { "type": "string", "description": "Numbers with + - * / and parentheses." },
+            }},
+            "required": ["expressions"],
         },
     }}));
     out
@@ -399,6 +412,19 @@ impl Chat {
         };
         if call.name == ASK {
             return (self.ask(&args, waiting).await, Vec::new(), true);
+        }
+        if call.name == CALCULATE {
+            let lines: Vec<String> = args["expressions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(40)
+                .filter_map(|e| e.as_str().map(super::calc::answer))
+                .collect();
+            return match lines.is_empty() {
+                true => ("Give expressions, a list of texts.".into(), Vec::new(), false),
+                false => (lines.join("\n"), Vec::new(), true),
+            };
         }
         if !self
             .tools

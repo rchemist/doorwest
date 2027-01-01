@@ -1,6 +1,6 @@
 // 내장 MCP 서버(src-tauri/src/mcp)의 웹뷰 쪽: 도구 정의를 알리고, `mcp-call`을 탭과 studio로 돌려
 // MCP CallToolResult로 답한다. 도구 설명·결과는 모델이 읽는 영어라 번역하지 않는다.
-import { MAX_CELLS, fillCells, pageNote, type Cell } from './fill-cells';
+import { MAX_CELLS, fillCells, occupiedRefusal, pageNote, type Cell } from './fill-cells';
 import { conversionLosses, exportPaths, exportTab, leavesUnlocked, resolveTarget } from './export';
 import { exportFormats, extensionOf, isCross, lossNotes, saveAsFormats, type ExportFormat } from './export-formats';
 import { en } from './i18n-en';
@@ -721,7 +721,8 @@ const SET_CELLS = {
   tool: 'doc_edit',
   op: 'set_cells',
   description: 'Set the text of many cells of one table in one call (HWP and HWPX). Prefer this over repeated '
-    + 'set_cell_text calls when you fill a form or a table. Works for empty cells; the look of each cell stays.',
+    + 'set_cell_text calls when you fill a form or a table. Works for empty cells; the look of each cell stays. '
+    + 'The heading row is row 1. If a cell already has text, nothing is written unless overwrite is true.',
   argsSchema: {
     type: 'object',
     properties: {
@@ -740,6 +741,7 @@ const SET_CELLS = {
           additionalProperties: false,
         },
       },
+      overwrite: { type: 'boolean', description: 'Replace cells that already have text. Default false.' },
     },
     required: ['find', 'cells'],
     additionalProperties: false,
@@ -747,16 +749,28 @@ const SET_CELLS = {
 };
 
 async function setCells(host: McpHost, args: Args): Promise<ToolResult> {
-  const { find, occurrence, cells } = (args.args ?? {}) as Args;
+  const { find, occurrence, cells, overwrite } = (args.args ?? {}) as Args;
   if (!Array.isArray(cells) || cells.length === 0 || cells.length > MAX_CELLS) {
     throw new Error(`cells must be a list of 1 to ${MAX_CELLS} {row, column, text}.`);
+  }
+  const where = { find, ...(occurrence === undefined ? {} : { occurrence }) };
+  if (overwrite !== true) {
+    // 쓰지 않고 떠보면 칸에 있던 글이 나온다. 여기서 안 되는 칸은 아래에서 제 까닭으로 알린다.
+    const held: string[] = [];
+    for (const cell of cells as Cell[]) {
+      const look = await runStudio(host, { ...args, mode: 'propose' }, 'set_cell_text', { ...where, ...cell }, false);
+      const proposal = look.structuredContent?.proposal as { removed?: string } | undefined;
+      held.push(proposal?.removed ?? '');
+    }
+    const refusal = occupiedRefusal(cells as Cell[], held);
+    if (refusal) return fail(refusal);
   }
   const { merged, done } = await fillCells(cells as Cell[], (cell, first) =>
     runStudio(
       host,
       first ? args : { ...args, expectedChangeSeq: undefined },
       'set_cell_text',
-      { find, ...(occurrence === undefined ? {} : { occurrence }), ...cell },
+      { ...where, ...cell },
       true,
     ),
   );
