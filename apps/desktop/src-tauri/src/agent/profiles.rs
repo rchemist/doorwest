@@ -26,7 +26,7 @@ impl AgentKind {
             Self::Claude => Some("CLAUDE_CONFIG_DIR"),
             Self::Codex => Some("CODEX_HOME"),
             Self::Muse => Some("XDG_CONFIG_HOME"),
-            Self::Agy | Self::Glm => None,
+            Self::Agy | Self::Glm | Self::Local => None,
         }
     }
 }

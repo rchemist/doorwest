@@ -6,9 +6,12 @@
 mod agent;
 mod convert;
 mod drafts;
+#[cfg(feature = "drive")]
+mod drive;
 mod engine;
 mod glm;
 mod home;
+mod local;
 mod mcp;
 mod print;
 mod proc;
@@ -420,6 +423,20 @@ pub fn run_lok_helper(args: impl IntoIterator<Item = std::ffi::OsString>) -> i32
 }
 
 pub const LOK_HELPER_ARG: &str = lok::HELPER_ARG;
+pub const LOCAL_AGENT_ARG: &str = local::AGENT_ARG;
+
+/// `--local-agent`: 모델 서버와 이야기하는 에이전트(src/local).
+pub fn run_local_agent() -> i32 {
+    local::run_agent()
+}
+
+fn context() -> tauri::Context {
+    #[allow(unused_mut)]
+    let mut context = tauri::generate_context!();
+    #[cfg(feature = "drive")]
+    drive::separate(&mut context);
+    context
+}
 
 pub fn run() {
     webview::prepare_env();
@@ -487,6 +504,8 @@ pub fn run() {
             if let Err(e) = glm::start(app.handle()) {
                 log_dw(&format!("glm start failed: {e}"));
             }
+            #[cfg(feature = "drive")]
+            drive::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -575,6 +594,11 @@ pub fn run() {
             glm::glm_key_add,
             glm::glm_key_remove,
             glm::glm_models_set,
+            local::servers::local_models,
+            local::servers::local_models_found,
+            local::servers::local_models_at,
+            local::servers::local_model_add,
+            local::servers::local_model_remove,
             lok::office_open,
             lok::office_info,
             lok::office_set_part,
@@ -590,9 +614,11 @@ pub fn run() {
             lok::office_agent,
             lok::office_render,
             lok::office_warm,
-            lok::office_blank
+            lok::office_blank,
+            #[cfg(feature = "drive")]
+            drive::drive_out
         ])
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("error while building tauri application")
         .run(|_app, event| match &event {
             RunEvent::Exit => {

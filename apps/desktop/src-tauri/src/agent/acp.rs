@@ -39,6 +39,11 @@ fn new_session(rpc: &Rpc) -> Value {
     if rpc.setup.kind == AgentKind::Agy {
         params["_meta"] = json!({ "antigravity": { "systemPrompt": { "append": rpc::instructions(rpc.setup.language) } } });
     }
+    if let Some(target) = &rpc.setup.target {
+        params["_meta"] = json!({ "doorwest": {
+            "target": target, "system": crate::local::system(rpc.setup.language),
+        }});
+    }
     params
 }
 

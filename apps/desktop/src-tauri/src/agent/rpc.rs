@@ -34,6 +34,8 @@ pub struct Setup {
     pub language: Language,
     /// 이어 갈 공급자 세션 id.
     pub resume: Option<String>,
+    /// 로컬 LLM의 모델 서버(주소·모델·키). stdin으로만 전한다.
+    pub target: Option<Value>,
 }
 
 /// 답을 선로에 어떤 모양으로 돌려줄지.
@@ -57,6 +59,8 @@ pub struct Field {
     pub kind: String,
     /// (화면 글, 보낼 값)
     pub choices: Vec<(String, Value)>,
+    /// 고르는 질문에 딸린 직접 입력 칸(agy의 "Other"). 고를 것에 없는 답은 이 칸으로 보낸다.
+    pub other: Option<String>,
 }
 
 /// 에이전트가 하려는 일. 선로가 알아낸 것을 공통 정책에 넣는다.
@@ -386,7 +390,8 @@ impl Rpc {
             Reply::Form(fields) => {
                 let content: Map<String, Value> = fields
                     .iter()
-                    .filter_map(|f| Some((f.key.clone(), field_value(f, text_of(&f.question)?)?)))
+                    .filter_map(|f| Some(field_content(f, text_of(&f.question)?)))
+                    .flatten()
                     .collect();
                 (!content.is_empty()).then(|| {
                     respond(
@@ -519,12 +524,56 @@ fn field_value(field: &Field, answer: &str) -> Option<Value> {
     }
 }
 
+/// 답 하나를 form의 칸들로. 고를 것에 없는 글은 딸린 직접 입력 칸에 넣는다.
+pub fn field_content(field: &Field, answer: &str) -> Vec<(String, Value)> {
+    let value = |answer: &str| field_value(field, answer).map(|v| (field.key.clone(), v));
+    let Some(other) = &field.other else {
+        return value(answer).into_iter().collect();
+    };
+    let listed = |text: &str| field.choices.iter().any(|(shown, _)| shown == text);
+    if listed(answer) {
+        return value(answer).into_iter().collect();
+    }
+    if field.kind != "array" {
+        return vec![(other.clone(), answer.into())];
+    }
+    let (picked, typed): (Vec<&str>, Vec<&str>) = answer.split(", ").partition(|p| listed(p));
+    let mut content = Vec::new();
+    if !picked.is_empty() {
+        content.extend(value(&picked.join(", ")));
+    }
+    if !typed.is_empty() {
+        content.push((other.clone(), typed.join(", ").into()));
+    }
+    content
+}
+
+/// 앞의 고르는 질문에 딸린 직접 입력 칸인가.
+fn is_other(key: &str, prop: &Value, before: Option<&Field>) -> bool {
+    let plain = prop["type"].as_str().unwrap_or("string") == "string"
+        && ["enum", "oneOf", "anyOf"].iter().all(|k| prop[*k].is_null());
+    let Some(before) = before.filter(|f| plain && f.other.is_none() && !f.choices.is_empty()) else {
+        return false;
+    };
+    before.kind != "boolean"
+        && (["__other", "_custom", "_other"]
+            .iter()
+            .any(|tail| key.strip_suffix(tail) == Some(before.key.as_str()))
+            || prop["title"].as_str().is_some_and(|t| t.trim() == "Other"))
+}
+
 /// elicitation form의 `requestedSchema`를 질문과 답 칸으로.
 pub fn form(message: &str, schema: &Value) -> (Vec<Value>, Vec<Field>) {
     let mut questions = Vec::new();
     let mut fields: Vec<Field> = Vec::new();
     let empty = Map::new();
     for (key, prop) in schema["properties"].as_object().unwrap_or(&empty) {
+        if is_other(key, prop, fields.last()) {
+            if let Some(before) = fields.last_mut() {
+                before.other = Some(key.clone());
+            }
+            continue;
+        }
         let kind = prop["type"].as_str().unwrap_or("string").to_string();
         let mut question = ["title", "description"]
             .iter()
@@ -578,18 +627,37 @@ pub fn form(message: &str, schema: &Value) -> (Vec<Value>, Vec<Field>) {
             question,
             kind,
             choices,
+            other: None,
         });
     }
     (questions, fields)
 }
 
 /// JSON-RPC 오류를 화면이 아는 종류로.
+const LOCAL_KINDS: [&str; 8] = [
+    "local-off",
+    "local-no-model",
+    "local-too-long",
+    "local-no-tools",
+    "local-denied",
+    "local-lost",
+    "overloaded",
+    "failed",
+];
+
 pub fn error_kind(error: &Value) -> (&'static str, String) {
     let message = error["data"]["error"]["message"]
         .as_str()
         .or_else(|| error["message"].as_str())
         .unwrap_or_default()
         .to_string();
+    // 로컬 LLM은 까닭을 스스로 안다(local/chat.rs).
+    let own = error["data"]["doorwest"]
+        .as_str()
+        .and_then(|own| LOCAL_KINDS.into_iter().find(|k| *k == own));
+    if let Some(kind) = own {
+        return (kind, message);
+    }
     // -32000은 ACP의 auth_required.
     let kind = if error["code"] == -32000 {
         "signed-out"

@@ -77,7 +77,7 @@ export async function glmKeys(): Promise<KeyStatus[]> {
   return (await invoke<GlmSettings>('glm_settings')).keys;
 }
 
-export async function openGlmSettings(onClose?: () => void): Promise<void> {
+export async function openGlmSettings(onClose?: () => void, openLocal?: () => void): Promise<void> {
   if (open) return;
   open = true;
 
@@ -106,6 +106,14 @@ export async function openGlmSettings(onClose?: () => void): Promise<void> {
   modelForm.append(models, modelButton);
   const modelHint = element('div', 'glm-hint', t('첫 모델을 기본으로 씁니다. 과부하일 때는 다음 모델로 한 번 옮깁니다.'));
 
+  const localHint = element('div', 'glm-hint', t('이 컴퓨터의 Ollama·LM Studio나 회사 서버의 모델을 AI 패널에 더합니다.'));
+  const localButton = element('button', 'dw-btn', t('로컬 LLM 설정 열기'));
+  localButton.type = 'button';
+  localButton.addEventListener('click', () => {
+    close();
+    openLocal?.();
+  });
+
   const buttons = element('div', 'dialog-buttons');
   const closeButton = element('button', 'dw-btn', t('닫기'));
   closeButton.type = 'button';
@@ -119,6 +127,7 @@ export async function openGlmSettings(onClose?: () => void): Promise<void> {
     element('div', 'glm-heading', t('GLM 모델')),
     modelForm,
     modelHint,
+    ...(openLocal ? [element('div', 'glm-heading', t('로컬 LLM')), localHint, localButton] : []),
     buttons,
   );
   backdrop.append(box);

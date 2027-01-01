@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-desktop"
-version = "0.3.7"
+version = "0.4.0"
 description = "도어웨스트 맥 작업대"
 license = "MIT"
 edition = "2021"
@@ -8,6 +8,10 @@ edition = "2021"
 [lib]
 name = "doorwest_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# 시험용 구동 장치(src/drive.rs). 배포 빌드에는 켜지 않는다.
+drive = ["objc2-web-kit/WKSnapshotConfiguration", "objc2-web-kit/block2", "objc2-app-kit/NSImage"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -40,7 +44,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 http-body-util = "0.1"
-tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 getrandom = "0.3"
 # GLM 프록시의 상류·한도 조회(src/glm). TLS는 macOS 보안 프레임워크를 쓴다. MIT OR Apache-2.0.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }

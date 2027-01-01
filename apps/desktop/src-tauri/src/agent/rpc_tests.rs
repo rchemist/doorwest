@@ -36,6 +36,7 @@ fn rpc(kind: AgentKind, dir: &Path) -> Rpc {
         token: "tok".into(),
         language: Language::Korean,
         resume: None,
+        target: None,
     };
     let ctx = Context {
         session_dir: dir.to_path_buf(),
@@ -323,6 +324,7 @@ async fn an_auto_allowing_cli_still_gets_the_apps_question() {
         token: token.clone(),
         language: Language::Korean,
         resume: None,
+        target: None,
     };
     let context = Context {
         session_dir: dir.clone(),
@@ -457,4 +459,25 @@ fn codex_resumes_its_thread_and_starts_over_when_it_is_gone() {
         );
         assert_eq!(rpc.transcript(), ok.then_some("/r.jsonl"));
     }
+}
+
+#[test]
+fn a_typed_answer_goes_to_the_other_box_of_its_question() {
+    let schema = json!({ "properties": {
+        "q0": { "type": "string", "title": "Which date?", "enum": ["today", "blank"] },
+        "q0_note": { "type": "string", "title": "Other" },
+        "q1": { "type": "array", "title": "Which shops?", "items": { "enum": ["A", "B"] } },
+        "q1_other": { "type": "string" },
+        "q2": { "type": "string", "title": "Name?" },
+    } });
+    let (questions, fields) = crate::agent::rpc::form("", &schema);
+    assert_eq!(questions.len(), 3);
+    let content = |at: usize, answer: &str| {
+        let pairs = crate::agent::rpc::field_content(&fields[at], answer);
+        Value::Object(pairs.into_iter().collect())
+    };
+    assert_eq!(content(0, "today"), json!({ "q0": "today" }));
+    assert_eq!(content(0, "2027-01-08"), json!({ "q0_note": "2027-01-08" }));
+    assert_eq!(content(1, "A, C"), json!({ "q1": ["A"], "q1_other": "C" }));
+    assert_eq!(content(2, "Kim"), json!({ "q2": "Kim" }));
 }
