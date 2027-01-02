@@ -239,6 +239,11 @@ pub fn open_link(url: String) -> Result<(), StoreError> {
     if !LINKS.contains(&url.as_str()) {
         return Err(StoreError("not_found"));
     }
+    open_url(&url)
+}
+
+/// 시스템 브라우저(메일 주소는 메일 앱)로 연다. 화면이 준 주소는 `open_link`가 거른 것만 온다.
+pub fn open_url(url: &str) -> Result<(), StoreError> {
     #[cfg(windows)]
     let mut command = {
         let mut c = std::process::Command::new("rundll32.exe");
@@ -248,7 +253,7 @@ pub fn open_link(url: String) -> Result<(), StoreError> {
     #[cfg(not(windows))]
     let mut command = std::process::Command::new("open");
     command
-        .arg(&url)
+        .arg(url)
         .spawn()
         .map(drop)
         .map_err(|_| StoreError("io"))

@@ -84,6 +84,46 @@ export function findTemplates(list: Template[], kind: string, query: string): Te
   });
 }
 
+/** 거르는 기준. 빈 값은 가리지 않는다. */
+export interface Filter {
+  kind: string;
+  format: string;
+  theme: string;
+  query: string;
+}
+
+export interface Group {
+  /** 카드에 보일 모양. 카드마다 다음 모양을 보여 한 화면에서 여러 모양이 보이게 한다. */
+  first: Template;
+  /** 거른 뒤 남은 모양의 수. */
+  count: number;
+}
+
+/** 거른 뒤 같은 서식의 여러 모양을 카드 하나로 묶는다. */
+export function groupTemplates(list: Template[], filter: Filter): Group[] {
+  const groups = new Map<string, Template[]>();
+  for (const one of findTemplates(list, filter.kind, filter.query)) {
+    if (filter.format && !one.formats.some((f) => f === filter.format)) continue;
+    if (filter.theme && one.theme !== filter.theme) continue;
+    const group = groups.get(one.family);
+    if (group) group.push(one);
+    else groups.set(one.family, [one]);
+  }
+  return [...groups.values()].map((same, i) => ({ first: same[i % same.length], count: same.length }));
+}
+
+/** 고를 수 있는 모양의 이름. 여러 서식에 두루 있는 것이 먼저이고, 한 서식에만 있는 것은 그것만 남았을 때 보인다. */
+export function themesOf(list: Template[], filter: Filter): string[] {
+  const families = new Map<string, Set<string>>();
+  for (const one of findTemplates(list, filter.kind, '')) {
+    if (filter.format && !one.formats.some((f) => f === filter.format)) continue;
+    families.set(one.theme, (families.get(one.theme) ?? new Set()).add(one.family));
+  }
+  const all = [...families.keys()];
+  const shared = all.filter((theme) => (families.get(theme)?.size ?? 0) > 1);
+  return shared.length ? shared : all;
+}
+
 /** AI에게 보내는 첫 말. 비운 답은 적지 않는다. */
 export function requestText(template: Template, answers: string[]): string {
   const given = template.questions
@@ -123,7 +163,7 @@ export class TemplateFill {
       template: this.template.title,
       howTo: 'Give a value for every slot. samples only show what belongs there: never copy their facts. '
         + 'max is the number of characters that fit, stay well below it. Use only facts from the user and the documents, '
-        + 'and write [확인] for a fact nobody gave. Numbers in the text, the chart and the table must agree.',
+        + 'and write exactly [확인] for a fact nobody gave (in a template never [[...]]). Numbers in the text, the chart and the table must agree.',
       slots: this.slots.map(({ part: _part, width: _width, drawn: _drawn, ...slot }) =>
         slot.type === 'chart' && Number(slot.series) > 1
           ? { ...slot, note: 'The series are stacked into one bar: they must be parts of one total, in the same unit. With a single measure, split it (the starting amount and the increase).' }

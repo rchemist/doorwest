@@ -24,6 +24,7 @@ import {
   type HomeRecord,
   type Relative,
 } from './home-model';
+import { googleReady } from './google';
 import { paperEl, showThumb } from './home-paper';
 import { currentLang, t, tx } from './i18n';
 import { svg } from './icons';
@@ -46,6 +47,7 @@ export interface HomeHooks {
   useOwnTemplate(): void;
   open(path: string): void;
   pickAndOpen(): void;
+  openGoogle(): void;
   create(kind: NewKind): void;
   /** 이어서 열기(보던 쪽으로)·대화도 함께 열기. */
   resume(record: HomeRecord, facts: HomeFacts | null, withChat: boolean): void;
@@ -346,7 +348,7 @@ export class Home {
     h1.append(t('HWP도, DOCX·XLSX·PPTX도'), document.createElement('br'), t('이 창 하나에서 열고 고칩니다'));
     copy.append(
       h1,
-      el('p', 'lede', t(isWindows ? '받은 문서를 바로 열어 고치고, 원래 형식 그대로 저장합니다. 쓰고 있는 AI 코딩 플랜으로 문서 작성도 맡길 수 있습니다. 문서는 이 컴퓨터 밖으로 나가지 않습니다.' : '받은 문서를 바로 열어 고치고, 원래 형식 그대로 저장합니다. 쓰고 있는 AI 코딩 플랜으로 문서 작성도 맡길 수 있습니다. 문서는 이 Mac 밖으로 나가지 않습니다.')),
+      el('p', 'lede', t(isWindows ? '받은 문서를 바로 열어 고치고, 원래 형식 그대로 저장합니다. 쓰고 있는 AI 코딩 플랜으로 문서 작성도 맡길 수 있습니다. 직접 맡기거나 올리지 않으면 문서는 이 컴퓨터 밖으로 나가지 않습니다.' : '받은 문서를 바로 열어 고치고, 원래 형식 그대로 저장합니다. 쓰고 있는 AI 코딩 플랜으로 문서 작성도 맡길 수 있습니다. 직접 맡기거나 올리지 않으면 문서는 이 Mac 밖으로 나가지 않습니다.')),
     );
     const actions = el('div', 'hero-actions');
     actions.id = 'hero-actions';
@@ -441,6 +443,7 @@ export class Home {
     const open = btn(t('파일 열기'), 'btn primary big', 'folder', () => this.hooks.pickAndOpen());
     open.append(el('kbd', '', shortcutLabel('⌘O')));
     box.replaceChildren(open);
+    if (googleReady()) box.append(btn(t('구글 문서 열기'), 'btn big', null, () => this.hooks.openGoogle()));
     if (this.handlerDone) {
       const ok = el('span', 'handler-ok');
       ok.innerHTML = svg('check');
@@ -531,6 +534,7 @@ export class Home {
     open.append(text, el('kbd', '', shortcutLabel('⌘O')));
     open.addEventListener('click', () => this.hooks.pickAndOpen());
     side.append(create, open);
+    if (googleReady()) side.append(btn(t('구글 문서 열기'), 'btn', null, () => this.hooks.openGoogle()));
     top.append(resume, side);
     root.append(top, this.askBar(), this.templates(), this.recentSection());
     return root;

@@ -10,6 +10,7 @@ mod drafts;
 mod drive;
 mod engine;
 mod glm;
+mod google;
 mod home;
 mod local;
 mod mcp;
@@ -475,6 +476,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(update::Found::default())
+        .manage(google::Session::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 webview::keep_running_when_hidden(&window);
@@ -530,6 +532,12 @@ pub fn run() {
             templates::templates_catalog,
             templates::template_file,
             templates::template_fill,
+            google::google_ready,
+            google::google_sign_in,
+            google::google_cancel,
+            google::google_fetch,
+            google::google_upload,
+            google::google_sign_out,
             doc_open_path,
             licenses_text,
             doc_read,

@@ -5,7 +5,10 @@ import { notice } from './dialog';
 import { formatOf } from './home-model';
 import { currentLang, t, tx } from './i18n';
 import { svg } from './icons';
-import { catalog, findTemplates, picture, requestText, type Catalog, type Template } from './templates';
+import { catalog, groupTemplates, picture, requestText, themesOf, type Catalog, type Filter, type Template } from './templates';
+
+/** 모두 보기에서 한 쪽에 보이는 서식의 수. */
+const PER_PAGE = 12;
 
 export interface TemplateHooks {
   /** 새 문서로 연다. `request`가 있으면 AI에게 보낸다. */
@@ -41,14 +44,15 @@ function image(file: Template['previews'][number], alt: string): HTMLImageElemen
 const formatLabel = (one: Template): HTMLElement =>
   el('span', `fmt f-${formatOf(one.formats[0]) ?? 'none'}`, one.formats.map((f) => f.toUpperCase()).join(', '));
 
-function card(one: Template, pick: (one: Template) => void): HTMLButtonElement {
+/** `themes`는 이 카드로 묶인 모양의 수. */
+function card(one: Template, pick: (one: Template) => void, themes = 1): HTMLButtonElement {
   const b = el('button', 'tc');
   b.type = 'button';
   const well = el('span', `tw ${one.formats.includes('pptx') ? 'land' : 'port'}`);
   well.append(image(one.previews[0], ''));
   const meta = el('span', 'mt');
-  meta.append(formatLabel(one), el('span', '', one.note));
-  b.append(well, el('span', 'nm', `${one.title} · ${one.theme}`), meta);
+  meta.append(formatLabel(one), el('span', '', themes > 1 ? tx('모양 {n}가지', { n: themes }) : one.note));
+  b.append(well, el('span', 'nm', themes > 1 ? one.title : `${one.title} · ${one.theme}`), meta);
   b.addEventListener('click', () => pick(one));
   return b;
 }
@@ -87,8 +91,8 @@ export function templateStrip(open: (one: Template | null) => void): HTMLElement
 
 export class TemplateView {
   readonly element = el('main', 'home-main tpl-view');
-  private kind = '';
-  private query = '';
+  private readonly filter: Filter = { kind: '', format: '', theme: '', query: '' };
+  private page = 0;
   private files: PickedFile[] = [];
   private answers: string[] = [];
 
@@ -97,7 +101,7 @@ export class TemplateView {
     private readonly hooks: TemplateHooks,
   ) {}
 
-  /** 모두 보기. */
+  /** 모두 보기: 왼쪽에서 거르고, 오른쪽에 서식마다 카드 하나를 쪽으로 나누어 보인다. */
   gallery(): void {
     const back = btn(t('홈으로'), 'tpl-back', () => this.hooks.close());
     back.prepend(this.arrow());
@@ -108,39 +112,108 @@ export class TemplateView {
     search.innerHTML = svg('find');
     const input = el('input');
     input.type = 'search';
-    input.value = this.query;
+    input.value = this.filter.query;
     input.placeholder = t('템플릿 찾기');
     input.setAttribute('aria-label', t('템플릿 찾기'));
-    input.addEventListener('input', () => {
-      this.query = input.value;
-      draw();
-    });
     search.append(input);
     head.append(title, search);
 
+    const side = el('nav', 'g-side');
+    side.setAttribute('aria-label', t('템플릿 거르기'));
     const grid = el('div', 'g-grid');
-    const seg = el('div', 'seg');
-    const used = new Set(this.list.templates.map((one) => one.kind));
-    const kinds = [{ id: '', label: t('전체') }, ...this.list.kinds.filter((k) => used.has(k.id))];
-    for (const kind of kinds) {
-      const b = btn(kind.label, kind.id === this.kind ? 'on' : '', () => {
-        this.kind = kind.id;
-        for (const other of seg.children) other.classList.toggle('on', other === b);
-        draw();
-      });
-      seg.append(b);
-    }
-    const own = btn(t('내 템플릿'), '', () => this.hooks.useOwn());
-    own.title = t('가지고 있는 문서의 모양을 그대로 쓰고 내용만 새로 씁니다');
-    seg.append(own);
+    const count = el('div', 'g-count');
+    count.setAttribute('role', 'status');
+    const pager = el('nav', 'g-pages');
+    pager.setAttribute('aria-label', t('쪽'));
+    const all = this.list.templates;
+
+    const set = (change: Partial<Filter>): void => {
+      Object.assign(this.filter, change);
+      this.page = 0;
+      draw();
+    };
+    const size = (change: Partial<Filter>): number => groupTemplates(all, { ...this.filter, ...change }).length;
+    const kinds = (): HTMLElement => {
+      const box = el('div', 'g-filter');
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', t('종류'));
+      const used = new Set(all.map((one) => one.kind));
+      for (const { id, label } of [{ id: '', label: t('전체') }, ...this.list.kinds.filter((k) => used.has(k.id))]) {
+        const on = this.filter.kind === id;
+        const n = size({ kind: id });
+        const b = btn('', on ? 'on' : '', () => {
+          set({ kind: id, theme: '' });
+          side.querySelector<HTMLElement>('button.on')?.focus();
+        });
+        b.setAttribute('aria-pressed', String(on));
+        b.disabled = !n && !on;
+        b.append(el('span', '', label), el('span', 'n', String(n)));
+        box.append(b);
+      }
+      return box;
+    };
+    const pick = (name: string, values: Array<{ id: string; label: string }>, change: (id: string) => Partial<Filter>): HTMLSelectElement => {
+      const select = el('select');
+      select.setAttribute('aria-label', name);
+      select.addEventListener('change', () => set(change(select.value)));
+      choose(select, name, values, '');
+      return select;
+    };
+    const choose = (select: HTMLSelectElement, name: string, values: Array<{ id: string; label: string }>, value: string): void => {
+      select.replaceChildren(...[{ id: '', label: tx('{name}: 전체', { name }) }, ...values].map(({ id, label }) => new Option(label, id)));
+      select.value = value;
+      select.classList.toggle('on', value !== '');
+    };
+    const formats = [{ id: 'docx', label: 'HWPX, DOCX' }, { id: 'pptx', label: 'PPTX' }];
+    const format = pick(t('형식'), formats, (id) => ({ format: id, theme: '' }));
+    const theme = pick(t('모양'), [], (id) => ({ theme: id }));
+    const clear = btn(t('거르기 지우기'), 'g-clear', () => {
+      input.value = '';
+      set({ kind: '', format: '', theme: '', query: '' });
+      input.focus();
+    });
+    const bar = el('div', 'g-bar');
+    bar.append(count, clear, format, theme);
     const draw = (): void => {
-      const found = findTemplates(this.list.templates, this.kind, this.query);
+      const own = btn(t('내 템플릿'), 'g-own', () => this.hooks.useOwn());
+      own.title = t('가지고 있는 문서의 모양을 그대로 쓰고 내용만 새로 씁니다');
+      side.replaceChildren(kinds(), own);
+      choose(format, t('형식'), formats, this.filter.format);
+      choose(theme, t('모양'), themesOf(all, this.filter).map((id) => ({ id, label: id })), this.filter.theme);
+      clear.hidden = !(this.filter.kind || this.filter.format || this.filter.theme || this.filter.query);
+      const found = groupTemplates(all, this.filter);
+      const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+      this.page = Math.min(this.page, pages - 1);
+      const shown = found.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE);
+      count.textContent = tx('{n}가지 서식, 모양 {m}개', { n: found.length, m: found.reduce((sum, one) => sum + one.count, 0) });
       grid.replaceChildren(
-        ...(found.length ? found.map((one) => card(one, (o) => this.detail(o))) : [el('p', 'none-found', t('맞는 템플릿이 없습니다'))]),
+        ...(shown.length ? shown.map((one) => card(one.first, (o) => this.detail(o), one.count)) : [el('p', 'none-found', t('맞는 템플릿이 없습니다'))]),
+      );
+      const go = (page: number, label: string, name: string): HTMLButtonElement => {
+        const b = btn(label, page === this.page && label !== '‹' && label !== '›' ? 'on' : '', () => {
+          this.page = page;
+          draw();
+          this.element.parentElement?.scrollTo(0, 0);
+        });
+        b.setAttribute('aria-label', name);
+        if (b.className === 'on') b.setAttribute('aria-current', 'page');
+        b.disabled = page < 0 || page >= pages;
+        return b;
+      };
+      pager.hidden = pages < 2;
+      pager.replaceChildren(
+        go(this.page - 1, '‹', t('이전 쪽')),
+        ...Array.from({ length: pages }, (_, i) => go(i, String(i + 1), tx('{n}쪽', { n: i + 1 }))),
+        go(this.page + 1, '›', t('다음 쪽')),
       );
     };
+    input.addEventListener('input', () => set({ query: input.value }));
     draw();
-    this.element.replaceChildren(back, head, seg, grid);
+    const main = el('div', 'g-main');
+    main.append(bar, grid, pager);
+    const body = el('div', 'g-body');
+    body.append(side, main);
+    this.element.replaceChildren(back, head, body);
   }
 
   /** 고른 템플릿: 미리 보기, 다른 모양, 몇 가지 질문. */
