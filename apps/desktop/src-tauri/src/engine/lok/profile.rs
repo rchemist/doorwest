@@ -3,9 +3,7 @@
 
 use std::fs;
 use std::io;
-use std::path::Path;
-#[cfg(not(windows))]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// (설정 노드, 속성, 값)
 pub(super) const SETTINGS: [(&str, &str, &str); 9] = [

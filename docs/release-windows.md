@@ -15,6 +15,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows_release.ps1
 - 담는 사본에서 도움말, 한국어·영어가 아닌 맞춤법 사전(`share\extensions\dict-*`)과 화면 번역(`program\resource\*`, 공용 `common`은 둠)을 뺍니다. 기대한 폴더가 없으면 빌드가 실패합니다. 원본 LibreOffice 폴더는 바꾸지 않습니다.
 - 고쳐 빌드한 LibreOffice를 담을 때는 `-LibreOffice`로 주고, 그 폴더의 `doorwest-patch\`에 `SOURCE.md`(원본 태그, 고친 소스 주소·커밋, 빌드 방법)를 둡니다. 설치본의 `licenses\LibreOffice\SOURCE.txt`에 그대로 적힙니다(MPL-2.0). 고친 소스는 [우리 포크](https://github.com/rchemist/libreoffice-core)에 있고, 빌드는 그 커밋을 받아 씁니다.
 - `-NoEngine`은 LibreOffice 없이, `-DebugBuild`는 debug 빌드로 만듭니다(설치 확인용).
+- GitHub에서 만들기 전에 Mac에서 먼저 컴파일해 봅니다(`apps/desktop/src-tauri`에서 `cargo xwin check --target x86_64-pc-windows-msvc --lib --tests`, LLVM의 `clang-cl`·`llvm-rc` 필요). Windows에만 있는 코드의 실수는 Mac 시험에 드러나지 않습니다.
 - 결과는 저장소의 `build\windows\DoorWest_<버전>_x64-setup.exe`이고, 크기·SHA-256·서명 상태를 찍습니다.
 
 ## 설치 결과
