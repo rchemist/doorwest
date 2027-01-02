@@ -64,6 +64,10 @@
   {
    "id": "certmail",
    "label": "내용증명"
+  },
+  {
+   "id": "proxy",
+   "label": "위임장"
   }
  ],
  "templates": [
@@ -6475,6 +6479,165 @@
     {
      "path": "certmail/ongi.jpg",
      "sha256": "43a0563b5b8c3c5eb1a60ebf1459081e6b52ec0a3d61c8a1d5f4161491e071c9"
+    }
+   ]
+  },
+  {
+   "id": "proxy-civil",
+   "kind": "proxy",
+   "family": "proxy",
+   "title": "위임장",
+   "theme": "개인 민원용",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "위임장",
+    "대리인",
+    "민원",
+    "서류 발급",
+    "계약",
+    "입찰",
+    "주주총회",
+    "의결권"
+   ],
+   "questions": [
+    {
+     "label": "맡기는 쪽과 맡는 사람",
+     "hint": "예: 위임인 홍길동, 대리인 김하늘 (동생)",
+     "tall": true
+    },
+    {
+     "label": "맡길 일과 제출할 곳",
+     "hint": "예: 나루시청에서 주민등록표 등본 1통 발급, 총회용은 안건과 주식 수",
+     "tall": true
+    },
+    {
+     "label": "위임 기한",
+     "hint": "예: 2027년 3월 31일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proxy/civil.docx",
+    "sha256": "ffb93f0982e8f42dde4a126dd32a432b8f8997454de1817c37a586edb92c430e"
+   },
+   "slots": {
+    "path": "proxy/civil.json",
+    "sha256": "25ff46bcc6ae7644757430a094ba7a0336314e3b078472f9f6f2fa19f4069fd1"
+   },
+   "previews": [
+    {
+     "path": "proxy/civil.jpg",
+     "sha256": "ee841aa51ad864d0d9260f1eea6a02aca9826a4d28d40490962a4e77275e4876"
+    }
+   ]
+  },
+  {
+   "id": "proxy-company",
+   "kind": "proxy",
+   "family": "proxy",
+   "title": "위임장",
+   "theme": "회사 계약용",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "위임장",
+    "대리인",
+    "민원",
+    "서류 발급",
+    "계약",
+    "입찰",
+    "주주총회",
+    "의결권"
+   ],
+   "questions": [
+    {
+     "label": "맡기는 쪽과 맡는 사람",
+     "hint": "예: 위임인 홍길동, 대리인 김하늘 (동생)",
+     "tall": true
+    },
+    {
+     "label": "맡길 일과 제출할 곳",
+     "hint": "예: 나루시청에서 주민등록표 등본 1통 발급, 총회용은 안건과 주식 수",
+     "tall": true
+    },
+    {
+     "label": "위임 기한",
+     "hint": "예: 2027년 3월 31일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proxy/company.docx",
+    "sha256": "5d26994485377b12438ece2fa1ec3b77e77d36b8584a44b8d84f1dd8133f9ceb"
+   },
+   "slots": {
+    "path": "proxy/company.json",
+    "sha256": "1943c6f9bdb6e873ed113442831990ff6c5e06647184a6b90822ea78e5155fba"
+   },
+   "previews": [
+    {
+     "path": "proxy/company.jpg",
+     "sha256": "45f0b9421217dc6938efbb6f9a3f8bf5e2878b52a5ccfe7fbd310517ab80643b"
+    }
+   ]
+  },
+  {
+   "id": "proxy-vote",
+   "kind": "proxy",
+   "family": "proxy",
+   "title": "위임장",
+   "theme": "주주총회 의결권용",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "위임장",
+    "대리인",
+    "민원",
+    "서류 발급",
+    "계약",
+    "입찰",
+    "주주총회",
+    "의결권"
+   ],
+   "questions": [
+    {
+     "label": "맡기는 쪽과 맡는 사람",
+     "hint": "예: 위임인 홍길동, 대리인 김하늘 (동생)",
+     "tall": true
+    },
+    {
+     "label": "맡길 일과 제출할 곳",
+     "hint": "예: 나루시청에서 주민등록표 등본 1통 발급, 총회용은 안건과 주식 수",
+     "tall": true
+    },
+    {
+     "label": "위임 기한",
+     "hint": "예: 2027년 3월 31일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proxy/vote.docx",
+    "sha256": "fbe54678696d60e4fc7caa8f3e73b74f30880d6df4eaa4e6fb11de6f83fda2b9"
+   },
+   "slots": {
+    "path": "proxy/vote.json",
+    "sha256": "05cc042cc900ba98e95a576630bfbc5e7033980d2566df09a9d6278c33ecac32"
+   },
+   "previews": [
+    {
+     "path": "proxy/vote.jpg",
+     "sha256": "bb35dad3897844ebac96af73e64aa3ecac48e7a847f40fb756a4384dc5b0a0e9"
     }
    ]
   }
