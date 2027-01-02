@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use super::xml::Element;
 use crate::report::LossReport;
 use rhwp::model::document::DocInfo;
+use rhwp::model::paragraph::Paragraph;
 use rhwp::model::style::{
     border_width_index, Alignment, BorderFill, BorderLine, BorderLineType, Bullet, CharShape, Fill,
     FillType, Font, HeadType, LineSpacingType, Numbering, ParaShape, SolidFill, TabDef, TabItem,
@@ -697,6 +698,10 @@ impl Tables {
         shape.ratios = [props.scale.unwrap_or(100).clamp(50, 200) as u8; 7];
         let offset = -(props.position.unwrap_or(0) * 5000 / i64::from(base));
         shape.char_offsets = [offset.clamp(-100, 100) as i8; 7];
+        self.add_char_shape(shape)
+    }
+
+    fn add_char_shape(&mut self, shape: CharShape) -> u32 {
         let key = format!("{shape:?}");
         if let Some(&id) = self.chars.get(&key) {
             return id;
@@ -755,6 +760,10 @@ impl Tables {
             para_level: level.min(6),
             ..Default::default()
         };
+        self.add_para_shape(shape)
+    }
+
+    fn add_para_shape(&mut self, shape: ParaShape) -> u16 {
         let key = format!("{shape:?}");
         if let Some(&id) = self.paragraphs.get(&key) {
             return id;
@@ -763,6 +772,46 @@ impl Tables {
         let id = (self.info.para_shapes.len() - 1) as u16;
         self.paragraphs.insert(key, id);
         id
+    }
+
+    /// Makes paragraphs without content fit into `room` HWPUNIT, if they do not already.
+    pub fn fit_blank(&mut self, paragraphs: &mut [Paragraph], room: i64) {
+        let size = |tables: &Self, p: &Paragraph| {
+            let id = p.char_shapes.first().map_or(0, |c| c.char_shape_id);
+            i64::from(tables.info.char_shapes[id as usize].base_size)
+        };
+        let needed: i64 = paragraphs
+            .iter()
+            .map(|p| {
+                let shape = &self.info.para_shapes[usize::from(p.para_shape_id)];
+                let line = match shape.line_spacing_type {
+                    LineSpacingType::Percent => 0,
+                    _ => i64::from(shape.line_spacing) / 2,
+                };
+                let around = i64::from(shape.spacing_before) + i64::from(shape.spacing_after);
+                size(self, p).max(line) + around / 2
+            })
+            .sum();
+        if needed <= room {
+            return;
+        }
+        // One point is the smallest text size there is.
+        let share = (room / paragraphs.len() as i64).max(100);
+        for paragraph in paragraphs {
+            let line = size(self, paragraph).min(share) as i32;
+            for reference in &mut paragraph.char_shapes {
+                let mut shape = self.info.char_shapes[reference.char_shape_id as usize].clone();
+                shape.base_size = line;
+                reference.char_shape_id = self.add_char_shape(shape);
+            }
+            let mut shape = self.info.para_shapes[usize::from(paragraph.para_shape_id)].clone();
+            shape.spacing_before = 0;
+            shape.spacing_after = 0;
+            shape.line_spacing_type = LineSpacingType::Fixed;
+            // Stored doubled, like the margins.
+            shape.line_spacing = line * 2;
+            paragraph.para_shape_id = self.add_para_shape(shape);
+        }
     }
 
     /// The model's list reference for level `level` of list `id`.

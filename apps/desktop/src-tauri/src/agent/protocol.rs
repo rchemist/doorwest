@@ -355,7 +355,7 @@ impl Protocol {
             });
             let writes = matches!(
                 tool.name.strip_prefix(MCP_PREFIX),
-                Some("doc_write" | "doc_edit" | "doc_command")
+                Some("doc_write" | "doc_edit" | "template_fill" | "doc_command")
             );
             if ok && writes {
                 let structured = single.then(|| &event["tool_use_result"]["structuredContent"]);

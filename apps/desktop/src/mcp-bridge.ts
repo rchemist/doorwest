@@ -1,5 +1,6 @@
 // 내장 MCP 서버(src-tauri/src/mcp)의 웹뷰 쪽: 도구 정의를 알리고, `mcp-call`을 탭과 studio로 돌려
 // MCP CallToolResult로 답한다. 도구 설명·결과는 모델이 읽는 영어라 번역하지 않는다.
+import type { TemplateFill } from './templates';
 import { MAX_CELLS, fillCells, occupiedRefusal, pageNote, type Cell } from './fill-cells';
 import { conversionLosses, exportPaths, exportTab, leavesUnlocked, resolveTarget } from './export';
 import { exportFormats, extensionOf, isCross, lossNotes, saveAsFormats, type ExportFormat } from './export-formats';
@@ -20,6 +21,8 @@ import type { Tab, TabBar } from './tabs';
 /** 셸(main.ts)이 다리에 주는 일들. */
 export interface McpHost {
   tabs: TabBar;
+  /** 템플릿에서 연 문서면 그 채우기(templates.ts). */
+  template?(docId: string): TemplateFill | null;
   openPath(path: string, report: (code: unknown) => void): Promise<Tab | null>;
   newDocument(format: 'hwpx' | 'hwp' | OfficeKind, title?: string): Promise<Tab | null>;
   save(tab: Tab): Promise<void>;
@@ -68,6 +71,7 @@ const SMALL_WIDTH = 620;
 
 
 const WORKFLOW_GUIDE = `DoorWest workflow
+0. If open_documents shows template:true for the document, fill it with template_fill and skip steps 3 and 4.
 1. open_documents {action:"list"} to get docId values; open a file with action "open", or create one with doc_create.
 2. Read before you write: doc_info, then doc_outline, then doc_read / doc_find. doc_selection shows what the user means by "here".
 3. Write new content with doc_write. For long documents, send one chapter per call: each call is one undo step and the user watches it appear.
@@ -167,6 +171,24 @@ const BLOCK_SCHEMA = {
 };
 
 const TOOLS = [
+  tool(
+    'template_fill',
+    'Only for a document opened from a template (open_documents list shows template:true). Writes the whole content in one call; '
+      + 'the template fixes the look. First call it with docId only: it returns every slot with its limits and a sample that shows what belongs there. '
+      + 'Then call it once with values for all slots. If some do not fit it writes nothing and lists them: call again with only those slots. '
+      + 'Use this instead of doc_write and doc_edit to fill a template.',
+    {
+      docId,
+      values: {
+        type: 'object',
+        description: 'Slot name to value. text: a string. lines: an array of strings. rows: an array of rows, each an array of strings, one per column. '
+          + 'chart: {"categories":["..."],"series":[{"name":"...","values":[1,2]}]}. '
+          + 'Put *asterisks* around the one key phrase where the sample does. No line breaks.',
+      },
+      replaceEdits: { type: 'boolean', description: 'Fill again although the document was edited after the last fill; those edits are lost.' },
+    },
+    ['docId'],
+  ),
   tool(
     'open_documents',
     'Start here. List the documents open in DoorWest, or open, save, save_as, export or close one. '
@@ -383,6 +405,7 @@ async function describe(host: McpHost, tab: Tab): Promise<Record<string, unknown
     path: tab.record.path || null,
     dirty: await isDirty(tab),
     active: host.tabs.active() === tab,
+    ...(host.template?.(tab.docId) ? { template: true } : {}),
     ...(tab.editor instanceof HwpEditor && tab.editor.opening ? { opening: true } : {}),
   };
 }
@@ -513,6 +536,36 @@ async function createDocument(host: McpHost, args: Args): Promise<ToolResult> {
     if (!tab) return fail('Could not create a new document.');
     await ready(tab);
     return data({ docId: tab.docId });
+  });
+}
+
+// ── 템플릿 채우기 ──────────────────────────────
+function fillTemplate(host: McpHost, args: Args): Promise<ToolResult> {
+  const id = textArg(args, 'docId');
+  const template = host.template?.(id);
+  if (!template) throw new Error('This document was not opened from a template. Use doc_write and doc_edit.');
+  const values = args.values;
+  if (values === undefined) return Promise.resolve(data(template.describe()));
+  if (typeof values !== 'object' || values === null || Array.isArray(values)) throw new Error('values must be an object.');
+  const request = host.currentRequest?.();
+  return queued(id, async () => {
+    const tab = tabOf(host, id);
+    await ready(tab);
+    if (args.replaceEdits !== true && template.edited(tab)) {
+      return fail('The document was edited after the last fill. Change single places with doc_edit, or ask the user and pass replaceEdits:true.');
+    }
+    const filled = await template.fill(values as Args);
+    if (!filled.bytes) {
+      return fail(`Nothing was written. Fix these and call template_fill again with only these slots, the others are kept:\n${filled.problems.join('\n')}`);
+    }
+    front(host, tab);
+    const late = await host.beforeWrite?.(tab, request);
+    await tab.editor.restore!(filled.bytes, tab.record.name);
+    await template.done(tab);
+    const change = { docId: id, applied: true, changeSeqBefore: 0, changeSeqAfter: 1 };
+    const reply = data({ ...change, note: 'The document is filled. Look at each page once with doc_render, then tell the user what you decided yourself and what is still missing.' });
+    if (late) lateRecords.set(reply, (tool, sent) => late(tool, sent, change));
+    return reply;
   });
 }
 
@@ -801,6 +854,8 @@ async function run(host: McpHost, name: string, args: Args): Promise<ToolResult>
   switch (name) {
     case 'open_documents':
       return openDocuments(host, args);
+    case 'template_fill':
+      return fillTemplate(host, args);
     case 'doc_create':
       return createDocument(host, args);
     case 'doc_info': {

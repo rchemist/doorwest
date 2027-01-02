@@ -1,11 +1,11 @@
 {
   "name": "@doorwest/desktop",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/template-fonts.mjs && tsc --noEmit && vite build",
     "tauri": "node ../../scripts/fetch-rhwp.mjs && tauri",
     "test": "node --test fixtures/*.test.mjs"
   },
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0",
     "typescript": "5.9.3",
-    "vite": "7.3.8"
+    "vite": "7.3.8",
+    "wawoff2": "2.0.1"
   }
 }

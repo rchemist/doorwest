@@ -282,6 +282,13 @@ export class AiPanel {
     this.submit();
   }
 
+  /** 패널을 열고 글을 적어만 둔다. 사람이 이어 적고 보낸다. */
+  prefill(text: string): void {
+    if (this.element.hidden) this.toggle();
+    this.input.value = text;
+    this.input.focus();
+  }
+
   /** 고른 에이전트 이름·아이디(홈의 입력 줄에 보인다). */
   get choiceName(): string {
     return this.select.selectedOptions[0]?.textContent || this.chosen.name;

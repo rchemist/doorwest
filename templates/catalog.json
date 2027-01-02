@@ -1,0 +1,1724 @@
+{
+ "version": 1,
+ "kinds": [
+  {
+   "id": "deck",
+   "label": "발표 자료"
+  },
+  {
+   "id": "approval",
+   "label": "품의서"
+  },
+  {
+   "id": "report",
+   "label": "보고서"
+  },
+  {
+   "id": "quote",
+   "label": "견적서"
+  },
+  {
+   "id": "minutes",
+   "label": "회의록"
+  },
+  {
+   "id": "letter",
+   "label": "공문"
+  },
+  {
+   "id": "resume",
+   "label": "이력서"
+  }
+ ],
+ "templates": [
+  {
+   "id": "proposal-night",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "밤의 무대",
+   "note": "큰 화면 발표",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "어두운",
+    "검정",
+    "주황",
+    "무대"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/night.pptx",
+    "sha256": "dcae144f8a6686aff2c314bb534041cb27ab9a7cf84ddc8703fa7cf40ea422d6"
+   },
+   "slots": {
+    "path": "proposal/night.json",
+    "sha256": "6cff9ec7f02cb124ab39a9c293851b9e80c8e8ae1aef6f385412ba1bb8b3f38d"
+   },
+   "previews": [
+    {
+     "path": "proposal/night-1.jpg",
+     "sha256": "236b6633938a50d2238ac34cad8cd9ab1c6219c24625643f3436f217150346c1"
+    },
+    {
+     "path": "proposal/night-2.jpg",
+     "sha256": "6e267ba757e2ee5334885363aa8d6cb1dfd75423a244f3d891697c83d433e6c5"
+    },
+    {
+     "path": "proposal/night-3.jpg",
+     "sha256": "47521882ee3139b7fd9f34d383a3e2e27507b03e4ac7359b19a5806bfa338cab"
+    },
+    {
+     "path": "proposal/night-4.jpg",
+     "sha256": "03f2da2fad18dadda447607dfb25ed3c105e4e3658de35e08112b53161786f13"
+    },
+    {
+     "path": "proposal/night-5.jpg",
+     "sha256": "eb35c1e31c90a4d171f9373364790da24e21ed36dc14c6a36fb229da7491afd8"
+    },
+    {
+     "path": "proposal/night-6.jpg",
+     "sha256": "04d48a7fec02d7e168c59944e6996998bea38edd318d8116ae1954ad5ec4e2c2"
+    }
+   ]
+  },
+  {
+   "id": "proposal-public",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "공공 보고",
+   "note": "관공서, 대기업 보고",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "남색",
+    "표",
+    "격식",
+    "관공서"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/public.pptx",
+    "sha256": "d20b6ff5143f8655cbf3eea837552c570cb21a1e74f0e118e32c6ad0f0597599"
+   },
+   "slots": {
+    "path": "proposal/public.json",
+    "sha256": "f3eb29607f883582634c08cc3a0aada5c6fd46dc9976a0dc43541332b081ec72"
+   },
+   "previews": [
+    {
+     "path": "proposal/public-1.jpg",
+     "sha256": "1f94da19ac0110ccec7220f843d50df6d2407bddd8320cefb7595372e98e8eb4"
+    },
+    {
+     "path": "proposal/public-2.jpg",
+     "sha256": "a999887361a4ae432774b1584fecae2535491c026f595633ebd49bd925b215d0"
+    },
+    {
+     "path": "proposal/public-3.jpg",
+     "sha256": "462192e32e0d197bd7eb35ce04e270dc7b0eca6c5b5f3a5a9d259c527e347751"
+    },
+    {
+     "path": "proposal/public-4.jpg",
+     "sha256": "84b6eb1681171e18fb68876aaf21198c1b7a3e36d325f85e4b5f561bcf67b7cc"
+    },
+    {
+     "path": "proposal/public-5.jpg",
+     "sha256": "cd1ca46f9e5ecfd7405f7fa83c79c6c2680d4b8ed3980297b806f3be5e8e1e93"
+    },
+    {
+     "path": "proposal/public-6.jpg",
+     "sha256": "75f72ea748a7457a9e825ffda0448361c8731c27d6e2e354ebb64a6e9088e3c1"
+    }
+   ]
+  },
+  {
+   "id": "proposal-startup",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "선명한 출발",
+   "note": "투자 유치, 제품 제안",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "초록",
+    "밝은",
+    "스타트업"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/startup.pptx",
+    "sha256": "022944a453cb7e5c36923cd6f763cdb0bc4d65def8ddd553b517f9c835fb5788"
+   },
+   "slots": {
+    "path": "proposal/startup.json",
+    "sha256": "2c06bfa892d675f5d2d5393ec2d7da3709951ea56f51c8414d009c8a3bed12ba"
+   },
+   "previews": [
+    {
+     "path": "proposal/startup-1.jpg",
+     "sha256": "a74122ed33adaf374eaf3d8541e9702341e4a2a50b23c7aefb7e68171ad65453"
+    },
+    {
+     "path": "proposal/startup-2.jpg",
+     "sha256": "bb62e647011c090c419d0018fdd27e599f1488f38fb9262d29c2d057ba37a53e"
+    },
+    {
+     "path": "proposal/startup-3.jpg",
+     "sha256": "854fdd6f66f7dc6cb2c5709d5d497d23fd954fe49df792e4e9efa2c66aafc6f6"
+    },
+    {
+     "path": "proposal/startup-4.jpg",
+     "sha256": "8be7cab88227ce3f58b5ce4adcaad29f87acee12b390eda73c5fd264043f3882"
+    },
+    {
+     "path": "proposal/startup-5.jpg",
+     "sha256": "1ff27c1bcedbb53d8c60e5139a3defa90343294f6e1c2a81a3ddc5d5ce2d3de4"
+    },
+    {
+     "path": "proposal/startup-6.jpg",
+     "sha256": "f64570c90ccccbca7d990519b3eef3aa3bc9f68e7d8b8f60b2738c6c4dac4048"
+    }
+   ]
+  },
+  {
+   "id": "proposal-print",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "종이와 잉크",
+   "note": "브랜드, 기획",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "빨강",
+    "잡지",
+    "인쇄"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/print.pptx",
+    "sha256": "c3c79b8bdbe06eb71bd5915a14c7846223967ba7b61c67ec4de9691ab072f6aa"
+   },
+   "slots": {
+    "path": "proposal/print.json",
+    "sha256": "36b48b380a46c6208ac46b3d964251e7c1df99d5ec512667cfad11b9dead3edb"
+   },
+   "previews": [
+    {
+     "path": "proposal/print-1.jpg",
+     "sha256": "9bde7df2400062e66fe8167ebc94f792f0b0a1edc4fb83207684a2aeaa0eceb6"
+    },
+    {
+     "path": "proposal/print-2.jpg",
+     "sha256": "63580cb21b58d66bfeeaee59e8ae43d2a648d002700431f931c144766818e85d"
+    },
+    {
+     "path": "proposal/print-3.jpg",
+     "sha256": "6b3aba4a5481af6e4fbc5e4e391a475c7f5c3d2a37afb2a1a31a8058df2b2263"
+    },
+    {
+     "path": "proposal/print-4.jpg",
+     "sha256": "053c8d2382b7bfa0cde8ac17ecaa5ebcd86fd3c5f59b84ae62e2a3c2e662533c"
+    },
+    {
+     "path": "proposal/print-5.jpg",
+     "sha256": "55736418be3cb236864e681178f37a2a2aab293eb3d1b3a5e10664faf9adf23d"
+    },
+    {
+     "path": "proposal/print-6.jpg",
+     "sha256": "8f8e6289d6ee58c5412091c0bcd343aed0a86a2e4d9dc11ea0bb54f3d9dc249b"
+    }
+   ]
+  },
+  {
+   "id": "proposal-blueprint",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "설계 도면",
+   "note": "제조, 건설, 물류",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "도면",
+    "모눈",
+    "초록",
+    "주황"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/blueprint.pptx",
+    "sha256": "110bc3ceb4cd7a8f13f17008c3e1dd9f002b29d21b60303a7669b5840e2d9e53"
+   },
+   "slots": {
+    "path": "proposal/blueprint.json",
+    "sha256": "ecefcdf10e67e809c7ae9f49694410515abec2de0167db97aa0e34dff8ad3050"
+   },
+   "previews": [
+    {
+     "path": "proposal/blueprint-1.jpg",
+     "sha256": "079b140bf08e2a54875f2b5a98f7455ee05531574c547e72eab630329cc261a5"
+    },
+    {
+     "path": "proposal/blueprint-2.jpg",
+     "sha256": "eb17a1a8777e59e7cbe52a5b054d112dcecdca015d1df7e44214425e91e95190"
+    },
+    {
+     "path": "proposal/blueprint-3.jpg",
+     "sha256": "dbf1098b097f71ba54fdc0ce01bab7b4aaa9b48189dd5eacbb968fd32b0a4434"
+    },
+    {
+     "path": "proposal/blueprint-4.jpg",
+     "sha256": "27fd64cdf0c489fc3493b84318cea05ccc227b85389c5e636fe862a3071a1f2e"
+    },
+    {
+     "path": "proposal/blueprint-5.jpg",
+     "sha256": "f6b9e42c798924ce9483086a023e24e493d325c7f597f5e697b2cbbe021a248e"
+    },
+    {
+     "path": "proposal/blueprint-6.jpg",
+     "sha256": "adb63e7101378555769c773279f7de756a38091909ea95b0b13a286b62599f62"
+    }
+   ]
+  },
+  {
+   "id": "proposal-quiet",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "조용한 확신",
+   "note": "임원 보고",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "명조",
+    "차분한",
+    "자연"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/quiet.pptx",
+    "sha256": "ebfe958ec9776f812ca610a1f10c9ad1ad27c393a8b18212aba7b73cd5dbde3a"
+   },
+   "slots": {
+    "path": "proposal/quiet.json",
+    "sha256": "2519c09f5abc1c0189a9ba2cd3d11f0c259663aa6e52e4dfd5766db8db62a22c"
+   },
+   "previews": [
+    {
+     "path": "proposal/quiet-1.jpg",
+     "sha256": "4eff7522befb99941d27648bdb7b12960bdb2d0aba6f2e0e39428b7e65a6b13d"
+    },
+    {
+     "path": "proposal/quiet-2.jpg",
+     "sha256": "700d5ed9ec305348b19d8262c3f24c6100ae5933fb6814d8990a4f395cf905f1"
+    },
+    {
+     "path": "proposal/quiet-3.jpg",
+     "sha256": "30138461ca4cff266d58026dc6fce078989b8f78f7b8f5d9f770ad62ed682e02"
+    },
+    {
+     "path": "proposal/quiet-4.jpg",
+     "sha256": "e1bc7207270f4813a7d9fa8a24c106c4259eb53180e5a3ed98413deef5ce9e85"
+    },
+    {
+     "path": "proposal/quiet-5.jpg",
+     "sha256": "1527cb8e44fa216bda3c3e54f2f11fe55c52e79e0e6561f4bad8ca249ca568cc"
+    },
+    {
+     "path": "proposal/quiet-6.jpg",
+     "sha256": "632f786f3e254fece8d38a4eed1c615228462a6c79b5f189cf6aeebd81a2639c"
+    }
+   ]
+  },
+  {
+   "id": "proposal-structure",
+   "kind": "deck",
+   "family": "proposal",
+   "title": "제안서 발표",
+   "theme": "또렷한 구조",
+   "note": "숫자 중심 보고",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "제안서",
+    "발표",
+    "프레젠테이션",
+    "슬라이드",
+    "주홍",
+    "기하",
+    "도형"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 제안하나요?",
+     "hint": "예: 온라인 판매를 늘리는 석 달 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보여 주나요?",
+     "hint": "예: 대표이사와 본부장"
+    },
+    {
+     "label": "꼭 넣을 내용",
+     "hint": "예: 예산 1억 2,400만 원, 3월 시작",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proposal/structure.pptx",
+    "sha256": "1dda7dd59ac281d11fe490dc793cbe487119e11f7a695fa13058cc3d208e93fb"
+   },
+   "slots": {
+    "path": "proposal/structure.json",
+    "sha256": "6fb04aa63d880a1b6337414cb02b54aa710408aab591520a3e9f568c3bada790"
+   },
+   "previews": [
+    {
+     "path": "proposal/structure-1.jpg",
+     "sha256": "88c93fef72fc5400aaf1d6bea99e74119e8aadf36f2f0b4be73a272c9b66fb2e"
+    },
+    {
+     "path": "proposal/structure-2.jpg",
+     "sha256": "72d8d78c23f77484247f08afc91913cf1320b1ce2d2d771d142c7674c7bf8f26"
+    },
+    {
+     "path": "proposal/structure-3.jpg",
+     "sha256": "2301659151f4b10d9a57c0ddd7b5de3e4cfde90cbd2cff8f604b62dc6b22f5e2"
+    },
+    {
+     "path": "proposal/structure-4.jpg",
+     "sha256": "bf5ac1e6748d135d314e59a4c849802e75e56331139ac08aadd11f7fd8aee50f"
+    },
+    {
+     "path": "proposal/structure-5.jpg",
+     "sha256": "d6719b434a4045451da498b64742a4203ff87ab5a0effc13340afdcc22d65c6b"
+    },
+    {
+     "path": "proposal/structure-6.jpg",
+     "sha256": "7f71b7eb6d909c58fd1125013a1817c630aa058464d2bbf9d330f2783d89bcda"
+    }
+   ]
+  },
+  {
+   "id": "pumui-jeongseok",
+   "kind": "approval",
+   "family": "pumui",
+   "title": "품의서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "기안",
+    "결재",
+    "구매",
+    "비용",
+    "승인"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 품의하나요?",
+     "hint": "예: 제2창고 온습도 기록 장비 구매",
+     "tall": true
+    },
+    {
+     "label": "왜 필요한가요?",
+     "hint": "예: 손으로 재고 있어 밤 기록이 없음",
+     "tall": true
+    },
+    {
+     "label": "품목과 금액",
+     "hint": "예: 기록계 12대 185,000원, 수신기 1대 640,000원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "pumui/jeongseok.docx",
+    "sha256": "ccd8360a0480cb5b731220386a4ccfc863cd4601acab2cbaf074c35ed842714b"
+   },
+   "slots": {
+    "path": "pumui/jeongseok.json",
+    "sha256": "28421ffc75ffdeb5554d15d37ae11c536e77dc59621a9270f54047a0cf9ae3ca"
+   },
+   "previews": [
+    {
+     "path": "pumui/jeongseok.jpg",
+     "sha256": "76234d5dd6efc825341b7d0cdf360dd84c55afd5e7288ee990997daae595e7fc"
+    }
+   ]
+  },
+  {
+   "id": "pumui-namsaek",
+   "kind": "approval",
+   "family": "pumui",
+   "title": "품의서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "기안",
+    "결재",
+    "구매",
+    "비용",
+    "승인"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 품의하나요?",
+     "hint": "예: 제2창고 온습도 기록 장비 구매",
+     "tall": true
+    },
+    {
+     "label": "왜 필요한가요?",
+     "hint": "예: 손으로 재고 있어 밤 기록이 없음",
+     "tall": true
+    },
+    {
+     "label": "품목과 금액",
+     "hint": "예: 기록계 12대 185,000원, 수신기 1대 640,000원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "pumui/namsaek.docx",
+    "sha256": "ed3ef4f19823a2745da1e95d5337ec366c7e3ffa908156a05c4717f2cff86dbc"
+   },
+   "slots": {
+    "path": "pumui/namsaek.json",
+    "sha256": "28421ffc75ffdeb5554d15d37ae11c536e77dc59621a9270f54047a0cf9ae3ca"
+   },
+   "previews": [
+    {
+     "path": "pumui/namsaek.jpg",
+     "sha256": "fa84778d7347a2aea79f61faf94bb6eb4b31fb72fb8989416448c0b27ffa1e11"
+    }
+   ]
+  },
+  {
+   "id": "pumui-yeobaek",
+   "kind": "approval",
+   "family": "pumui",
+   "title": "품의서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "기안",
+    "결재",
+    "구매",
+    "비용",
+    "승인"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 품의하나요?",
+     "hint": "예: 제2창고 온습도 기록 장비 구매",
+     "tall": true
+    },
+    {
+     "label": "왜 필요한가요?",
+     "hint": "예: 손으로 재고 있어 밤 기록이 없음",
+     "tall": true
+    },
+    {
+     "label": "품목과 금액",
+     "hint": "예: 기록계 12대 185,000원, 수신기 1대 640,000원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "pumui/yeobaek.docx",
+    "sha256": "e22abf7eec98215c53ea201278b98121d1285d7aa4bb7aa61f31660f769839d7"
+   },
+   "slots": {
+    "path": "pumui/yeobaek.json",
+    "sha256": "28421ffc75ffdeb5554d15d37ae11c536e77dc59621a9270f54047a0cf9ae3ca"
+   },
+   "previews": [
+    {
+     "path": "pumui/yeobaek.jpg",
+     "sha256": "3f33ba1d7376e7ba25b881a717dc09db4e866436f9a89b0c6342c58437a94286"
+    }
+   ]
+  },
+  {
+   "id": "pumui-ongi",
+   "kind": "approval",
+   "family": "pumui",
+   "title": "품의서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "기안",
+    "결재",
+    "구매",
+    "비용",
+    "승인"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 품의하나요?",
+     "hint": "예: 제2창고 온습도 기록 장비 구매",
+     "tall": true
+    },
+    {
+     "label": "왜 필요한가요?",
+     "hint": "예: 손으로 재고 있어 밤 기록이 없음",
+     "tall": true
+    },
+    {
+     "label": "품목과 금액",
+     "hint": "예: 기록계 12대 185,000원, 수신기 1대 640,000원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "pumui/ongi.docx",
+    "sha256": "c4249f249b8865ae2cc3cacb32a22966b76d80bfea4708f1a1c933a146ff73fc"
+   },
+   "slots": {
+    "path": "pumui/ongi.json",
+    "sha256": "28421ffc75ffdeb5554d15d37ae11c536e77dc59621a9270f54047a0cf9ae3ca"
+   },
+   "previews": [
+    {
+     "path": "pumui/ongi.jpg",
+     "sha256": "846ad82303b170bac840cbb083191d4915d8d280866e3d86f1dc8803d968fd95"
+    }
+   ]
+  },
+  {
+   "id": "report-jeongseok",
+   "kind": "report",
+   "family": "report",
+   "title": "업무 보고서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보고",
+    "업무",
+    "실적",
+    "월간",
+    "주간",
+    "결과",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 보고하나요?",
+     "hint": "예: 12월 물류 운영 결과와 1월 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보고하나요?",
+     "hint": "예: 운영본부장"
+    },
+    {
+     "label": "실적 숫자와 문제",
+     "hint": "예: 출고 239,200상자(목표 230,000), 오분류율 2.4%",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "report/jeongseok.docx",
+    "sha256": "8c35d02fe37a42cac4d0cf1a1b7eb8a4cdae0e0d43d03ba39c1490387d1e202d"
+   },
+   "slots": {
+    "path": "report/jeongseok.json",
+    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+   },
+   "previews": [
+    {
+     "path": "report/jeongseok.jpg",
+     "sha256": "80d56e13c0e505c3dd2a9d276b15c4b5921328f4c1a3450275b5d9708b6dd616"
+    }
+   ]
+  },
+  {
+   "id": "report-namsaek",
+   "kind": "report",
+   "family": "report",
+   "title": "업무 보고서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보고",
+    "업무",
+    "실적",
+    "월간",
+    "주간",
+    "결과",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 보고하나요?",
+     "hint": "예: 12월 물류 운영 결과와 1월 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보고하나요?",
+     "hint": "예: 운영본부장"
+    },
+    {
+     "label": "실적 숫자와 문제",
+     "hint": "예: 출고 239,200상자(목표 230,000), 오분류율 2.4%",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "report/namsaek.docx",
+    "sha256": "5bd4235ae644a1e3c3114b32cc90000f21b216eb3d37a0e2b78a99162dfe2b4f"
+   },
+   "slots": {
+    "path": "report/namsaek.json",
+    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+   },
+   "previews": [
+    {
+     "path": "report/namsaek.jpg",
+     "sha256": "521285607dbf154c1286b04fa7d5201523505d68d580d6fe899bae9f5fe58fc6"
+    }
+   ]
+  },
+  {
+   "id": "report-yeobaek",
+   "kind": "report",
+   "family": "report",
+   "title": "업무 보고서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보고",
+    "업무",
+    "실적",
+    "월간",
+    "주간",
+    "결과",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 보고하나요?",
+     "hint": "예: 12월 물류 운영 결과와 1월 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보고하나요?",
+     "hint": "예: 운영본부장"
+    },
+    {
+     "label": "실적 숫자와 문제",
+     "hint": "예: 출고 239,200상자(목표 230,000), 오분류율 2.4%",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "report/yeobaek.docx",
+    "sha256": "4d9849d584ca22957b08a838b3e437a852a77b1eddb54b6f4c0cfa409564dc0b"
+   },
+   "slots": {
+    "path": "report/yeobaek.json",
+    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+   },
+   "previews": [
+    {
+     "path": "report/yeobaek.jpg",
+     "sha256": "8b3cc3f5a3b80e74f06ceb200f0c2551a4925fb5f2647270f4f527b45189e8ad"
+    }
+   ]
+  },
+  {
+   "id": "report-ongi",
+   "kind": "report",
+   "family": "report",
+   "title": "업무 보고서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보고",
+    "업무",
+    "실적",
+    "월간",
+    "주간",
+    "결과",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 보고하나요?",
+     "hint": "예: 12월 물류 운영 결과와 1월 계획",
+     "tall": true
+    },
+    {
+     "label": "누구에게 보고하나요?",
+     "hint": "예: 운영본부장"
+    },
+    {
+     "label": "실적 숫자와 문제",
+     "hint": "예: 출고 239,200상자(목표 230,000), 오분류율 2.4%",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "report/ongi.docx",
+    "sha256": "2b41321952e6debd5ff30c18624c812a787ed1afc2c523fc691fc4345ad2a5b8"
+   },
+   "slots": {
+    "path": "report/ongi.json",
+    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+   },
+   "previews": [
+    {
+     "path": "report/ongi.jpg",
+     "sha256": "2e39265dc946d8a40e890c378cbe9bf1a25b9265d7b39218d3d76af28aa27ae0"
+    }
+   ]
+  },
+  {
+   "id": "quote-jeongseok",
+   "kind": "quote",
+   "family": "quote",
+   "title": "견적서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "견적",
+    "가격",
+    "금액",
+    "거래",
+    "영업",
+    "단가"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사"
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 20개 148,000원, 운반 카트 8대 96,000원",
+     "tall": true
+    },
+    {
+     "label": "우리 회사와 조건",
+     "hint": "예: 한빛물산, 납기 14일, 납품 뒤 30일 안에 계좌 이체",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "quote/jeongseok.docx",
+    "sha256": "f9f48647ef2f9c9ab8a617136273aeec7bf4b1a2bea40636a72aaecf615f29c8"
+   },
+   "slots": {
+    "path": "quote/jeongseok.json",
+    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+   },
+   "previews": [
+    {
+     "path": "quote/jeongseok.jpg",
+     "sha256": "3ddd956f5a14ed585d6d6f31183a9d3bae052d526ecc71754cc65eaef39ff4a0"
+    }
+   ]
+  },
+  {
+   "id": "quote-namsaek",
+   "kind": "quote",
+   "family": "quote",
+   "title": "견적서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "견적",
+    "가격",
+    "금액",
+    "거래",
+    "영업",
+    "단가"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사"
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 20개 148,000원, 운반 카트 8대 96,000원",
+     "tall": true
+    },
+    {
+     "label": "우리 회사와 조건",
+     "hint": "예: 한빛물산, 납기 14일, 납품 뒤 30일 안에 계좌 이체",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "quote/namsaek.docx",
+    "sha256": "38aa373976c95ecaace928332714521ca874574623883f619492bab2f834a836"
+   },
+   "slots": {
+    "path": "quote/namsaek.json",
+    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+   },
+   "previews": [
+    {
+     "path": "quote/namsaek.jpg",
+     "sha256": "116008b07dbd0cbfd0247b8f65ebbd68d182561f7be2a53b73dad673513756a3"
+    }
+   ]
+  },
+  {
+   "id": "quote-yeobaek",
+   "kind": "quote",
+   "family": "quote",
+   "title": "견적서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "견적",
+    "가격",
+    "금액",
+    "거래",
+    "영업",
+    "단가"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사"
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 20개 148,000원, 운반 카트 8대 96,000원",
+     "tall": true
+    },
+    {
+     "label": "우리 회사와 조건",
+     "hint": "예: 한빛물산, 납기 14일, 납품 뒤 30일 안에 계좌 이체",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "quote/yeobaek.docx",
+    "sha256": "e2c67749d465f1c9e4f1ea1b2fddb6da447d34e729bf9788e31243b4988f3a3d"
+   },
+   "slots": {
+    "path": "quote/yeobaek.json",
+    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+   },
+   "previews": [
+    {
+     "path": "quote/yeobaek.jpg",
+     "sha256": "a65a9a660f1be0e9afafe864e1257b08fcba68a510e7cab2ca77ad7a60b63b88"
+    }
+   ]
+  },
+  {
+   "id": "quote-ongi",
+   "kind": "quote",
+   "family": "quote",
+   "title": "견적서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "견적",
+    "가격",
+    "금액",
+    "거래",
+    "영업",
+    "단가"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사"
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 20개 148,000원, 운반 카트 8대 96,000원",
+     "tall": true
+    },
+    {
+     "label": "우리 회사와 조건",
+     "hint": "예: 한빛물산, 납기 14일, 납품 뒤 30일 안에 계좌 이체",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "quote/ongi.docx",
+    "sha256": "0727899aa13f7831aeec4c712accd16c232ec179cb0b309e8f67e9699150e972"
+   },
+   "slots": {
+    "path": "quote/ongi.json",
+    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+   },
+   "previews": [
+    {
+     "path": "quote/ongi.jpg",
+     "sha256": "62369321f1c80812c936eab64618f609ab5cb4550813a4a4c1fba936f3f5a1c3"
+    }
+   ]
+  },
+  {
+   "id": "minutes-jeongseok",
+   "kind": "minutes",
+   "family": "minutes",
+   "title": "회의록",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "회의",
+    "기록",
+    "결정",
+    "안건",
+    "메모"
+   ],
+   "questions": [
+    {
+     "label": "어떤 회의였나요?",
+     "hint": "예: 야간 출고 개선 회의, 1월 11일 오전 10시"
+    },
+    {
+     "label": "누가 참석했나요?",
+     "hint": "예: 이서준 본부장, 박지우 팀장"
+    },
+    {
+     "label": "나온 이야기와 정한 일",
+     "hint": "메모를 그대로 붙여 넣어도 됩니다",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "minutes/jeongseok.docx",
+    "sha256": "b1302c035c8c3dc04731d96162f40de8f6d2ef6418b580d8d0538195bc9a7e67"
+   },
+   "slots": {
+    "path": "minutes/jeongseok.json",
+    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+   },
+   "previews": [
+    {
+     "path": "minutes/jeongseok.jpg",
+     "sha256": "5c57f5bf4d2afae7237a591e0c06aea8cceedcc2e45bcbdd2edbc67784c079b7"
+    }
+   ]
+  },
+  {
+   "id": "minutes-namsaek",
+   "kind": "minutes",
+   "family": "minutes",
+   "title": "회의록",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "회의",
+    "기록",
+    "결정",
+    "안건",
+    "메모"
+   ],
+   "questions": [
+    {
+     "label": "어떤 회의였나요?",
+     "hint": "예: 야간 출고 개선 회의, 1월 11일 오전 10시"
+    },
+    {
+     "label": "누가 참석했나요?",
+     "hint": "예: 이서준 본부장, 박지우 팀장"
+    },
+    {
+     "label": "나온 이야기와 정한 일",
+     "hint": "메모를 그대로 붙여 넣어도 됩니다",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "minutes/namsaek.docx",
+    "sha256": "d5529f1dd38c10abf253f566a06fc68afc176fd441743d1c5535227d65553625"
+   },
+   "slots": {
+    "path": "minutes/namsaek.json",
+    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+   },
+   "previews": [
+    {
+     "path": "minutes/namsaek.jpg",
+     "sha256": "ee1107c209eeed215e3396b88fd854bee33fa0c68773b27a2c25f9e921566581"
+    }
+   ]
+  },
+  {
+   "id": "minutes-yeobaek",
+   "kind": "minutes",
+   "family": "minutes",
+   "title": "회의록",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "회의",
+    "기록",
+    "결정",
+    "안건",
+    "메모"
+   ],
+   "questions": [
+    {
+     "label": "어떤 회의였나요?",
+     "hint": "예: 야간 출고 개선 회의, 1월 11일 오전 10시"
+    },
+    {
+     "label": "누가 참석했나요?",
+     "hint": "예: 이서준 본부장, 박지우 팀장"
+    },
+    {
+     "label": "나온 이야기와 정한 일",
+     "hint": "메모를 그대로 붙여 넣어도 됩니다",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "minutes/yeobaek.docx",
+    "sha256": "59b86dde014432ae2413da60889f841dba3d95868c54dc6cf94d581356f5f56f"
+   },
+   "slots": {
+    "path": "minutes/yeobaek.json",
+    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+   },
+   "previews": [
+    {
+     "path": "minutes/yeobaek.jpg",
+     "sha256": "c4394d0d086e2f361746374fa325b6747f30b2ffd83df9d054633f1a653294fc"
+    }
+   ]
+  },
+  {
+   "id": "minutes-ongi",
+   "kind": "minutes",
+   "family": "minutes",
+   "title": "회의록",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "회의",
+    "기록",
+    "결정",
+    "안건",
+    "메모"
+   ],
+   "questions": [
+    {
+     "label": "어떤 회의였나요?",
+     "hint": "예: 야간 출고 개선 회의, 1월 11일 오전 10시"
+    },
+    {
+     "label": "누가 참석했나요?",
+     "hint": "예: 이서준 본부장, 박지우 팀장"
+    },
+    {
+     "label": "나온 이야기와 정한 일",
+     "hint": "메모를 그대로 붙여 넣어도 됩니다",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "minutes/ongi.docx",
+    "sha256": "95c213ec1021881f0af1d514ff0cc548d709093fae722d1a13e6e00e663aab38"
+   },
+   "slots": {
+    "path": "minutes/ongi.json",
+    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+   },
+   "previews": [
+    {
+     "path": "minutes/ongi.jpg",
+     "sha256": "47266da9d4c20f450ffdccb0c8da3dbc0e3206b98d9a3c7077d54a8eb5bd9d65"
+    }
+   ]
+  },
+  {
+   "id": "letter-jeongseok",
+   "kind": "letter",
+   "family": "letter",
+   "title": "공문",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "공문",
+    "안내",
+    "협조",
+    "요청",
+    "시행",
+    "수신"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사 대표이사"
+    },
+    {
+     "label": "무엇을 알리거나 부탁하나요?",
+     "hint": "예: 창고를 옮겨서 2월 8일부터 새 주소로 입고해 달라",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 담당자",
+     "hint": "예: 2월 6~7일 입고 중단, 담당 최유진",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "letter/jeongseok.docx",
+    "sha256": "148da0f993d7394a67c70864206d384373f71019fa73198fe568fb7534bafdbd"
+   },
+   "slots": {
+    "path": "letter/jeongseok.json",
+    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+   },
+   "previews": [
+    {
+     "path": "letter/jeongseok.jpg",
+     "sha256": "c0c13e658b352d31cadcf715b464f84aa61956a899e2d39ffcce6052627ae9ec"
+    }
+   ]
+  },
+  {
+   "id": "letter-namsaek",
+   "kind": "letter",
+   "family": "letter",
+   "title": "공문",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "공문",
+    "안내",
+    "협조",
+    "요청",
+    "시행",
+    "수신"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사 대표이사"
+    },
+    {
+     "label": "무엇을 알리거나 부탁하나요?",
+     "hint": "예: 창고를 옮겨서 2월 8일부터 새 주소로 입고해 달라",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 담당자",
+     "hint": "예: 2월 6~7일 입고 중단, 담당 최유진",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "letter/namsaek.docx",
+    "sha256": "601c609cc81844bfa0cebad227df62f19147a563f5d44303d3170217791160b3"
+   },
+   "slots": {
+    "path": "letter/namsaek.json",
+    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+   },
+   "previews": [
+    {
+     "path": "letter/namsaek.jpg",
+     "sha256": "17b8df674a4dab159a6e6b96dd37f04aa0a31b7c8a81bb956402cd7de099ab87"
+    }
+   ]
+  },
+  {
+   "id": "letter-yeobaek",
+   "kind": "letter",
+   "family": "letter",
+   "title": "공문",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "공문",
+    "안내",
+    "협조",
+    "요청",
+    "시행",
+    "수신"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사 대표이사"
+    },
+    {
+     "label": "무엇을 알리거나 부탁하나요?",
+     "hint": "예: 창고를 옮겨서 2월 8일부터 새 주소로 입고해 달라",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 담당자",
+     "hint": "예: 2월 6~7일 입고 중단, 담당 최유진",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "letter/yeobaek.docx",
+    "sha256": "81ac6d1c3cd09a09b0bd885c5b4b1c2454270339d4f7e7f775aea96a7985cb1f"
+   },
+   "slots": {
+    "path": "letter/yeobaek.json",
+    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+   },
+   "previews": [
+    {
+     "path": "letter/yeobaek.jpg",
+     "sha256": "2b5728886493827a79d0ccecf3bf2ee34a6c7c558494ad88c600ffc53374b557"
+    }
+   ]
+  },
+  {
+   "id": "letter-ongi",
+   "kind": "letter",
+   "family": "letter",
+   "title": "공문",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "공문",
+    "안내",
+    "협조",
+    "요청",
+    "시행",
+    "수신"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 보내나요?",
+     "hint": "예: 푸른들유통 주식회사 대표이사"
+    },
+    {
+     "label": "무엇을 알리거나 부탁하나요?",
+     "hint": "예: 창고를 옮겨서 2월 8일부터 새 주소로 입고해 달라",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 담당자",
+     "hint": "예: 2월 6~7일 입고 중단, 담당 최유진",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "letter/ongi.docx",
+    "sha256": "a4697df7074ebc9ee1ab0fdba845eb863f49bfced52cb031545394446779e916"
+   },
+   "slots": {
+    "path": "letter/ongi.json",
+    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+   },
+   "previews": [
+    {
+     "path": "letter/ongi.jpg",
+     "sha256": "1470e4eae5c3cac97e524c7f96f3f693ca987ad193dcf2fbae633a82e7c15328"
+    }
+   ]
+  },
+  {
+   "id": "resume-jeongseok",
+   "kind": "resume",
+   "family": "resume",
+   "title": "이력서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "이력",
+    "경력",
+    "지원",
+    "취업",
+    "자기소개",
+    "입사"
+   ],
+   "questions": [
+    {
+     "label": "어떤 일에 지원하나요?",
+     "hint": "예: 물류 운영 담당자"
+    },
+    {
+     "label": "경력과 학력",
+     "hint": "예: 2022년부터 한빛물산 물류팀, 가나대학교 산업공학",
+     "tall": true
+    },
+    {
+     "label": "이름, 연락처, 자격",
+     "hint": "예: 홍길동, 010-0000-0000, 물류관리사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "resume/jeongseok.docx",
+    "sha256": "d8665080fce7b8fb038bcb4240ba5eae149ffb9e10e35ad53abf76a383280b3e"
+   },
+   "slots": {
+    "path": "resume/jeongseok.json",
+    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+   },
+   "previews": [
+    {
+     "path": "resume/jeongseok.jpg",
+     "sha256": "7a17d47522cc9b2c6632e3065963012534867ba555521ec7e17509d2cf73427d"
+    }
+   ]
+  },
+  {
+   "id": "resume-namsaek",
+   "kind": "resume",
+   "family": "resume",
+   "title": "이력서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "이력",
+    "경력",
+    "지원",
+    "취업",
+    "자기소개",
+    "입사"
+   ],
+   "questions": [
+    {
+     "label": "어떤 일에 지원하나요?",
+     "hint": "예: 물류 운영 담당자"
+    },
+    {
+     "label": "경력과 학력",
+     "hint": "예: 2022년부터 한빛물산 물류팀, 가나대학교 산업공학",
+     "tall": true
+    },
+    {
+     "label": "이름, 연락처, 자격",
+     "hint": "예: 홍길동, 010-0000-0000, 물류관리사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "resume/namsaek.docx",
+    "sha256": "b132704c3569659d1939cf68920707120904692745c059852dd2049d40b2a8c1"
+   },
+   "slots": {
+    "path": "resume/namsaek.json",
+    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+   },
+   "previews": [
+    {
+     "path": "resume/namsaek.jpg",
+     "sha256": "f4dcb8de7d7259756dc05729ff31dc3511ce84fd1ec15c6c4e15c9a3780f6f96"
+    }
+   ]
+  },
+  {
+   "id": "resume-yeobaek",
+   "kind": "resume",
+   "family": "resume",
+   "title": "이력서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "이력",
+    "경력",
+    "지원",
+    "취업",
+    "자기소개",
+    "입사"
+   ],
+   "questions": [
+    {
+     "label": "어떤 일에 지원하나요?",
+     "hint": "예: 물류 운영 담당자"
+    },
+    {
+     "label": "경력과 학력",
+     "hint": "예: 2022년부터 한빛물산 물류팀, 가나대학교 산업공학",
+     "tall": true
+    },
+    {
+     "label": "이름, 연락처, 자격",
+     "hint": "예: 홍길동, 010-0000-0000, 물류관리사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "resume/yeobaek.docx",
+    "sha256": "6ddbc4836723778658f678bdd0f74a57065545dd0dca9662cecc8d7ff24f0f9c"
+   },
+   "slots": {
+    "path": "resume/yeobaek.json",
+    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+   },
+   "previews": [
+    {
+     "path": "resume/yeobaek.jpg",
+     "sha256": "a074163d8ea90802351ac2b9d9dc7b4fa15ff168909295749f7f2180a8b14aaf"
+    }
+   ]
+  },
+  {
+   "id": "resume-ongi",
+   "kind": "resume",
+   "family": "resume",
+   "title": "이력서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "이력",
+    "경력",
+    "지원",
+    "취업",
+    "자기소개",
+    "입사"
+   ],
+   "questions": [
+    {
+     "label": "어떤 일에 지원하나요?",
+     "hint": "예: 물류 운영 담당자"
+    },
+    {
+     "label": "경력과 학력",
+     "hint": "예: 2022년부터 한빛물산 물류팀, 가나대학교 산업공학",
+     "tall": true
+    },
+    {
+     "label": "이름, 연락처, 자격",
+     "hint": "예: 홍길동, 010-0000-0000, 물류관리사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "resume/ongi.docx",
+    "sha256": "b81bba6f0709a8d49a9e01676b5704febe6a6c90065bfc1d9405f0df896ce88f"
+   },
+   "slots": {
+    "path": "resume/ongi.json",
+    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+   },
+   "previews": [
+    {
+     "path": "resume/ongi.jpg",
+     "sha256": "d887b28ecfc8fec61737aab19e44fcf5c137b0ebcf4d55a6485262af13da74e7"
+    }
+   ]
+  }
+ ]
+}

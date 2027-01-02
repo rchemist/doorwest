@@ -29,6 +29,8 @@ import { parseStudioId } from './menu-model';
 import { UnsupportedViewer, type DocEditor } from './editors';
 import { warmFormats } from './office-warm';
 import { startUpdates } from './update';
+import { TemplateFill, rememberTemplate, templateOf, type Template } from './templates';
+import type { PickedFile } from './ai-client';
 import { isOfficeKind, officeBlank, officeKindOf, type OfficeKind } from './office';
 import { OfficeEditor } from './office-editor';
 import { PdfEditor } from './pdf/pdf-editor';
@@ -36,7 +38,7 @@ import { maskHooks } from './pdf/pdf-mask';
 import { PdfPageList } from './pdf/pdf-page-list';
 import { quietStudioAutosave } from './draft-legacy';
 import { Recovery } from './recovery';
-import { currentLang, t } from './i18n';
+import { currentLang, t, tx } from './i18n';
 import { svg } from './icons';
 import {
   openDocByPath,
@@ -279,6 +281,11 @@ async function newDocument(
     notice(t('새 문서를 만들지 못했습니다'));
     return null;
   }
+  return openUntitled(bytes, format, title);
+}
+
+/** 바이트를 경로 없는 새 문서로 연다. */
+function openUntitled(bytes: Uint8Array, format: DocRecord['kind'], title?: string): Promise<Tab | null> {
   untitledCount += 1;
   const base = untitledCount === 1 ? t('제목 없음') : `${t('제목 없음')} ${untitledCount}`;
   const record: DocRecord = {
@@ -290,6 +297,35 @@ async function newDocument(
     savedAt: null,
   };
   return openRecord(record, bytes);
+}
+
+/** 고른 템플릿을 새 문서로 연다. `request`가 있으면 AI에게 채우게 한다. */
+async function startTemplate(template: Template, format: Template['formats'][number], request: string | null, files: PickedFile[]): Promise<void> {
+  const fill = await TemplateFill.open(template, format);
+  const tab = await openUntitled(await fill.blank(), format, template.title);
+  if (!tab) return;
+  rememberTemplate(tab.docId, fill);
+  if (request !== null) aiPanel.ask(request, files);
+}
+
+/** "내 템플릿": 고른 문서의 사본을 열고, 모양은 두고 내용만 새로 쓰게 할 말을 적어 둔다. */
+async function useOwnTemplate(): Promise<void> {
+  const [path] = (await pickOpen()) ?? [];
+  if (!path) return;
+  try {
+    const record = await openDocByPath(path);
+    if (record.kind === 'pdf') {
+      notice(t('PDF는 템플릿으로 쓸 수 없습니다'));
+      return;
+    }
+    const bytes = new Uint8Array(await readDoc(record.id));
+    const title = record.name.replace(/\.[^.]+$/, '');
+    if (await openUntitled(bytes, record.kind, tx('{name} 사본', { name: title }))) {
+      aiPanel.prefill(t('이 문서의 모양과 차례는 그대로 두고 내용을 새로 써 줘. 새 내용: '));
+    }
+  } catch (e) {
+    notice(errorText(e));
+  }
 }
 
 /** 저장하지 않은 내용이 있으면 그 바이트. */
@@ -1151,6 +1187,8 @@ const home = new Home(homeEl, {
   create: (kind) => void newDocument(kind),
   resume: (record, facts, withChat) => void resumeDocument(record, facts, withChat),
   ask: (text, files) => aiPanel.ask(text, files),
+  startTemplate,
+  useOwnTemplate: () => void useOwnTemplate(),
   agentName: () => aiPanel.choiceName,
   agentId: () => aiPanel.choiceId,
   agentProfile: () => aiPanel.choiceProfile,
@@ -1252,6 +1290,7 @@ void (async () => {
   // 내장 MCP 서버의 도구 호출(바깥 에이전트).
   await startMcpBridge({
     tabs,
+    template: templateOf,
     openPath: (path, report) => openPath(path, report, false),
     newDocument,
     save: async (tab) => {

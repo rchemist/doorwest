@@ -1422,14 +1422,19 @@ impl<'a> Reader<'a> {
         // The cell that a vertically merged column continues.
         let mut open: HashMap<usize, usize> = HashMap::new();
         let mut row_heights = Vec::with_capacity(row_count);
+        let mut exact_rows = Vec::with_capacity(row_count);
         let mut repeat_header = false;
         for (r, (row, row_cells)) in rows.into_iter().enumerate() {
             let row_properties = row.child("trPr");
-            let height = row_properties
-                .and_then(|p| p.child("trHeight"))
+            let rule = row_properties.and_then(|p| p.child("trHeight"));
+            let height = rule
                 .and_then(|h| number(h, "val"))
                 .map_or(0, |v| hu(v).clamp(0, 500_000));
-            row_heights.push(height);
+            // A row is at least one line of ten point text high, unless its height is exact
+            // (a coloured bar or a rule drawn as a table).
+            let exact = height > 0 && rule.and_then(|h| h.attribute("hRule")) == Some("exact");
+            row_heights.push(if exact { height } else { height.max(1600) });
+            exact_rows.push(exact);
             let header = row_properties.is_some_and(|p| p.child("tblHeader").is_some());
             repeat_header |= header && r == 0;
             for (element, column, span) in row_cells {
@@ -1524,14 +1529,17 @@ impl<'a> Reader<'a> {
                 });
             }
         }
-        // A row is at least one line of ten point text high.
-        for height in &mut row_heights {
-            *height = (*height).max(1600);
-        }
         for cell in &mut cells {
             let from = usize::from(cell.row);
             let to = (from + usize::from(cell.row_span)).min(row_count);
-            cell.height = row_heights[from..to].iter().sum::<i64>() as u32;
+            let height = row_heights[from..to].iter().sum::<i64>();
+            cell.height = height as u32;
+            // An empty paragraph still takes a line, which would push an exact row open.
+            // Text is left alone: the model cannot clip it, and shrinking would change it.
+            if exact_rows[from..to].iter().all(|&e| e) && cell.paragraphs.iter().all(is_blank) {
+                let room = height - i64::from(cell.padding.top) - i64::from(cell.padding.bottom);
+                self.tables.fit_blank(&mut cell.paragraphs, room);
+            }
         }
         let row_sizes = (0..row_count)
             .map(|r| cells.iter().filter(|c| usize::from(c.row) == r).count() as _)
@@ -1563,6 +1571,11 @@ impl<'a> Reader<'a> {
         table.rebuild_grid();
         Some((table, align))
     }
+}
+
+/// Whether a paragraph holds neither text nor an object.
+fn is_blank(paragraph: &Paragraph) -> bool {
+    !paragraph.has_para_text && paragraph.controls.is_empty()
 }
 
 /// Pictures and shapes of a graphic, looking through groups.

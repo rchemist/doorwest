@@ -47,6 +47,9 @@ export interface DocEditor {
   focus(): void;
   destroy(): void;
 
+  /** 사본을 같은 탭에 다시 싣는다. 저장하기 전까지 바뀐 문서다. */
+  restore?(bytes: Uint8Array, name: string): Promise<void>;
+
   // ── 임시 보관(draft-schedule.ts). 내용을 고치지 않는 편집기는 두지 않는다. ──
   /** 편집마다 달라지는 번호. */
   draftSeq?(): string;

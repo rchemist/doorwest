@@ -86,7 +86,7 @@ pnpm tauri android dev   # 또는 pnpm tauri ios dev
 
 ## 개인정보
 
-앱은 사용자가 요청할 때만 문서나 입력한 내용을 다른 시스템으로 보냅니다. 새 버전이 있는지는 하루에 한 번 확인하며(PC는 GitHub, Android는 Google Play, iPhone은 App Store), 이때 문서나 개인 정보는 보내지 않으며 끌 수 있습니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. Windows에 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. 자세한 내용은 [개인정보처리방침](https://rchemist.io/doorwest/privacy)에 있습니다.
+앱은 사용자가 요청할 때만 문서나 입력한 내용을 다른 시스템으로 보냅니다. 새 버전이 있는지는 하루에 한 번 확인하며(PC는 GitHub, Android는 Google Play, iPhone은 App Store), 이때 문서나 개인 정보는 보내지 않으며 끌 수 있습니다. PC의 홈 화면은 템플릿 목록과 그림을, 템플릿을 고르면 그 파일을 GitHub에서 받습니다. 이때도 문서나 개인 정보는 보내지 않습니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. Windows에 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. 자세한 내용은 [개인정보처리방침](https://rchemist.io/doorwest/privacy)에 있습니다.
 
 ## 라이선스
 

@@ -32,6 +32,10 @@ PC 앱의 PDF 기능은 아래 PDF.js·pdf-lib·@cantoo/pdf-lib·글꼴을 폰 �
   DOC·PPT의 글자 위치는 마이크로소프트가 공개한 [MS-DOC]·[MS-PPT] 명세(Open Specifications Promise)를 보고 직접 구현했고, 외부 코드는 가져오지 않았습니다.
 - Pretendard — SIL Open Font License 1.1 — https://github.com/orioncactus/pretendard
   apps/mobile/src/fonts/Pretendard-LICENSE.txt
+- 데스크톱 문서 템플릿 글꼴(앱 안 fonts/): Pretendard, Noto Sans KR, Noto Serif KR, 고운바탕(The Gowun Batang Project Authors),
+  해피니스 산스 타이틀((주)현대백화점, 예약 글꼴 이름 Happiness Sans Title) — SIL Open Font License 1.1
+  apps/desktop/vendor/rhwp-studio/fonts 의 WOFF2를 압축만 푼 것입니다(apps/desktop/scripts/template-fonts.mjs).
+  고지는 apps/desktop/vendor/rhwp-studio/fonts/licenses 와 앱 안 licenses/fonts/ 에 있습니다.
 - Noto Sans KR, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Serif KR (@fontsource) — SIL Open Font License 1.1
   (네 패키지의 LICENSE는 서로 같습니다)
   apps/mobile/src/fonts/NotoSansKR-Form.woff 는 Noto Sans KR Regular의 한글·라틴·라틴 확장·베트남어 부분 집합,

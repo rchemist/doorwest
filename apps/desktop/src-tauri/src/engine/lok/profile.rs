@@ -42,11 +42,38 @@ pub(super) const SETTINGS: [(&str, &str, &str); 9] = [
     ("/org.openoffice.Office.Common/Undo", "Steps", "1000"),
 ];
 
+/// 템플릿이 쓰는 글꼴(scripts/template-fonts.mjs)이 앱 안에 있는 자리. 없으면 시스템 글꼴로 그린다.
+pub fn own_fonts() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let bundled = if cfg!(target_os = "macos") {
+        exe.parent()?.parent()?.join("Resources/fonts")
+    } else {
+        exe.parent()?.join("fonts")
+    };
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("fonts");
+    [Some(bundled), cfg!(debug_assertions).then_some(source)].into_iter().flatten().find(|dir| dir.is_dir())
+}
+
+/// Windows: 글꼴을 이 프로세스에만 올린다(설치하지 않는다). LibreOffice가 제 묶음 글꼴을 올리는 방법과 같다.
+#[cfg(windows)]
+pub fn load_own_fonts() {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Graphics::Gdi::{AddFontResourceExW, FR_PRIVATE};
+    let files = own_fonts().and_then(|dir| fs::read_dir(dir).ok()).into_iter().flatten().flatten();
+    let mut loaded = 0;
+    for file in files.map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "ttf" || e == "otf")) {
+        let name: Vec<u16> = file.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: 끝이 0인 경로이고, 예약 인자는 null이어야 한다.
+        loaded += unsafe { AddFontResourceExW(name.as_ptr(), FR_PRIVATE, std::ptr::null()) };
+    }
+    crate::log_dw(&format!("office own fonts loaded={loaded}"));
+}
+
 /// 화면 없는 LibreOffice는 글꼴을 fontconfig로 찾는데 macOS 배포본에는 설정 파일이 없어
 /// 한글이 네모로 나온다. 시스템·사용자 글꼴 폴더와 묶음 글꼴을 적은 설정을 만든다.
 /// 돌려주는 경로를 엔진을 올리기 전에 `FONTCONFIG_FILE`로 지정한다.
 #[cfg(not(windows))]
-pub fn write_font_config(data: &Path, app: &Path) -> io::Result<PathBuf> {
+pub fn write_font_config(data: &Path, app: &Path, own: Option<&Path>) -> io::Result<PathBuf> {
     let escape = |path: &Path| {
         path.to_string_lossy()
             .replace('&', "&amp;")
@@ -60,8 +87,9 @@ pub fn write_font_config(data: &Path, app: &Path) -> io::Result<PathBuf> {
         format!(
             "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n<fontconfig>\n\
              <dir>/System/Library/Fonts</dir>\n<dir>/Library/Fonts</dir>\n<dir>~/Library/Fonts</dir>\n\
-             <dir>{}</dir>\n<cachedir>{}</cachedir>\n</fontconfig>\n",
+             <dir>{}</dir>\n{}<cachedir>{}</cachedir>\n</fontconfig>\n",
             escape(&app.join("Contents/Resources/fonts")),
+            own.map(|dir| format!("<dir>{}</dir>\n", escape(dir))).unwrap_or_default(),
             escape(&data.join("fc-cache")),
         ),
     )?;

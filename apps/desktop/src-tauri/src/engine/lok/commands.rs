@@ -83,7 +83,7 @@ fn set_font_config(data: &Path, app: &Path) {
     if std::env::var_os("FONTCONFIG_FILE").is_some() {
         return;
     }
-    match profile::write_font_config(data, app) {
+    match profile::write_font_config(data, app, profile::own_fonts().as_deref()) {
         Ok(config) => std::env::set_var("FONTCONFIG_FILE", config),
         Err(e) => crate::log_dw(&format!("office font config failed: {e}")),
     }

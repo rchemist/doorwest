@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-desktop"
-version = "0.5.0"
+version = "0.6.0"
 description = "도어웨스트 맥 작업대"
 license = "MIT"
 edition = "2021"
@@ -20,6 +20,9 @@ tauri-build = { version = "2", features = [] }
 # HWP/HWPX ↔ DOCX 변환(src/convert.rs). 우리 크레이트(MIT)이고 rhwp를 라이브러리로 링크한다.
 # rhwp 소스는 `node scripts/fetch-rhwp.mjs`가 받는다(pnpm tauri 앞에 저절로 돈다).
 dw-convert = { path = "../../../crates/dw-convert" }
+# 템플릿 채우기(우리 크레이트)와 받은 파일의 확인. MIT, MIT OR Apache-2.0.
+dw-template = { path = "../../../crates/dw-template" }
+sha2 = "0.11"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 # 새 버전 설치(src/update.rs). TLS는 reqwest와 같이 운영체제 것을 쓴다. MIT OR Apache-2.0.
@@ -73,7 +76,7 @@ objc2-web-kit = { version = "0.3", default-features = false, features = ["std", 
 
 # 띄운 프로세스 묶기(src/proc.rs). tauri가 이미 쓰는 판. MIT OR Apache-2.0.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # 두 번째 실행의 파일을 떠 있는 창으로 넘긴다(macOS는 시스템이 한다). MIT OR Apache-2.0.
 tauri-plugin-single-instance = "2"
 

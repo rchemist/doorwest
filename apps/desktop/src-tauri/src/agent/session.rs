@@ -1018,6 +1018,7 @@ mod tests {
             ("open_documents", json!({}), false),
             ("doc_write", json!({}), false),
             ("doc_edit", json!({}), false),
+            ("template_fill", json!({}), false),
             ("doc_create", json!({}), false),
             ("a_new_tool", json!({}), false),
         ] {

@@ -433,6 +433,16 @@ fn load(library: &Path, install: &Path, profile: &Path) -> LokResult<*mut ffi::O
     }
 }
 
+/// Language: 빼면 엔진이 영어 문서로 여겨 슬라이드의 한글과 숫자·기호 사이를 벌려 그린다
+/// ("3 억 2,000 만 원")..
+fn load_options(korean: bool) -> &'static CStr {
+    if korean {
+        c"Batch=true,MacroSecurityLevel=3,Language=ko-KR"
+    } else {
+        c"Batch=true,MacroSecurityLevel=3"
+    }
+}
+
 impl Office {
     /// `app`은 LibreOffice.app, `profile`은 엔진 전용 프로필, `work`는 작업 사본을 두는 폴더.
     /// 프로세스마다 한 번만 만든다. LibreOffice는 내려놓을 수 없어 라이브러리도 닫지 않는다.
@@ -448,6 +458,8 @@ impl Office {
             return Err(LokError("engine_missing"));
         }
         profile::write(profile_dir).map_err(|e| failed("io", &e))?;
+        #[cfg(windows)]
+        profile::load_own_fonts();
         let work = fresh_work(work).map_err(|e| failed("io", &e))?;
 
         let raw = load(&merged, &dir, profile_dir)?;
@@ -587,7 +599,7 @@ impl Office {
             call!(class, document_load_with_options)(
                 self.raw,
                 url.as_ptr(),
-                c"Batch=true,MacroSecurityLevel=3".as_ptr(),
+                load_options(crate::shell::is_ko()).as_ptr(),
             )
         };
         if raw.is_null() {
