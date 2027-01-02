@@ -28,6 +28,22 @@
   {
    "id": "resume",
    "label": "이력서"
+  },
+  {
+   "id": "trade",
+   "label": "거래 서류"
+  },
+  {
+   "id": "notice",
+   "label": "안내문"
+  },
+  {
+   "id": "handover",
+   "label": "인수인계서"
+  },
+  {
+   "id": "plan",
+   "label": "계획서"
   }
  ],
  "templates": [
@@ -1717,6 +1733,1214 @@
     {
      "path": "resume/ongi.jpg",
      "sha256": "d887b28ecfc8fec61737aab19e44fcf5c137b0ebcf4d55a6485262af13da74e7"
+    }
+   ]
+  },
+  {
+   "id": "trade-jeongseok",
+   "kind": "trade",
+   "family": "trade",
+   "title": "거래명세서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "거래",
+    "명세",
+    "납품",
+    "세금",
+    "물품",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "누구와 거래했나요?",
+     "hint": "예: 푸른들유통 주식회사, 대표 성춘향",
+     "tall": true
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 10개 148,000원, 운반 카트 5개 96,000원",
+     "tall": true
+    },
+    {
+     "label": "받은 돈과 남은 돈",
+     "hint": "예: 125만 원 받음, 나머지는 2월 17일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trade/jeongseok.docx",
+    "sha256": "40b760ccdadf7d6701c563dbe3c446033f17d5023c20cf06faf63c1c27aeac60"
+   },
+   "slots": {
+    "path": "trade/jeongseok.json",
+    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+   },
+   "previews": [
+    {
+     "path": "trade/jeongseok.jpg",
+     "sha256": "6c902497b7b61b3edc55382e859a6e8f1c4b907aa451755dea4f81f4d6c9ceb6"
+    }
+   ]
+  },
+  {
+   "id": "trade-namsaek",
+   "kind": "trade",
+   "family": "trade",
+   "title": "거래명세서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "거래",
+    "명세",
+    "납품",
+    "세금",
+    "물품",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "누구와 거래했나요?",
+     "hint": "예: 푸른들유통 주식회사, 대표 성춘향",
+     "tall": true
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 10개 148,000원, 운반 카트 5개 96,000원",
+     "tall": true
+    },
+    {
+     "label": "받은 돈과 남은 돈",
+     "hint": "예: 125만 원 받음, 나머지는 2월 17일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trade/namsaek.docx",
+    "sha256": "dbd54fafff9b89b691c13cbf855116d1ec2db65968757862da1a003a9b5addca"
+   },
+   "slots": {
+    "path": "trade/namsaek.json",
+    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+   },
+   "previews": [
+    {
+     "path": "trade/namsaek.jpg",
+     "sha256": "c4ff4376991ffde9fb0aa4a3854e77cee368027b4ff794f213cd0af74bf24456"
+    }
+   ]
+  },
+  {
+   "id": "trade-yeobaek",
+   "kind": "trade",
+   "family": "trade",
+   "title": "거래명세서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "거래",
+    "명세",
+    "납품",
+    "세금",
+    "물품",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "누구와 거래했나요?",
+     "hint": "예: 푸른들유통 주식회사, 대표 성춘향",
+     "tall": true
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 10개 148,000원, 운반 카트 5개 96,000원",
+     "tall": true
+    },
+    {
+     "label": "받은 돈과 남은 돈",
+     "hint": "예: 125만 원 받음, 나머지는 2월 17일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trade/yeobaek.docx",
+    "sha256": "9002b8620b4e56af3ad8549eb504c2d86f5efc15b93075d18ff36d247b10edf1"
+   },
+   "slots": {
+    "path": "trade/yeobaek.json",
+    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+   },
+   "previews": [
+    {
+     "path": "trade/yeobaek.jpg",
+     "sha256": "6e72a5375032a1ab5fb35fc05cf196e6b271e0ec5152849e7a38d6feedfc5256"
+    }
+   ]
+  },
+  {
+   "id": "trade-ongi",
+   "kind": "trade",
+   "family": "trade",
+   "title": "거래명세서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "거래",
+    "명세",
+    "납품",
+    "세금",
+    "물품",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "누구와 거래했나요?",
+     "hint": "예: 푸른들유통 주식회사, 대표 성춘향",
+     "tall": true
+    },
+    {
+     "label": "품목, 수량, 단가",
+     "hint": "예: 이동식 선반 10개 148,000원, 운반 카트 5개 96,000원",
+     "tall": true
+    },
+    {
+     "label": "받은 돈과 남은 돈",
+     "hint": "예: 125만 원 받음, 나머지는 2월 17일까지",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trade/ongi.docx",
+    "sha256": "38190169381e2d0a410770f25b51b0cf3259e2fccecc5e0bc4f78674f41f3f92"
+   },
+   "slots": {
+    "path": "trade/ongi.json",
+    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+   },
+   "previews": [
+    {
+     "path": "trade/ongi.jpg",
+     "sha256": "721243119cf0044c13a1c9a9ae455459cd8a6aed831a95aa9e9a85c6fced3da0"
+    }
+   ]
+  },
+  {
+   "id": "expense-jeongseok",
+   "kind": "approval",
+   "family": "expense",
+   "title": "지출결의서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "지출",
+    "결의",
+    "비용",
+    "영수증",
+    "청구",
+    "경비"
+   ],
+   "questions": [
+    {
+     "label": "무엇에 썼나요?",
+     "hint": "예: 신입 사원 현장 교육",
+     "tall": true
+    },
+    {
+     "label": "날짜, 쓴 곳, 금액",
+     "hint": "예: 1월 14일 가나교육장 대관 33만 원, 강사료 50만 원",
+     "tall": true
+    },
+    {
+     "label": "누가 어느 계좌로 받나요?",
+     "hint": "예: 인사교육팀 최유진, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "expense/jeongseok.docx",
+    "sha256": "5875eb3d7ac6901b86a5186ef67a09f8fde25c54d4e877177c09ed29a58c6fb0"
+   },
+   "slots": {
+    "path": "expense/jeongseok.json",
+    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+   },
+   "previews": [
+    {
+     "path": "expense/jeongseok.jpg",
+     "sha256": "7a21e8868a0e753bed580a52836a7dc843187a413b014199a7bc88be3e12b33a"
+    }
+   ]
+  },
+  {
+   "id": "expense-namsaek",
+   "kind": "approval",
+   "family": "expense",
+   "title": "지출결의서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "지출",
+    "결의",
+    "비용",
+    "영수증",
+    "청구",
+    "경비"
+   ],
+   "questions": [
+    {
+     "label": "무엇에 썼나요?",
+     "hint": "예: 신입 사원 현장 교육",
+     "tall": true
+    },
+    {
+     "label": "날짜, 쓴 곳, 금액",
+     "hint": "예: 1월 14일 가나교육장 대관 33만 원, 강사료 50만 원",
+     "tall": true
+    },
+    {
+     "label": "누가 어느 계좌로 받나요?",
+     "hint": "예: 인사교육팀 최유진, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "expense/namsaek.docx",
+    "sha256": "f2b7d0924209b68d0539ab5598d2b4cc43b02f7250927a88c1301c083568bb1b"
+   },
+   "slots": {
+    "path": "expense/namsaek.json",
+    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+   },
+   "previews": [
+    {
+     "path": "expense/namsaek.jpg",
+     "sha256": "bf384043abc7acc661ac1f9080e2ca501d66a7126f8afe9ad162dd1f001f0a20"
+    }
+   ]
+  },
+  {
+   "id": "expense-yeobaek",
+   "kind": "approval",
+   "family": "expense",
+   "title": "지출결의서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "지출",
+    "결의",
+    "비용",
+    "영수증",
+    "청구",
+    "경비"
+   ],
+   "questions": [
+    {
+     "label": "무엇에 썼나요?",
+     "hint": "예: 신입 사원 현장 교육",
+     "tall": true
+    },
+    {
+     "label": "날짜, 쓴 곳, 금액",
+     "hint": "예: 1월 14일 가나교육장 대관 33만 원, 강사료 50만 원",
+     "tall": true
+    },
+    {
+     "label": "누가 어느 계좌로 받나요?",
+     "hint": "예: 인사교육팀 최유진, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "expense/yeobaek.docx",
+    "sha256": "5577b846477946c4b4874b76f3ec1fb336ea6a506b026d7e2fde21494e133621"
+   },
+   "slots": {
+    "path": "expense/yeobaek.json",
+    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+   },
+   "previews": [
+    {
+     "path": "expense/yeobaek.jpg",
+     "sha256": "e850317eac9910d48f7763b435a1aace50a8a98b53d638e46e7108fd10d8e4f7"
+    }
+   ]
+  },
+  {
+   "id": "expense-ongi",
+   "kind": "approval",
+   "family": "expense",
+   "title": "지출결의서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "지출",
+    "결의",
+    "비용",
+    "영수증",
+    "청구",
+    "경비"
+   ],
+   "questions": [
+    {
+     "label": "무엇에 썼나요?",
+     "hint": "예: 신입 사원 현장 교육",
+     "tall": true
+    },
+    {
+     "label": "날짜, 쓴 곳, 금액",
+     "hint": "예: 1월 14일 가나교육장 대관 33만 원, 강사료 50만 원",
+     "tall": true
+    },
+    {
+     "label": "누가 어느 계좌로 받나요?",
+     "hint": "예: 인사교육팀 최유진, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "expense/ongi.docx",
+    "sha256": "b8c75f5f16da61d0050e920e2a3c2fe2bf67759a796f9a6481805296fd8c7497"
+   },
+   "slots": {
+    "path": "expense/ongi.json",
+    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+   },
+   "previews": [
+    {
+     "path": "expense/ongi.jpg",
+     "sha256": "05fd76333b89fd8fa17db235eaf352891d47716426651f9308a493ffcdaf76dd"
+    }
+   ]
+  },
+  {
+   "id": "trip-jeongseok",
+   "kind": "report",
+   "family": "trip",
+   "title": "출장 보고서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "출장",
+    "방문",
+    "보고",
+    "현장",
+    "비용"
+   ],
+   "questions": [
+    {
+     "label": "언제 어디에 다녀왔나요?",
+     "hint": "예: 1월 12일~13일, 부산 라마기계 공장",
+     "tall": true
+    },
+    {
+     "label": "무엇을 보고 들었나요?",
+     "hint": "예: 분류기 속도 시간당 6,450상자, 정확도 99.8%",
+     "tall": true
+    },
+    {
+     "label": "쓴 돈과 다음에 할 일",
+     "hint": "예: 기차 239,200원, 숙박 160,000원. 20일까지 계약서 검토",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trip/jeongseok.docx",
+    "sha256": "f564c25b827b510d430e323bbd269810f755a9b8c05dd2cfe2937e9b01be0cb2"
+   },
+   "slots": {
+    "path": "trip/jeongseok.json",
+    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+   },
+   "previews": [
+    {
+     "path": "trip/jeongseok.jpg",
+     "sha256": "02d81b46ef5e5c42c4c734851d9a7fdef2533b6cd9f147bfb6caa981714a3b87"
+    }
+   ]
+  },
+  {
+   "id": "trip-namsaek",
+   "kind": "report",
+   "family": "trip",
+   "title": "출장 보고서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "출장",
+    "방문",
+    "보고",
+    "현장",
+    "비용"
+   ],
+   "questions": [
+    {
+     "label": "언제 어디에 다녀왔나요?",
+     "hint": "예: 1월 12일~13일, 부산 라마기계 공장",
+     "tall": true
+    },
+    {
+     "label": "무엇을 보고 들었나요?",
+     "hint": "예: 분류기 속도 시간당 6,450상자, 정확도 99.8%",
+     "tall": true
+    },
+    {
+     "label": "쓴 돈과 다음에 할 일",
+     "hint": "예: 기차 239,200원, 숙박 160,000원. 20일까지 계약서 검토",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trip/namsaek.docx",
+    "sha256": "84111729ca951c426f073294e3b7e682fb45034551c3f18b3c6cf7577ae7764e"
+   },
+   "slots": {
+    "path": "trip/namsaek.json",
+    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+   },
+   "previews": [
+    {
+     "path": "trip/namsaek.jpg",
+     "sha256": "bae66fb3c68490c2fd83528a282d81b5b95e294ad751997bdca971480e5f400f"
+    }
+   ]
+  },
+  {
+   "id": "trip-yeobaek",
+   "kind": "report",
+   "family": "trip",
+   "title": "출장 보고서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "출장",
+    "방문",
+    "보고",
+    "현장",
+    "비용"
+   ],
+   "questions": [
+    {
+     "label": "언제 어디에 다녀왔나요?",
+     "hint": "예: 1월 12일~13일, 부산 라마기계 공장",
+     "tall": true
+    },
+    {
+     "label": "무엇을 보고 들었나요?",
+     "hint": "예: 분류기 속도 시간당 6,450상자, 정확도 99.8%",
+     "tall": true
+    },
+    {
+     "label": "쓴 돈과 다음에 할 일",
+     "hint": "예: 기차 239,200원, 숙박 160,000원. 20일까지 계약서 검토",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trip/yeobaek.docx",
+    "sha256": "361aaa6433145ddd377084d20ed1a12bcc43c90bc5b7dfa1226dc0d115d69dce"
+   },
+   "slots": {
+    "path": "trip/yeobaek.json",
+    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+   },
+   "previews": [
+    {
+     "path": "trip/yeobaek.jpg",
+     "sha256": "a914fa5d38b5c5001911acb57dc6f9f4bdd833ab93370e3dd9f77e17efb021da"
+    }
+   ]
+  },
+  {
+   "id": "trip-ongi",
+   "kind": "report",
+   "family": "trip",
+   "title": "출장 보고서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "출장",
+    "방문",
+    "보고",
+    "현장",
+    "비용"
+   ],
+   "questions": [
+    {
+     "label": "언제 어디에 다녀왔나요?",
+     "hint": "예: 1월 12일~13일, 부산 라마기계 공장",
+     "tall": true
+    },
+    {
+     "label": "무엇을 보고 들었나요?",
+     "hint": "예: 분류기 속도 시간당 6,450상자, 정확도 99.8%",
+     "tall": true
+    },
+    {
+     "label": "쓴 돈과 다음에 할 일",
+     "hint": "예: 기차 239,200원, 숙박 160,000원. 20일까지 계약서 검토",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "trip/ongi.docx",
+    "sha256": "7baab41d3c8157684a796139bea90a00c500015e8f28420f81afa8c440cdbef6"
+   },
+   "slots": {
+    "path": "trip/ongi.json",
+    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+   },
+   "previews": [
+    {
+     "path": "trip/ongi.jpg",
+     "sha256": "863521d171078ddedd391cb75a32bf1d129700d0f8df649e41a85d5001ad602f"
+    }
+   ]
+  },
+  {
+   "id": "notice-jeongseok",
+   "kind": "notice",
+   "family": "notice",
+   "title": "안내문",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "안내",
+    "공지",
+    "알림",
+    "점검",
+    "행사"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 알리나요?",
+     "hint": "예: 겨울철 전기 설비 점검으로 정전",
+     "tall": true
+    },
+    {
+     "label": "언제, 어디서, 누구에게",
+     "hint": "예: 1월 23일 오전 9시~오후 1시, 본사 전 층, 모든 임직원",
+     "tall": true
+    },
+    {
+     "label": "읽는 사람이 할 일과 문의할 곳",
+     "hint": "예: 퇴근할 때 컴퓨터 끄기, 총무팀 02-000-0000",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "notice/jeongseok.docx",
+    "sha256": "84823ca50b3f7b584aa5e0d94e7e711d24888dde9665e604b48dbfab0378e7cf"
+   },
+   "slots": {
+    "path": "notice/jeongseok.json",
+    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+   },
+   "previews": [
+    {
+     "path": "notice/jeongseok.jpg",
+     "sha256": "a9f5d97fbfaf8fdc6b165cb3a54c23ab6fd969c47265e667bcdebe2973a2e564"
+    }
+   ]
+  },
+  {
+   "id": "notice-namsaek",
+   "kind": "notice",
+   "family": "notice",
+   "title": "안내문",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "안내",
+    "공지",
+    "알림",
+    "점검",
+    "행사"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 알리나요?",
+     "hint": "예: 겨울철 전기 설비 점검으로 정전",
+     "tall": true
+    },
+    {
+     "label": "언제, 어디서, 누구에게",
+     "hint": "예: 1월 23일 오전 9시~오후 1시, 본사 전 층, 모든 임직원",
+     "tall": true
+    },
+    {
+     "label": "읽는 사람이 할 일과 문의할 곳",
+     "hint": "예: 퇴근할 때 컴퓨터 끄기, 총무팀 02-000-0000",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "notice/namsaek.docx",
+    "sha256": "b7af55e3972919847c7f62743eeb1faff23e9ea94447be88a06a532067c21706"
+   },
+   "slots": {
+    "path": "notice/namsaek.json",
+    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+   },
+   "previews": [
+    {
+     "path": "notice/namsaek.jpg",
+     "sha256": "84fc205a238809262b47f3c15f8e41a4496f90f7186e0005cf9e9f63dfac2fd6"
+    }
+   ]
+  },
+  {
+   "id": "notice-yeobaek",
+   "kind": "notice",
+   "family": "notice",
+   "title": "안내문",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "안내",
+    "공지",
+    "알림",
+    "점검",
+    "행사"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 알리나요?",
+     "hint": "예: 겨울철 전기 설비 점검으로 정전",
+     "tall": true
+    },
+    {
+     "label": "언제, 어디서, 누구에게",
+     "hint": "예: 1월 23일 오전 9시~오후 1시, 본사 전 층, 모든 임직원",
+     "tall": true
+    },
+    {
+     "label": "읽는 사람이 할 일과 문의할 곳",
+     "hint": "예: 퇴근할 때 컴퓨터 끄기, 총무팀 02-000-0000",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "notice/yeobaek.docx",
+    "sha256": "df724bdc80c7045435bdd5516079c248f5a16476c0910c6c5ab977a2025a22c7"
+   },
+   "slots": {
+    "path": "notice/yeobaek.json",
+    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+   },
+   "previews": [
+    {
+     "path": "notice/yeobaek.jpg",
+     "sha256": "5c5564307caa9c9280357b6c3683f9f88b32868502e77ef7e27fc923e4766bff"
+    }
+   ]
+  },
+  {
+   "id": "notice-ongi",
+   "kind": "notice",
+   "family": "notice",
+   "title": "안내문",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "안내",
+    "공지",
+    "알림",
+    "점검",
+    "행사"
+   ],
+   "questions": [
+    {
+     "label": "무엇을 알리나요?",
+     "hint": "예: 겨울철 전기 설비 점검으로 정전",
+     "tall": true
+    },
+    {
+     "label": "언제, 어디서, 누구에게",
+     "hint": "예: 1월 23일 오전 9시~오후 1시, 본사 전 층, 모든 임직원",
+     "tall": true
+    },
+    {
+     "label": "읽는 사람이 할 일과 문의할 곳",
+     "hint": "예: 퇴근할 때 컴퓨터 끄기, 총무팀 02-000-0000",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "notice/ongi.docx",
+    "sha256": "44ebd6ffd7e059f926dc9092e31ad64891b46768c151a13bbac4e5ed1f54e5dd"
+   },
+   "slots": {
+    "path": "notice/ongi.json",
+    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+   },
+   "previews": [
+    {
+     "path": "notice/ongi.jpg",
+     "sha256": "cf3d49b19a67cb28084f8aacabb0a13b31cda914bc4a5cb2abed0cc84ce2ec4b"
+    }
+   ]
+  },
+  {
+   "id": "handover-jeongseok",
+   "kind": "handover",
+   "family": "handover",
+   "title": "업무 인수인계서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "인수",
+    "인계",
+    "업무",
+    "퇴사",
+    "이동"
+   ],
+   "questions": [
+    {
+     "label": "누가 누구에게 넘기나요?",
+     "hint": "예: 김하늘 대리가 정도윤 사원에게, 1월 29일까지",
+     "tall": true
+    },
+    {
+     "label": "맡은 일과 하는 방법",
+     "hint": "예: 날마다 출고 현황 보고, 매달 재고 조사",
+     "tall": true
+    },
+    {
+     "label": "진행 중인 일과 알아 둘 사람",
+     "hint": "예: 분류기 도입 계약 협의 중, 라마기계 오지호 이사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "handover/jeongseok.docx",
+    "sha256": "2fea39e92b22aace8dff69d37ff005a5c09d7ddea956a5bbb4aae657294935c9"
+   },
+   "slots": {
+    "path": "handover/jeongseok.json",
+    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+   },
+   "previews": [
+    {
+     "path": "handover/jeongseok.jpg",
+     "sha256": "11e485057f7b44de519132dac7c1c919182fd646dec8300da6221ff41e42d562"
+    }
+   ]
+  },
+  {
+   "id": "handover-namsaek",
+   "kind": "handover",
+   "family": "handover",
+   "title": "업무 인수인계서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "인수",
+    "인계",
+    "업무",
+    "퇴사",
+    "이동"
+   ],
+   "questions": [
+    {
+     "label": "누가 누구에게 넘기나요?",
+     "hint": "예: 김하늘 대리가 정도윤 사원에게, 1월 29일까지",
+     "tall": true
+    },
+    {
+     "label": "맡은 일과 하는 방법",
+     "hint": "예: 날마다 출고 현황 보고, 매달 재고 조사",
+     "tall": true
+    },
+    {
+     "label": "진행 중인 일과 알아 둘 사람",
+     "hint": "예: 분류기 도입 계약 협의 중, 라마기계 오지호 이사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "handover/namsaek.docx",
+    "sha256": "2d7d2cbf4a354d09d5441ac4d22d1dfca4a24ae06aae4c5053ab4181c729af6e"
+   },
+   "slots": {
+    "path": "handover/namsaek.json",
+    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+   },
+   "previews": [
+    {
+     "path": "handover/namsaek.jpg",
+     "sha256": "0384b10372dc5fec868d4dd21c6e9de4e2d6268599c615a1e4efa852d280d0ff"
+    }
+   ]
+  },
+  {
+   "id": "handover-yeobaek",
+   "kind": "handover",
+   "family": "handover",
+   "title": "업무 인수인계서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "인수",
+    "인계",
+    "업무",
+    "퇴사",
+    "이동"
+   ],
+   "questions": [
+    {
+     "label": "누가 누구에게 넘기나요?",
+     "hint": "예: 김하늘 대리가 정도윤 사원에게, 1월 29일까지",
+     "tall": true
+    },
+    {
+     "label": "맡은 일과 하는 방법",
+     "hint": "예: 날마다 출고 현황 보고, 매달 재고 조사",
+     "tall": true
+    },
+    {
+     "label": "진행 중인 일과 알아 둘 사람",
+     "hint": "예: 분류기 도입 계약 협의 중, 라마기계 오지호 이사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "handover/yeobaek.docx",
+    "sha256": "0faf046c5b93297c9bbbe20de2d9be6548d080ef8c4bacdaf2c07b92155381c3"
+   },
+   "slots": {
+    "path": "handover/yeobaek.json",
+    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+   },
+   "previews": [
+    {
+     "path": "handover/yeobaek.jpg",
+     "sha256": "8ba527daee94e2db983eeedf06ae35c764288e97acef0be75cec0ea4c69c1d14"
+    }
+   ]
+  },
+  {
+   "id": "handover-ongi",
+   "kind": "handover",
+   "family": "handover",
+   "title": "업무 인수인계서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "인수",
+    "인계",
+    "업무",
+    "퇴사",
+    "이동"
+   ],
+   "questions": [
+    {
+     "label": "누가 누구에게 넘기나요?",
+     "hint": "예: 김하늘 대리가 정도윤 사원에게, 1월 29일까지",
+     "tall": true
+    },
+    {
+     "label": "맡은 일과 하는 방법",
+     "hint": "예: 날마다 출고 현황 보고, 매달 재고 조사",
+     "tall": true
+    },
+    {
+     "label": "진행 중인 일과 알아 둘 사람",
+     "hint": "예: 분류기 도입 계약 협의 중, 라마기계 오지호 이사",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "handover/ongi.docx",
+    "sha256": "bd293734af65e84d1ac9b9b93bf3cb3ed6a6aa54b469771365998a6f73dafa3a"
+   },
+   "slots": {
+    "path": "handover/ongi.json",
+    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+   },
+   "previews": [
+    {
+     "path": "handover/ongi.jpg",
+     "sha256": "7eca2bf84df987a6942fdb03bd10dc4aaff9abf6bcbac83cb8bc7f7d901d539c"
+    }
+   ]
+  },
+  {
+   "id": "plan-jeongseok",
+   "kind": "plan",
+   "family": "plan",
+   "title": "사업 계획 요약서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "사업",
+    "계획",
+    "투자",
+    "창업",
+    "지원"
+   ],
+   "questions": [
+    {
+     "label": "어떤 사업인가요?",
+     "hint": "예: 작은 온라인 가게의 물건을 모아 보관하고 보내는 물류",
+     "tall": true
+    },
+    {
+     "label": "지금까지의 성과와 매출 계획",
+     "hint": "예: 가게 120곳 시험 운영, 2027년 4.2억 원",
+     "tall": true
+    },
+    {
+     "label": "필요한 돈과 쓸 곳",
+     "hint": "예: 5억 원. 창고 2.2억, 영업 1.5억, 인력 1.3억",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "plan/jeongseok.docx",
+    "sha256": "28301d279a01969de75da36436b51b36dc48e689133ac10961b59219f24a5969"
+   },
+   "slots": {
+    "path": "plan/jeongseok.json",
+    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+   },
+   "previews": [
+    {
+     "path": "plan/jeongseok.jpg",
+     "sha256": "3c62fae6a1223261e2da5b9606307c718535e8b3c0128bf9567c8bc28f900906"
+    }
+   ]
+  },
+  {
+   "id": "plan-namsaek",
+   "kind": "plan",
+   "family": "plan",
+   "title": "사업 계획 요약서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "사업",
+    "계획",
+    "투자",
+    "창업",
+    "지원"
+   ],
+   "questions": [
+    {
+     "label": "어떤 사업인가요?",
+     "hint": "예: 작은 온라인 가게의 물건을 모아 보관하고 보내는 물류",
+     "tall": true
+    },
+    {
+     "label": "지금까지의 성과와 매출 계획",
+     "hint": "예: 가게 120곳 시험 운영, 2027년 4.2억 원",
+     "tall": true
+    },
+    {
+     "label": "필요한 돈과 쓸 곳",
+     "hint": "예: 5억 원. 창고 2.2억, 영업 1.5억, 인력 1.3억",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "plan/namsaek.docx",
+    "sha256": "d62fa90df6b36278f9dfcf0e6456c507e636d3cef8546bb16d36fc57e5c6affb"
+   },
+   "slots": {
+    "path": "plan/namsaek.json",
+    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+   },
+   "previews": [
+    {
+     "path": "plan/namsaek.jpg",
+     "sha256": "1566096800deec4d1ce3f0a7fa01b2f366e5857320313a76ec333addfc94ce2f"
+    }
+   ]
+  },
+  {
+   "id": "plan-yeobaek",
+   "kind": "plan",
+   "family": "plan",
+   "title": "사업 계획 요약서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "사업",
+    "계획",
+    "투자",
+    "창업",
+    "지원"
+   ],
+   "questions": [
+    {
+     "label": "어떤 사업인가요?",
+     "hint": "예: 작은 온라인 가게의 물건을 모아 보관하고 보내는 물류",
+     "tall": true
+    },
+    {
+     "label": "지금까지의 성과와 매출 계획",
+     "hint": "예: 가게 120곳 시험 운영, 2027년 4.2억 원",
+     "tall": true
+    },
+    {
+     "label": "필요한 돈과 쓸 곳",
+     "hint": "예: 5억 원. 창고 2.2억, 영업 1.5억, 인력 1.3억",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "plan/yeobaek.docx",
+    "sha256": "ad05ca2dd82e3864d5b7d34d1262ae10b5a57a2beba9b560870ce4c06b118208"
+   },
+   "slots": {
+    "path": "plan/yeobaek.json",
+    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+   },
+   "previews": [
+    {
+     "path": "plan/yeobaek.jpg",
+     "sha256": "41225ec764936382e9f45aca51fa7f9af5f6e7bedd644286aa37fd9dc532235c"
+    }
+   ]
+  },
+  {
+   "id": "plan-ongi",
+   "kind": "plan",
+   "family": "plan",
+   "title": "사업 계획 요약서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "사업",
+    "계획",
+    "투자",
+    "창업",
+    "지원"
+   ],
+   "questions": [
+    {
+     "label": "어떤 사업인가요?",
+     "hint": "예: 작은 온라인 가게의 물건을 모아 보관하고 보내는 물류",
+     "tall": true
+    },
+    {
+     "label": "지금까지의 성과와 매출 계획",
+     "hint": "예: 가게 120곳 시험 운영, 2027년 4.2억 원",
+     "tall": true
+    },
+    {
+     "label": "필요한 돈과 쓸 곳",
+     "hint": "예: 5억 원. 창고 2.2억, 영업 1.5억, 인력 1.3억",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "plan/ongi.docx",
+    "sha256": "90b978a4b19b475c2be84f4a09f957bcdb61fef0a95404d00efb5be054d0fbad"
+   },
+   "slots": {
+    "path": "plan/ongi.json",
+    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+   },
+   "previews": [
+    {
+     "path": "plan/ongi.jpg",
+     "sha256": "4cbd18828b8968bf251506c72488af8390acae54a614f4c62f02991a7d4acbfa"
     }
    ]
   }
