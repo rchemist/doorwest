@@ -1,9 +1,9 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rchemist/doorwest/releases/download/win-v0.6.0/DoorWest_0.6.0_x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWnJOUy9mc3g1L1M4aHFCRTg1em1oZVYrSUtIdnd1QmRBdUp1MDdhK3RYT0RvMk9oVmlhVG0wWEx4RzdyTmcwMmdmZDQ3TzY5MGljZE14Yi93REZSLzRiNFE0eWFzV3dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTAwODg2CWZpbGU6RG9vcldlc3RfMC42LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuNi4wCjJPS2JIeEsvYklyellxK1hjRUpyMGNjTkxJYXNtckRaMklybUVvUjVIQ1FsaTBaeDVjUi9zcjFDNUNiWFR2R0Iybjl3b2c3ZXJ2TUNqT25ROTMzWUFnPT0K"
+      "url": "https://github.com/rchemist/doorwest/releases/download/win-v0.7.0/DoorWest_0.7.0_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWnJOUy9mc3g1L2NNSzk2YWFCQStaS3BTbEtFaFNNRVF4eGlGSGpwOGdJTkNjNDJjT0JYSmhtVFdiVkpXMU91dGJoVDNBb1Nwa1hzeVlzQXdDdHlOaEJuZS9ZbDBJd3dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTEzMTY2CWZpbGU6RG9vcldlc3RfMC43LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuNy4wCkVXL0RTZENyYTh4R1VoWXdrcjNqeS9nWlVoVXB2NFh0YTY1cEcyV05GQTV1RzBCaE5uMmpYZTBVdjBzak1hdVpRL1pJYTJsWU1zeitBYlpQL2NDd0FRPT0K"
     }
   }
 }
