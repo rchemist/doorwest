@@ -1,0 +1,13 @@
+{
+  "version": "0.5.0",
+  "platforms": {
+    "darwin-aarch64": {
+      "url": "https://github.com/rchemist/doorwest/releases/download/mac-v0.5.0/DoorWest-0.5.0-mac-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWnJOUy9mc3g1L2JLcS9pRmJzbHpmaG9nb0pwSVUraTJDdmdtSU9XaUZCT0I4WXltVHY0aUUzblg0aDJFbFdSZVBuNUM1M3ZsMTBCNEVmY1YrQXZhT3hQVUZQR1hJRGdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODcxNTA1CWZpbGU6RG9vcldlc3QtMC41LjAtbWFjLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjAuNS4wCmQzelZhYUZuRUpua0YwU1RpRlYzaVE1RGtRU3JTbjRGL21jSEN6a0JiZmhDZm9GSEFkNHl5c0swbW94MVVjTDNTWGpRQ1FxcmpBdDhYODFueXVXQ0R3PT0K"
+    },
+    "darwin-x86_64": {
+      "url": "https://github.com/rchemist/doorwest/releases/download/mac-v0.5.0/DoorWest-0.5.0-mac-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRWnJOUy9mc3g1L2Y5WW4ySFh3a0ViY3QzSlFhWUUyQkhLeWcxSC9TOGFRMm1wVzJXTmFxemwyRVp4Y00wSjMzam5oUU9JZ1d3M0thd3JqZENHM0poeDVwNUNpRmwwTkFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODczMjkyCWZpbGU6RG9vcldlc3QtMC41LjAtbWFjLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246MC41LjAKQmNlcU5hZEQzTHd1OGxQSmtIZDJyVDZkVHhoMTdVNVMwcDduYkxsWE4zNXM5OUR2WFNaaGZ4dy9LS2duNTA5aHRMM25mSlN2YkJmYzhMcS8vS2dkQ1E9PQo="
+    }
+  }
+}
