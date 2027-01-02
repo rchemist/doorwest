@@ -6,6 +6,7 @@ import { notice } from './dialog';
 import { t, tx } from './i18n';
 import { svg } from './icons';
 import { isWindows } from './platform';
+import { checkUpdates, setUpdatesOn, updatesOn } from './update';
 
 interface AboutInfo {
   version: string;
@@ -69,7 +70,23 @@ export async function openAbout(onLicenses: () => void): Promise<void> {
     close();
     onLicenses();
   });
+  const update = el('button', 'about-link');
+  update.type = 'button';
+  update.innerHTML = svg('redo');
+  update.append(el('span', 'about-link-label', t('새 버전 확인')));
+  update.addEventListener('click', () => {
+    close();
+    void checkUpdates(true);
+  });
+  const auto = el('label', 'about-auto');
+  const autoBox = el('input');
+  autoBox.type = 'checkbox';
+  autoBox.checked = updatesOn();
+  autoBox.addEventListener('change', () => setUpdatesOn(autoBox.checked));
+  auto.append(autoBox, el('span', '', t('하루에 한 번 확인해 새 버전이 나오면 알려 주기')));
   links.append(
+    update,
+    auto,
     link('home', t('웹사이트'), 'rchemist.io/doorwest', WEBSITE),
     link('shield', t('개인정보 처리방침'), 'rchemist.io/doorwest/privacy', PRIVACY),
     link('chat', t('문의'), 'service@rchemist.io', MAIL),

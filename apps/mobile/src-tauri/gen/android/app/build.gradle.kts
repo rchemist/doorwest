@@ -106,6 +106,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
     // 앱 안 별점 요청(ReviewBridge.kt). Play Core SDK 이용약관.
     implementation("com.google.android.play:review:2.0.2")
+    // 앱 내 업데이트(UpdateBridge.kt). Play Core SDK 이용약관.
+    implementation("com.google.android.play:app-update:2.1.0")
     // 종이 스캔(ScanBridge.kt). Google Play 서비스가 스캐너를 내려받아 처리한다.
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // 쪽 글자 인식(ScanBridge.kt). 한국어 모델은 Google Play 서비스가 기기 안으로 내려받고 기기 안에서만 처리한다.

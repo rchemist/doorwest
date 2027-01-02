@@ -2454,6 +2454,7 @@ textarea.ai-other {
 .about-link svg { width: 15px; height: 15px; color: var(--text-faint); flex: none; }
 .about-link-label { font-weight: 600; }
 .about-link-detail { margin-left: auto; color: var(--text-faint); font-size: 12px; }
+.about-auto { display: flex; align-items: center; gap: 8px; padding: 2px 10px 8px 35px; color: var(--text-dim); font-size: 12px; }
 .about-maker { margin-top: 16px; display: flex; flex-direction: column; gap: 2px; color: var(--text-faint); font-size: 12px; }
 .about-maker b { color: var(--text-dim); font-weight: 600; font-size: 13px; }
 .about-copy { margin-top: 10px; color: var(--text-faint); font-size: 12px; }

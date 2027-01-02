@@ -45,6 +45,16 @@ fn extension_of(name: &str) -> String {
     name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default()
 }
 
+/// 옛 Office 이름에 담긴 zip은 새 형식이다(고친 DOC의 내용은 DOCX로 뜬다).
+fn content_extension(name: &str, bytes: &[u8]) -> String {
+    let ext = extension_of(name);
+    if super::new_in_old(&ext, bytes) {
+        format!("{ext}x")
+    } else {
+        ext
+    }
+}
+
 fn day_of(millis: u64) -> String {
     Local
         .timestamp_millis_opt(millis as i64)
@@ -209,7 +219,7 @@ impl Store {
     ) -> StoreResult<PathBuf> {
         let dir = self.versions_dir(&record.id);
         fs::create_dir_all(&dir).map_err(write_failed("version_dir"))?;
-        let ext = Some(extension_of(&record.name))
+        let ext = Some(content_extension(&record.name, bytes))
             .filter(|e| !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()))
             .unwrap_or_else(|| "bin".into());
         // 열 때의 스냅샷은 가장 새 버전과 같으면 더하지 않는다(켤 때마다 같은 것이 쌓이지 않게).

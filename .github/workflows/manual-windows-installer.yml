@@ -104,6 +104,21 @@ jobs:
           Copy-Item .ci-cache\engine\sclo.dll, .ci-cache\engine\sdlo.dll, .ci-cache\engine\scfiltlo.dll C:\lo-doorwest\program\ -Force
           New-Item -ItemType Directory C:\lo-doorwest\doorwest-patch | Out-Null
           Copy-Item apps\desktop\engine\windows\* C:\lo-doorwest\doorwest-patch\
+      - name: Open and save the old Office formats with this LibreOffice
+        if: inputs.engine
+        shell: powershell
+        working-directory: apps/desktop/src-tauri
+        env:
+          DOORWEST_LIBREOFFICE: C:\lo-doorwest
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node ..\..\..\scripts\fetch-rhwp.mjs
+          if ($LASTEXITCODE) { throw 'fetch-rhwp failed' }
+          pnpm --dir .. build
+          if ($LASTEXITCODE) { throw 'pnpm build failed' }
+          & cargo test --lib -- --nocapture old_office | Tee-Object -Variable out
+          if ($LASTEXITCODE) { throw "tests failed: $LASTEXITCODE" }
+          if (-not ($out -match 'lok old ppt edit')) { throw 'the engine test was skipped' }
       - name: Build the installer
         shell: powershell
         run: |
@@ -116,3 +131,30 @@ jobs:
           name: windows-installer${{ !inputs.engine && '-no-engine' || '' }}
           path: build/windows/*-setup.exe
           if-no-files-found: error
+      # 앱 안 업데이트가 부르는 그대로(/P /R /UPDATE) 앱이 켜진 채 시작해, 기다렸다 설치하고 다시 켜는지 본다.
+      - name: Update while the app is still closing
+        if: inputs.engine
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Get-ChildItem build\windows\*-setup.exe | Select-Object -First 1).FullName
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "install failed: $($p.ExitCode)" }
+          $key = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object { $_.MainBinaryName -like 'doorwest-desktop*' }
+          $exe = Join-Path $key.InstallLocation.Trim('"') 'doorwest-desktop.exe'
+          $old = Start-Process $exe -PassThru
+          Start-Sleep 8
+          if ($old.HasExited) { throw 'the app did not stay open' }
+          $start = Get-Date
+          $up = Start-Process $setup -ArgumentList '/P', '/R', '/UPDATE' -PassThru
+          $null = $up.Handle
+          Start-Sleep 5
+          if ($up.HasExited) { throw "the installer gave up while the app was open: $($up.ExitCode)" }
+          Stop-Process -Id $old.Id -Force
+          if (-not $up.WaitForExit(300000)) { $up.Kill(); throw 'the installer did not finish' }
+          if ($up.ExitCode) { throw "update failed: $($up.ExitCode)" }
+          Start-Sleep 5
+          $new = Get-Process doorwest-desktop -ErrorAction SilentlyContinue | Where-Object { $_.StartTime -gt $start }
+          if (-not $new) { throw 'the app did not come back' }
+          "Updated while closing, and the app came back in $([int]((Get-Date) - $start).TotalSeconds)s" >> $env:GITHUB_STEP_SUMMARY
+          $new | Stop-Process -Force

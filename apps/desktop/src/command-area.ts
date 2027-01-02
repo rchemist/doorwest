@@ -4,7 +4,7 @@
 //
 // 지금은 HWP(HWP·HWPX)만 실제 영역이 있고, 다른 형식은 자리 표시 영역이다.
 import { HwpCommandArea } from './hwp-command-area';
-import { isOfficeKind } from './office';
+import { officeKindOf } from './office';
 import { OfficeCommandArea } from './office-command-area';
 import { PdfCommandArea } from './pdf/pdf-command-area';
 import { t } from './i18n';
@@ -26,7 +26,7 @@ export function createCommandArea(
   hooks: HwpCommandAreaHooks,
 ): CommandArea {
   if (kind === 'hwp' || kind === 'hwpx') return new HwpCommandArea(hooks);
-  if (isOfficeKind(kind)) return new OfficeCommandArea(hooks);
+  if (officeKindOf(kind)) return new OfficeCommandArea(hooks);
   if (kind === 'pdf') return new PdfCommandArea(hooks);
   return new PlaceholderArea();
 }
@@ -51,7 +51,7 @@ class PlaceholderArea implements CommandArea {
 
   setTab(tab: Tab | null): void {
     const kind = tab?.record.kind;
-    const show = kind !== undefined && kind !== 'hwp' && kind !== 'hwpx' && kind !== 'pdf' && !isOfficeKind(kind);
+    const show = kind !== undefined && kind !== 'hwp' && kind !== 'hwpx' && kind !== 'pdf' && !officeKindOf(kind);
     this.element.hidden = !show;
     if (show) this.element.textContent = t('이 형식의 명령 영역은 다음 단계에서 지원합니다');
     else this.element.replaceChildren();

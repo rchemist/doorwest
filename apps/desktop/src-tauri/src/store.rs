@@ -131,6 +131,11 @@ pub(crate) fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 40 && id.chars().all(|c| c.is_ascii_hexdigit())
 }
 
+/// 옛 Office 형식(DOC·XLS·PPT)의 이름에 새 형식(zip)을 담으려 한다.
+fn new_in_old(ext: &str, bytes: &[u8]) -> bool {
+    matches!(ext, "doc" | "xls" | "ppt") && bytes.starts_with(b"PK")
+}
+
 /// 파일 이름에서 문서 형식을 정한다. 모르는 확장자는 `other`.
 pub fn detect_kind(name: &str) -> &'static str {
     let ext = Path::new(name)
@@ -522,6 +527,11 @@ impl Store {
 
     /// 같은 폴더의 임시 파일에 바이트를 쓰고 fsync한다. 실패하면 임시 파일을 치운다.
     fn write_temp(&self, target: &Path, bytes: &[u8]) -> StoreResult<PathBuf> {
+        // 옛 형식의 원본을 이름과 다른 내용으로 덮지 않는다.
+        let ext = target.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        if new_in_old(&ext, bytes) {
+            return Err(err("old_format"));
+        }
         // Windows의 읽기 전용 속성은 갈아끼우기를 막는다. 임시 파일을 만들기 전에 알린다.
         #[cfg(windows)]
         if fs::metadata(target).is_ok_and(|m| m.permissions().readonly()) {
@@ -1268,5 +1278,25 @@ mod tests {
         assert_eq!(store.entry_read("../evil", "1-save.hwp").unwrap_err().0, "not_found");
         let versions = store.versions(&rec.id).unwrap();
         assert_eq!(store.entry_read(&rec.id, &versions[0].id).unwrap(), b"x");
+    }
+
+    #[test]
+    fn an_old_office_file_is_never_overwritten_with_the_new_format() {
+        let (store, work) = temp_store("old-office");
+        let doc = work.join("옛 문서.DOC");
+        fs::write(&doc, b"\xd0\xcf\x11\xe0old").unwrap();
+        let rec = store.open_path(doc.to_str().unwrap()).unwrap();
+        assert_eq!(rec.kind, "doc");
+        let zip = b"PK\x03\x04new";
+        assert_eq!(store.save(&rec.id, zip, "save").unwrap_err().0, "old_format");
+        assert_eq!(store.save_as(&rec.id, doc.to_str().unwrap(), zip, "save").unwrap_err().0, "old_format");
+        assert_eq!(store.export(doc.to_str().unwrap(), zip).unwrap_err().0, "old_format");
+        // 고치던 내용의 버전은 담긴 형식의 이름으로 남는다.
+        store.keep(&rec.id, zip).unwrap();
+        assert!(store.versions(&rec.id).unwrap().iter().any(|v| v.source == "kept" && v.id.ends_with(".docx")));
+        let target = work.join("옛 문서.docx");
+        let saved = store.save_as(&rec.id, target.to_str().unwrap(), zip, "save").unwrap();
+        assert_eq!((saved.kind.as_str(), fs::read(&target).unwrap().as_slice()), ("docx", zip.as_slice()));
+        assert_eq!(fs::read(&doc).unwrap(), b"\xd0\xcf\x11\xe0old");
     }
 }

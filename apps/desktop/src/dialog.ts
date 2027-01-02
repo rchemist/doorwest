@@ -107,6 +107,8 @@ export function textDialog(title: string, body: string): void {
 /** 여러 개 가운데 하나를 고르는 창. 고른 값, 취소면 null. */
 export function chooseDialog<T extends string>(opts: {
   title: string;
+  /** 제목 아래 안내. */
+  message?: string;
   options: Array<{ value: T; label: string }>;
   selected?: T;
   confirm: string;
@@ -149,7 +151,14 @@ export function chooseDialog<T extends string>(opts: {
     cancel.className = 'dw-btn';
     cancel.textContent = t('취소');
     buttons.append(ok, cancel);
-    box.append(title, list, buttons);
+    box.append(title);
+    if (opts.message) {
+      const message = document.createElement('div');
+      message.className = 'dialog-message';
+      message.textContent = opts.message;
+      box.append(message);
+    }
+    box.append(list, buttons);
     backdrop.append(box);
     document.body.append(backdrop);
 

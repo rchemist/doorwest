@@ -22,6 +22,7 @@ import songMyung from './fonts/song-myung-LICENSE.txt?raw';
 import rustCrates from './notices/rust-licenses.md?raw';
 import uvdocNotice from './notices/uvdoc-license.md?raw';
 import playReview from './notices/play-review.md?raw';
+import playUpdate from './notices/play-update.md?raw';
 import cameraX from './notices/camerax.md?raw';
 import dwPptxParts from './notices/dw-pptx-licenses.md?raw';
 import { t } from './i18n.ts';
@@ -45,6 +46,7 @@ export const LICENSES: License[] = [
   { name: t("UVDoc (정밀 펴기 모델)"), what: t("휜 종이를 펴는 모형"), license: 'MIT', url: 'https://github.com/tanguymagne/UVDoc', text: uvdocNotice },
   { name: 'CameraX', what: t("Android에서 종이를 찍는 카메라 화면"), license: 'Apache-2.0', url: 'https://developer.android.com/jetpack/androidx/releases/camera', text: cameraX },
   { name: t("Google Play 인앱 리뷰"), what: t("Android에서 스토어 별점 창 띄우기"), license: t("Play Core SDK 이용약관"), url: 'https://developer.android.com/guide/playcore/license', text: playReview },
+  { name: t("Google Play 앱 내 업데이트"), what: t("Android에서 새 버전 받기"), license: t("Play Core SDK 이용약관"), url: 'https://developer.android.com/guide/playcore/license', text: playUpdate },
   { name: t("앱의 Rust 구성요소"), what: t("Tauri와 함께 앱에 들어간 크레이트"), license: t("여러 라이선스"), url: 'https://crates.io', text: rustCrates },
   { name: 'Pretendard', what: t("앱 화면 글꼴"), license: 'SIL OFL 1.1', url: 'https://github.com/orioncactus/pretendard', text: pretendard },
   { name: 'Noto Sans KR · Noto Sans JP · Noto Sans SC · Noto Sans TC · Noto Serif KR', what: t("문서 대체 글꼴 · PDF 양식 글자"), license: 'SIL OFL 1.1', url: 'https://fonts.google.com/noto', text: noto },

@@ -1,6 +1,6 @@
 [package]
 name = "doorwest-mobile"
-version = "0.2.8"
+version = "0.2.9"
 description = "도어웨스트 모바일 앱"
 license = "MIT"
 edition = "2021"
@@ -64,7 +64,7 @@ core-foundation-sys = "0.8"
 security-framework-sys = "2"
 objc2 = { version = "0.6", features = ["exception"] }
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSRange", "NSString", "NSURL"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSProcessInfo", "NSRange", "NSString", "NSURL"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "block2", "UIAction", "UIActivity", "UIActivityViewController", "UIButton", "UIControl", "UIDevice", "UIGraphics", "UIImage", "UIColor", "UIMenuElement", "UIPopoverPresentationController", "UIPrintFormatter", "UIPrintInfo", "UIPrintInteractionController", "UIPrintPageRenderer", "UIPresentationController", "UIResponder", "UIView", "UIViewController"] }
 

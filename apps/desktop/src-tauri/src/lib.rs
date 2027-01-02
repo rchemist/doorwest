@@ -21,6 +21,7 @@ mod quit;
 mod session_end;
 mod shell;
 mod store;
+mod update;
 mod webview;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -407,6 +408,13 @@ fn decode_b64(b64: &str) -> Result<Vec<u8>, StoreError> {
         .map_err(|_| StoreError("io"))
 }
 
+/// 앱이 띄운 것들을 끝낸다(앱이 끝나기 바로 앞).
+fn stop_helpers(app: &AppHandle) {
+    agent::stop(app);
+    mcp::stop(app);
+    lok::shutdown();
+}
+
 // ── 조립 ───────────────────────────────────────────────────
 /// `--mcp-stdio`: 창과 Tauri 없이 MCP stdio를 실행 중인 앱에 잇는다(src/mcp/relay.rs).
 pub fn run_mcp_stdio() -> i32 {
@@ -459,6 +467,8 @@ pub fn run() {
     }));
     builder
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Found::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 webview::keep_running_when_hidden(&window);
@@ -615,17 +625,16 @@ pub fn run() {
             lok::office_render,
             lok::office_warm,
             lok::office_blank,
+            update::update_check,
+            update::update_download,
+            update::update_install,
             #[cfg(feature = "drive")]
             drive::drive_out
         ])
         .build(context())
         .expect("error while building tauri application")
         .run(|_app, event| match &event {
-            RunEvent::Exit => {
-                agent::stop(_app);
-                mcp::stop(_app);
-                lok::shutdown();
-            }
+            RunEvent::Exit => stop_helpers(_app),
             // Finder 열기·더블클릭(앱 뜰 때 포함).
             #[cfg(target_os = "macos")]
             RunEvent::Opened { urls } => shell::on_opened(_app, urls),

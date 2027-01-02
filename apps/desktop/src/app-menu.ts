@@ -5,13 +5,13 @@ import { HwpEditor } from './hwp-editor';
 import type { StudioMenuNode } from './hwp-sdk';
 import { t } from './i18n';
 import { buildMenus, forMac, menuRefresher, type Menu, type MenuKind } from './menu-model';
-import { isOfficeKind } from './office';
+import { officeKindOf } from './office';
 import type { Tab } from './tabs';
 
 export function menuKind(tab: Tab | null): MenuKind {
   const kind = tab?.record.kind;
   if (kind === 'hwp' || kind === 'hwpx') return 'hwp';
-  return kind && isOfficeKind(kind) ? 'office' : 'home';
+  return kind && officeKindOf(kind) ? 'office' : 'home';
 }
 
 /** 지금 탭의 메뉴. HWP 편집기의 메뉴는 읽는 순간의 상태다(뜨는 중·실패면 앱 항목만). */

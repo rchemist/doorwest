@@ -26,6 +26,7 @@ class MainActivity : TauriActivity() {
   // 자체 촬영 다리(F11c): CAMERA 권한 결과 등록이 STARTED 전이어야 하므로 필드로 둔다.
   private val cameraBridge = CameraBridge(this)
   // 읽어 주기 다리: 앱이 뒤로 가면 읽기를 멈추고, 끝나면 음성 엔진을 놓는다.
+  private var updateBridge: UpdateBridge? = null
   private var speechBridge: SpeechBridge? = null
   private var webViewRef: WebView? = null
 
@@ -65,6 +66,7 @@ class MainActivity : TauriActivity() {
   override fun onDestroy() {
     cameraBridge.release()
     speechBridge?.shutdown()
+    updateBridge?.release()
     super.onDestroy()
   }
 
@@ -79,6 +81,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(ShareBridge(this), "DoorWestShare")
     webView.addJavascriptInterface(PrintBridge(this, webView), "DoorWestPrint")
     webView.addJavascriptInterface(ReviewBridge(this), "DoorWestReview")
+    updateBridge = UpdateBridge(this, webView).also { webView.addJavascriptInterface(it, "DoorWestUpdate") }
     webView.addJavascriptInterface(CalendarBridge(this, webView), "DoorWestCalendar")
     // AI 연결: 결과는 비동기라 window.__dwAi(id, 결과 JSON)로 돌아온다.
     webView.addJavascriptInterface(AiBridge(this, webView), "DoorWestAi")

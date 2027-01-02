@@ -226,11 +226,12 @@ pub async fn home_reveal(path: String) -> Result<(), StoreError> {
 }
 
 // ── 바깥 링크 ──────────────────────────────────────────────
-/// 소개 창에서 열 수 있는 바깥 주소(이것만).
-const LINKS: [&str; 3] = [
+/// 소개 창과 새 버전 알림에서 열 수 있는 바깥 주소(이것만).
+const LINKS: [&str; 4] = [
     "https://rchemist.io/doorwest",
     "https://rchemist.io/doorwest/privacy",
     "mailto:service@rchemist.io",
+    "https://github.com/rchemist/doorwest/releases",
 ];
 
 #[tauri::command]

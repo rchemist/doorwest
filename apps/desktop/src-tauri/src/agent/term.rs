@@ -533,9 +533,17 @@ mod tests {
         let second = claim_dir(&sessions).unwrap();
         assert_eq!(first.0, sessions.join("terminal"));
         assert_eq!(second.0, sessions.join("terminal-2"));
-        // 끝난 실행의 자리는 다시 쓴다.
+        // 끝난 실행의 자리는 다시 쓴다. 나란히 도는 다른 시험이 막 띄운 프로세스는 exec 전까지 잠금을 물려받아
+        // 쥐고 있으므로 잠깐 기다려 본다.
         drop(first);
-        assert_eq!(claim_dir(&sessions).unwrap().0, sessions.join("terminal"));
+        let reused = (0..100).any(|_| {
+            let free = claim_dir(&sessions).unwrap().0 == sessions.join("terminal");
+            if !free {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            free
+        });
+        assert!(reused);
         fs::remove_dir_all(sessions).unwrap();
     }
 
