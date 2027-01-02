@@ -2,6 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
+import { modernOf } from './export-formats';
 import type { OfficeInput } from './office-input';
 
 /** 타일 한 변(기기 픽셀). Rust의 TILE_PX와 같다. */
@@ -12,6 +13,8 @@ export const TWIPS_PER_PX = 15;
 export type OfficeKind = 'docx' | 'xlsx' | 'pptx' | 'odt' | 'ods' | 'odp';
 const OFFICE_KINDS: readonly string[] = ['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'];
 export const isOfficeKind = (kind: string): kind is OfficeKind => OFFICE_KINDS.includes(kind);
+/** Office 편집기가 다루는 형식. 옛 형식(DOC·XLS·PPT)은 이어 저장할 새 형식으로, 나머지는 null. */
+export const officeKindOf = (kind: string): OfficeKind | null => (isOfficeKind(kind) ? kind : modernOf(kind));
 
 export type Rect = [x: number, y: number, width: number, height: number];
 

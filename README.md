@@ -14,7 +14,7 @@
 |---|---|
 | 비용 | 무료입니다. 광고, 유료 기능, 회원가입이 없습니다. |
 | 문서 보관 | 저희 서버가 없습니다. 문서는 기기 안에서 열고 고칩니다. 사용자가 보내거나 AI 기능을 쓸 때만 밖으로 나갑니다. |
-| 형식 | HWP·HWPX·DOCX·XLSX·PPTX를 고쳐 받은 형식 그대로 저장합니다. PDF는 폰과 PC에서 채우고 서명합니다. |
+| 형식 | HWP·HWPX·DOCX·XLSX·PPTX를 고쳐 받은 형식 그대로 저장합니다. 옛 DOC·XLS·PPT는 PC에서 고쳐 새 형식으로 저장합니다. PDF는 폰과 PC에서 채우고 서명합니다. |
 | 서류 작성 | 폰에서 칸을 채우고, 내 정보와 서명·도장을 넣고, 주민등록번호를 가려 보냅니다. |
 | 종이 서류 | 폰 카메라로 찍어 PDF로 만들고 바로 서명합니다. |
 | AI | PC에서는 쓰고 있는 Claude Code·Codex나 내 컴퓨터·회사 서버의 로컬 LLM을, 폰에서는 본인의 API 키를 연결합니다. 요금은 그 서비스의 기준을 따릅니다. 로컬 LLM은 [따로 적은 안내](docs/local-llm.md)를 봐 주세요. |
@@ -86,7 +86,7 @@ pnpm tauri android dev   # 또는 pnpm tauri ios dev
 
 ## 개인정보
 
-앱은 사용자가 요청할 때만 다른 시스템으로 정보를 보냅니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. Windows에 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. 자세한 내용은 [개인정보처리방침](https://rchemist.io/doorwest/privacy)에 있습니다.
+앱은 사용자가 요청할 때만 문서나 입력한 내용을 다른 시스템으로 보냅니다. 새 버전이 있는지는 하루에 한 번 확인하며(PC는 GitHub, Android는 Google Play, iPhone은 App Store), 이때 문서나 개인 정보는 보내지 않으며 끌 수 있습니다. AI 기능을 쓰면 사용자가 고른 AI 서비스로 내용이 가고, 그 뒤의 처리는 그 서비스의 방침을 따릅니다. Windows에 설치할 때 WebView2가 없으면 Microsoft에서 내려받습니다. 자세한 내용은 [개인정보처리방침](https://rchemist.io/doorwest/privacy)에 있습니다.
 
 ## 라이선스
 

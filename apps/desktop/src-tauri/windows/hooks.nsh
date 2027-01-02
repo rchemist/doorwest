@@ -47,12 +47,22 @@
 ; 저장 물음이 있는 대화형에서는 닫고 다시 시도하게 하고, 조용한 설치·제거는 그만둔다.
 !macro DW_REQUIRE_APP_CLOSED
   Push $0
+  Push $1
+  StrCpy $1 0
   dw_check_app:
   ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     ClearErrors
     FileOpen $0 "$INSTDIR\${MAINBINARYNAME}.exe" a
     ${If} ${Errors}
-      ${If} ${Silent}
+      ; 앱이 띄운 업데이트: 앱이 막 끝나는 중이다. 15초까지 기다리고, 그래도 쥐고 있으면(연결한 다른 AI 앱) 묻는다.
+      ${If} $UpdateMode = 1
+      ${AndIfNot} ${Silent}
+        IntOp $1 $1 + 1
+        ${If} $1 <= 30
+          Sleep 500
+          Goto dw_check_app
+        ${EndIf}
+      ${ElseIf} ${Silent}
       ${OrIf} $PassiveMode = 1
         ; Abort는 /P의 창을 열어 둔 채 기다린다. 바로 끝낸다.
         SetErrorLevel 2
@@ -60,11 +70,15 @@
       ${EndIf}
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${PRODUCTNAME}이(가) 실행 중입니다.$\n$\n작업을 저장하고 창을 닫은 뒤 [다시 시도]를 누르세요. ${PRODUCTNAME}에 연결한 다른 AI 앱도 닫아야 합니다.$\n$\nSave your work and close ${PRODUCTNAME} (and AI apps connected to it), then choose Retry." IDRETRY dw_check_app
       SetErrorLevel 2
+      ${If} $PassiveMode = 1
+        Quit
+      ${EndIf}
       Abort
     ${Else}
       FileClose $0
     ${EndIf}
   ${EndIf}
+  Pop $1
   Pop $0
 !macroend
 

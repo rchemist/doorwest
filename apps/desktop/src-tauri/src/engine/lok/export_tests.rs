@@ -224,3 +224,70 @@ fn run(app: &Path, root: &Path) {
 fn export_formats_with_installed_libreoffice() {
     in_child("export_tests::export_formats_with_installed_libreoffice", run);
 }
+
+/// 옛 형식을 열어 고치고 새 형식으로 저장한 뒤 다시 연다. 이름과 내용이 다른 파일도 본다.
+fn old_formats(app: &Path, root: &Path) {
+    let mut office =
+        Office::init(app, &root.join("profile"), &root.join("work"), |_, _| {}).expect("init");
+    let dump = std::env::var_os("DW_EXPORT_DUMP").map(std::path::PathBuf::from);
+    for (family, old, new, flat_format) in [
+        ("text", "doc", "docx", "fodt"),
+        ("sheet", "xls", "xlsx", "fods"),
+        ("slides", "ppt", "pptx", "fodp"),
+    ] {
+        let (flat_bytes, flat_name) = source(family);
+        let (key, _) = office.open(&flat_bytes, flat_name).expect("open flat");
+        let original = office.export(key, old).expect("make old");
+        office.close(key);
+        assert!(original.starts_with(&[0xd0, 0xcf, 0x11, 0xe0]), "{old} is an OLE file");
+        if let Some(dir) = &dump {
+            std::fs::write(dir.join(format!("old.{old}")), &original).unwrap();
+        }
+        let before = seen(&mut office, &original, &format!("a.{old}"), flat_format);
+        assert!(before.words.contains(&"표1가") && before.cells == 4 && before.pictures > 0, "{old}");
+
+        let (key, _) = office.open(&original, &format!("옛 문서.{old}")).expect("open old");
+        let edit = super::agent::call(
+            &mut office,
+            key,
+            "replace_all",
+            &serde_json::json!({"find": "표1나", "replace": "고침"}),
+            true,
+        );
+        println!("lok old {old} edit={edit:?}");
+        let saved = office.export(key, new).expect("save new");
+        office.close(key);
+        assert!(saved.starts_with(b"PK"), "{new} is a zip package");
+        if let Some(dir) = &dump {
+            std::fs::write(dir.join(format!("saved.{new}")), &saved).unwrap();
+        }
+        let after = seen(&mut office, &saved, &format!("a.{new}"), flat_format);
+        assert_eq!(after.words, before.words, "{old}->{new}");
+        assert_eq!(after.cells, 3, "{old}->{new}: three cells stay and one is edited");
+        assert_eq!(after.pictures, before.pictures, "{old}->{new}");
+        let (key, _) = office.open(&saved, &format!("a.{new}")).expect("reopen");
+        let flat = office.export(key, flat_format).expect("flat");
+        office.close(key);
+        assert!(untagged(&String::from_utf8_lossy(&flat)).contains("고침"), "{old}->{new}: the edit is saved");
+    }
+    let html = "<html><head><meta charset=\"utf-8\"></head><body><table><tr><td>표1가</td><td>12</td></tr></table></body></html>";
+    for (name, bytes) in [
+        ("web.xls", html.as_bytes()),
+        ("tab.xls", "가\t나\n1\t2\n".as_bytes()),
+        ("rich.doc", br"{\rtf1\ansi Rich text\par}".as_slice()),
+        ("broken.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1broken".as_slice()),
+    ] {
+        match office.open(bytes, name) {
+            Ok((key, info)) => {
+                println!("lok old {name} type={:?}", serde_json::to_value(&info).unwrap()["docType"]);
+                office.close(key);
+            }
+            Err(e) => println!("lok old {name} error={e}"),
+        }
+    }
+}
+
+#[test]
+fn old_office_formats_open_and_save_as_new_ones() {
+    in_child("export_tests::old_office_formats_open_and_save_as_new_ones", old_formats);
+}

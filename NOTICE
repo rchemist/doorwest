@@ -55,6 +55,9 @@ PC 앱의 PDF 기능은 아래 PDF.js·pdf-lib·@cantoo/pdf-lib·글꼴을 폰 �
   — https://developer.android.com/guide/playcore/license
   core-common(같은 약관), play-services-basement·play-services-tasks(Android Software Development Kit License) 포함.
   고지는 apps/mobile/src/notices/play-review.md 에 있습니다.
+- Google Play 앱 내 업데이트 (com.google.android.play:app-update 2.1.0, Android 전용) — Play Core Software Development Kit Terms of Service
+  — https://developer.android.com/guide/playcore/license
+  고지는 apps/mobile/src/notices/play-update.md 에 있습니다.
 - dw-pptx (crates/dw-pptx, PPTX 보기 엔진) — 직접 구현(저장소 라이선스). 외부 코드를 가져오지 않았다.
   wasm에 묶이는 Rust 크레이트: miniz_oxide(MIT·Zlib·Apache-2.0 중 MIT), adler2(0BSD·MIT·Apache-2.0 중 MIT),
   wasm-bindgen·wasm-bindgen-shared·cfg-if(MIT·Apache-2.0 중 MIT). 고지는 apps/mobile/src/notices/dw-pptx-licenses.md 에 있습니다.

@@ -5,7 +5,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mj
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { HwpEditor } from './hwp-editor';
-import { isOfficeKind, officeClose, officeOpen, officePagePng } from './office';
+import { officeKindOf, officeClose, officeOpen, officePagePng } from './office';
 import { namespaceIds } from './print';
 
 /** 화면에서 쪽 하나의 너비(app.css `.past-slot`과 같다). */
@@ -114,6 +114,6 @@ export const LOCKED = 'locked';
 export function openPastPages(kind: string, bytes: Uint8Array, name: string, password?: string): Promise<PastPages> {
   if (kind === 'pdf') return pdfPages(bytes, password);
   if (kind === 'hwp' || kind === 'hwpx') return hwpPages(bytes, name, password);
-  if (isOfficeKind(kind)) return officePages(bytes, name);
+  if (officeKindOf(kind)) return officePages(bytes, name);
   return Promise.reject(new Error('unsupported'));
 }

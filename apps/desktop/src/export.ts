@@ -11,6 +11,7 @@ import {
   keepsPassword,
   LABELS,
   lossNotes,
+  modernOf,
   pagePaths,
   saveAsFormats,
   targetPath,
@@ -282,10 +283,14 @@ export async function pickSaveAs(tab: Tab, tabs: TabBar): Promise<SaveAsTarget |
     const path = await pickSavePath(tab.record.name, folderOf(tab.record.path));
     return path ? { path } : null;
   }
+  const modern = modernOf(tab.record.kind);
   const format = await chooseDialog({
     title: t('저장할 형식'),
+    message: modern
+      ? tx('{old} 파일은 새 형식의 새 파일로 저장합니다. 원본은 그대로 남고, 매크로는 옮겨지지 않습니다.', { old: tab.record.kind.toUpperCase() })
+      : undefined,
     options: options(formats),
-    selected: tab.record.kind as ExportFormat,
+    selected: modern ?? (tab.record.kind as ExportFormat),
     confirm: t('다음'),
   });
   if (!format) return null;

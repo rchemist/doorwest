@@ -47,6 +47,7 @@ import { suggestSendName } from './filename';
 import { openReportSheet } from './report';
 import { openExternal } from './external';
 import { showMacNotice } from './mac-notice';
+import { setStoreUpdateOn, startStoreUpdate, storeUpdateOn } from './store-update';
 import { openAiHandoffSheet } from './ai-handoff-sheet';
 import { AI_SUMMARY_LIMIT, aiConfig, aiIsConnected, aiProviderName, aiSummaryPlan, aiSummarySystem, buildAiSendText } from './ai-client';
 import { openAiConfirmSheet } from './ai-ask';
@@ -1800,6 +1801,9 @@ function openSettings() {
      <div class="group">
        <button class="row" data-act="sample"><span class="grow"><span class="t">${t("견본 문서 열기")}</span><span class="s">${t("연습용 신청서로 채우기·서명 해 보기")}</span></span>${CHEVRON}</button>
        <button class="row" data-act="about"><span class="grow"><span class="t">${t("도어웨스트 정보")}</span><span class="s">${t("만든 곳 · 오픈소스 고지")}</span></span>${CHEVRON}</button>
+       <div class="box"><span class="t" style="font-size:calc(15px * var(--fs));font-weight:600">${t("새 버전 알림")}</span>
+         <div class="seg cols2">${[true, false].map((on) => `<button data-update="${on ? 'on' : 'off'}" aria-pressed="${storeUpdateOn() === on}">${on ? t("켜기") : t("끄기")}</button>`).join('')}</div>
+       </div>
      </div>`,
     (root) => {
       const openMyInfo = () => openMyInfoSheet({ openSheet, toast, back: openSettings });
@@ -1819,6 +1823,7 @@ function openSettings() {
       root.querySelector('[data-act="about"]')!.addEventListener('click', openAbout);
       root.querySelector('[data-act="sample"]')!.addEventListener('click', () => { closeSheet(); void openSample(); });
       root.querySelector('[data-act="lang"]')!.addEventListener('click', openLangSheet);
+      root.querySelectorAll<HTMLElement>('[data-update]').forEach((b) => b.addEventListener('click', () => { setStoreUpdateOn(b.dataset.update === 'on'); if (!storeUpdateOn()) $('store-update').hidden = true; openSettings(); }));
       root.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => { store.set('dw.mode', b.dataset.mode!); applyLook(); openSettings(); }));
       root.querySelectorAll<HTMLElement>('[data-theme]').forEach((b) => b.addEventListener('click', () => { store.set('dw.theme', b.dataset.theme!); applyLook(); openSettings(); }));
       // 정밀 펴기 파일 행: 파일이 받아져 있을 때만 스캔 묶음을 더한다(없으면 숨긴다).
@@ -1903,6 +1908,7 @@ async function openSample() {
 $('btn-sample-empty').addEventListener('click', () => void openSample());
 
 void showMacNotice($('mac-notice'), () => toast(t("외부 앱으로 열지 못했어요")));
+startStoreUpdate($('store-update'), () => toast(t("외부 앱으로 열지 못했어요")));
 
 // ── 도어웨스트 정보 ─────────────────────────────────────────
 const CHEVRON = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';

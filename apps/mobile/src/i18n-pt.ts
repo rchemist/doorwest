@@ -687,5 +687,17 @@ const D: Record<string, string> = {
 "Mac에서는 PC용 도어웨스트가 따로 있어요": "Há um DoorWest próprio para computador",
 "지금 앱은 아이폰·아이패드용이에요. PC용은 홈페이지에서 무료로 받을 수 있어요.": "Este app é para iPhone e iPad. A versão para computador é grátis em nosso site.",
 "PC용 받기": "Obter a versão para computador",
+"새 버전이 나왔어요": "Há uma nova versão",
+"업데이트해도 문서와 설정은 그대로 남아요.": "Seus documentos e ajustes são mantidos.",
+"업데이트": "Atualizar",
+"새 버전을 받았어요": "A nova versão está pronta",
+"앱을 다시 켜면 설치돼요. 고치던 문서가 있으면 먼저 마쳐 주세요.": "Reinicie o app para instalar. Antes, conclua o documento que estiver editando.",
+"지금 다시 켜기": "Reiniciar agora",
+"Google Play 앱 내 업데이트": "Atualizações no app do Google Play",
+"Android에서 새 버전 받기": "Obter novas versões no Android",
+"나중에": "Mais tarde",
+"새 버전 알림": "Avisos de nova versão",
+"켜기": "Ativar",
+"끄기": "Desativar",
 };
 export default D;

@@ -56,6 +56,7 @@ mod book;
 mod convert;
 // 정밀 펴기의 모형(UVDoc) 층. 받는 주소·해시는 이 안에 하나만 있다.
 mod dewarp_ml;
+mod store_version;
 
 // 홈 목록의 폴더·썸네일의 저장 계약. folders.json과 폴더 명령은 이 안에,
 // 문서 메타의 folder·thumb 필드와 썸네일 저장·읽기는 문서 저장소 절에 둔다.
@@ -1413,6 +1414,7 @@ pub fn run() {
             calendar_add,
             speak_supported,
             ios_app_on_mac,
+            store_version::store_version,
             speak,
             speak_stop,
             ai_save,

@@ -21,6 +21,15 @@ test('ODP bytes are opened under an .odp name, other bytes keep their name', () 
   assert.equal(loadName(zip('[Content_Types].xml', ''), 'deck.pptx'), 'deck.pptx');
 });
 
+test('new-format bytes under an old Office name are opened as the new format', () => {
+  const ooxml = zip('[Content_Types].xml', '');
+  const ole = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]);
+  assert.equal(loadName(ooxml, '보고서.doc'), '보고서.docx');
+  assert.equal(loadName(ooxml, 'B.XLS'), 'B.XLSx');
+  assert.equal(loadName(odp, '발표.ppt'), '발표.odp');
+  assert.equal(loadName(ole, '보고서.doc'), '보고서.doc');
+});
+
 test('a diagram part is found in a PPTX', () => {
   assert.equal(hasDiagram(zip('ppt/diagrams/data1.xml', '<x/>')), true);
   assert.equal(hasDiagram(zip('ppt/slides/slide1.xml', 'ppt/diagram')), false);

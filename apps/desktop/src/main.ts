@@ -16,7 +16,7 @@ import type { OfficeCommandArea } from './office-command-area';
 import { HWP_FORMAT_TOGGLES, HWP_FORMAT_VALUES, HWP_TOOLBOX } from './commands';
 import { confirmDialog, notice, textDialog } from './dialog';
 import { confirmUnlocked, pickSaveAs, runExport } from './export';
-import { extensionOf, isCross } from './export-formats';
+import { extensionOf, isCross, modernOf } from './export-formats';
 import { Home, type HomeFacts } from './home';
 import type { HomeRecord } from './home-model';
 import { saveFirstPage } from './home-capture';
@@ -28,7 +28,8 @@ import { searchTerms } from './compare-text';
 import { parseStudioId } from './menu-model';
 import { UnsupportedViewer, type DocEditor } from './editors';
 import { warmFormats } from './office-warm';
-import { isOfficeKind, officeBlank, type OfficeKind } from './office';
+import { startUpdates } from './update';
+import { isOfficeKind, officeBlank, officeKindOf, type OfficeKind } from './office';
 import { OfficeEditor } from './office-editor';
 import { PdfEditor } from './pdf/pdf-editor';
 import { maskHooks } from './pdf/pdf-mask';
@@ -319,11 +320,12 @@ function isUntitled(tab: Tab): boolean {
 
 /** 이미 읽은 문서를 새 탭에 연다(파일에서 연 문서·새 문서 공용). */
 async function openRecord(record: DocRecord, bytes: Uint8Array): Promise<Tab | null> {
+  const office = officeKindOf(record.kind);
   const editor: DocEditor =
     record.kind === 'hwp' || record.kind === 'hwpx'
       ? takeSpareHwp()
-      : isOfficeKind(record.kind)
-        ? new OfficeEditor(record.kind)
+      : office
+        ? new OfficeEditor(office)
         : record.kind === 'pdf'
           ? new PdfEditor()
           : new UnsupportedViewer(record.kind, record.name);
@@ -718,6 +720,8 @@ function failForAgent(e: unknown): never {
 
 async function saveTab(tab: Tab): Promise<boolean> {
   if (isUntitled(tab)) return saveTabAs(tab);
+  // 옛 형식의 원본에는 쓰지 않는다. 새 형식의 새 파일로 저장한다.
+  if (modernOf(tab.record.kind) && tab.editor.isDirty()) return saveTabAs(tab);
   try {
     const pdf = tab.editor instanceof PdfEditor ? tab.editor : null;
     if (pdf?.isDirty() && (await pdf.breaksSignature())) return await askSigned(tab, pdf);
@@ -784,6 +788,12 @@ async function askDiagrams(tab: Tab, editor: OfficeEditor): Promise<boolean> {
 
 /** 바깥 에이전트는 서명을 깨거나 다이어그램을 잃는 덮어쓰기를 하지 않는다. */
 async function refuseSignedOverwrite(tab: Tab): Promise<void> {
+  const modern = modernOf(tab.record.kind);
+  if (modern && tab.editor.isDirty()) {
+    throw new Error(
+      `Not saved: DoorWest does not write the old .${tab.record.kind} format. Nothing was written and the original is unchanged. Use save_as with a .${modern} path.`,
+    );
+  }
   if (tab.editor instanceof OfficeEditor && tab.editor.isDirty() && tab.editor.savingLosesDiagrams) {
     throw new Error(
       'Not saved: this deck was restored from a recovery copy and saving over the original would turn its diagrams into plain shapes. Nothing was written. Use save_as with a different path, or ask the user to save it.',
@@ -950,25 +960,25 @@ function removeTab(tab: Tab): void {
 }
 
 let closingWindow = false;
-/** 창 닫기와 종료가 함께 부른다. 묻는 동안 다시 와도 확인 창은 하나다. */
-async function closeWindowConfirm(): Promise<void> {
+/** 창 닫기와 종료, 새 버전 설치가 함께 부른다. 묻는 동안 다시 와도 확인 창은 하나다. */
+async function closeWindowConfirm(then: () => Promise<void> = forceCloseWindow): Promise<void> {
   if (closingWindow || askingPassword()) return;
   closingWindow = true;
   try {
-    await confirmAndClose();
+    await confirmAndClose(then);
   } finally {
     closingWindow = false;
   }
 }
 
-async function confirmAndClose(): Promise<void> {
+async function confirmAndClose(then: () => Promise<void>): Promise<void> {
   const flags = await Promise.all(tabs.list().map(isDirtyNow));
   const dirty = tabs.list().filter((_, i) => flags[i]);
   // 여기까지 오면 저장했거나 저장 안 함을 고른 것이다. 지운 뒤에 창을 닫는다.
   const closeAll = async (): Promise<void> => {
     const removed = Promise.all(tabs.list().map((tab) => recovery.close(tab))).catch(() => {});
     await Promise.race([removed, new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT_MS))]);
-    await forceCloseWindow();
+    await then();
   };
   if (dirty.length === 0) {
     await closeAll();
@@ -1275,6 +1285,7 @@ void (async () => {
       }
     }, 2000);
   }
+  startUpdates(closeWindowConfirm);
   // 첫 화면이 홈이면 최근 문서로 바로 그린다(열 문서가 대기 중이면 그 탭이 앞에 온다).
   if (tabs.active() === null) void home.show();
 })();

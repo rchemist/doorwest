@@ -1,6 +1,6 @@
 # Rust 구성요소 라이선스
 
-도어웨스트 앱(macOS·Windows)에 들어간 Rust 크레이트 415개입니다. 여러 라이선스 중 고를 수 있는 크레이트는 MIT를 따릅니다. `scripts/rust-licenses.py`로 생성.
+도어웨스트 앱(macOS·Windows)에 들어간 Rust 크레이트 426개입니다. 여러 라이선스 중 고를 수 있는 크레이트는 MIT를 따릅니다. `scripts/rust-licenses.py`로 생성.
 
 ## 크레이트
 
@@ -113,6 +113,8 @@
   Copyright (c) 2014 Alex Crichton
 - **core-foundation** 0.10.1 — MIT
   Copyright (c) 2012-2013 Mozilla Foundation
+- **core-foundation** 0.9.4 — MIT
+  Copyright (c) 2012-2013 Mozilla Foundation
 - **core-foundation-sys** 0.8.7 — MIT
   Copyright (c) 2012-2013 Mozilla Foundation
 - **core-graphics** 0.25.0 — MIT
@@ -206,6 +208,8 @@
   Copyright (c) The image-rs Developers
 - **filedescriptor** 0.8.3 — MIT
   Copyright (c) 2018 Wez Furlong
+- **filetime** 0.2.30 — MIT
+  Copyright (c) 2014 Alex Crichton
 - **flate2** 1.1.11 — MIT
   Copyright (c) 2014-2026 Alex Crichton
 - **float-cmp** 0.9.0 — MIT
@@ -382,6 +386,10 @@
   Copyright (c) 2015 Dan Burkert
 - **mime** 0.3.18 — MIT
   Copyright (c) 2014 Sean McArthur
+- **minisign-verify** 0.3.2 — MIT
+  Copyright (c) 2019-2026 Frank Denis
+  Copyright (c) 2006-2009 Graydon Hoare
+  Copyright (c) 2009-2013 Mozilla Foundation
 - **miniz_oxide** 0.8.9 — MIT
   Copyright 2013-2014 RAD Game Tools and Valve Software
   Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
@@ -437,6 +445,8 @@
   Copyright (c) the objc2-foundation developers
 - **objc2-io-surface** 0.3.2 — MIT
   Copyright (c) the objc2-io-surface developers
+- **objc2-osa-kit** 0.3.2 — MIT
+  Copyright (c) the objc2-osa-kit developers
 - **objc2-pdf-kit** 0.3.2 — MIT
   Copyright (c) the objc2-pdf-kit developers
 - **objc2-quartz-core** 0.3.2 — MIT
@@ -448,6 +458,8 @@
 - **once_cell** 1.21.4 — MIT
   Copyright (c) Aleksey Kladov
 - **option-ext** 0.2.0 — MPL-2.0
+- **osakit** 0.3.1 — MIT
+  Copyright (c) 2024 Marat Dulin
 - **parking_lot** 0.12.5 — MIT
   Copyright (c) 2016 The Rust Project Developers
 - **parking_lot_core** 0.9.12 — MIT
@@ -680,10 +692,16 @@
   (c) You must retain, in the Source form of any Derivative Works
 - **sys-locale** 0.3.2 — MIT
   Copyright (c) 2021 1Password
+- **system-configuration** 0.7.0 — MIT
+  Copyright (c) 2024 Mullvad VPN AB
+- **system-configuration-sys** 0.6.0 — MIT
+  Copyright (c) 2024 Mullvad VPN AB
 - **tao** 0.38.0 — Apache-2.0
   copyright license to reproduce, prepare Derivative Works of,
   (c) You must retain, in the Source form of any Derivative Works
   Copyright {yyyy} {name of copyright owner}
+- **tar** 0.4.47 — MIT
+  Copyright (c) The tar-rs Project Contributors
 - **tauri** 2.13.0 — MIT
   Copyright (c) 2017 - Present Tauri Apps Contributors
 - **tauri-plugin-dialog** 2.9.0 — MIT
@@ -692,6 +710,8 @@
   Copyright (c) 2017 - Present Tauri Apps Contributors
 - **tauri-plugin-single-instance** 2.5.5 — MIT
   Copyright (c) 2017 - Present The Tauri Programme in the Commons Conservancy
+- **tauri-plugin-updater** 2.14.1 — MIT
+  Copyright (c) 2017 - Present Tauri Apps Contributors
 - **tauri-runtime** 2.13.0 — MIT
   Copyright (c) 2017 - Present Tauri Apps Contributors
 - **tauri-runtime-wry** 2.13.0 — MIT
@@ -825,6 +845,8 @@
   Copyright (c) Microsoft Corporation.
 - **windows-numerics** 0.3.1 — MIT
   Copyright (c) Microsoft Corporation.
+- **windows-registry** 0.6.1 — MIT
+  Copyright (c) Microsoft Corporation.
 - **windows-result** 0.4.1 — MIT
   Copyright (c) Microsoft Corporation.
 - **windows-strings** 0.5.1 — MIT
@@ -850,6 +872,8 @@
   Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy
 - **wuff** 0.2.10 — MIT
   Copyright (c) Nico Burns
+- **xattr** 1.7.0 — MIT
+  Copyright (c) 2015 Steven Allen
 - **xmlwriter** 0.1.0 — MIT
   Copyright (c) 2019 Reizner Evgeniy
 - **yoke** 0.8.4 — Unicode-3.0

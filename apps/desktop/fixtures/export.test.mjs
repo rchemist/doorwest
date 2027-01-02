@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const { LOSS_TEXT } = await import('../src/convert-losses.ts');
-const { exportFormats, extensionOf, isCross, keepsPassword, lossNotes, pagePaths, saveAsFormats, targetPath, withExtension, LABELS } = await import(
+const { exportFormats, extensionOf, isCross, keepsPassword, lossNotes, modernOf, pagePaths, saveAsFormats, targetPath, withExtension, LABELS } = await import(
   '../src/export-formats.ts'
 );
 const { htmlToText, toHtml, toHwpFormat, toText } = await import('../src/hwp-convert.ts');
@@ -19,6 +19,19 @@ test('save as offers only formats that stay editable in the same family', () => 
   assert.deepEqual(saveAsFormats('xlsx'), ['xlsx', 'ods']);
   assert.deepEqual(saveAsFormats('odp'), ['pptx', 'odp']);
   assert.deepEqual(saveAsFormats('pdf'), []);
+});
+
+test('an old Office file is saved as a new file in the new format, never in its own', () => {
+  for (const [old, modern] of [['doc', 'docx'], ['xls', 'xlsx'], ['ppt', 'pptx']]) {
+    assert.equal(modernOf(old), modern);
+    assert.equal(saveAsFormats(old)[0], modern);
+    assert.ok(!saveAsFormats(old).includes(old) && !exportFormats(old).includes(old));
+    assert.ok(exportFormats(old).includes(modern) && exportFormats(old).includes('pdf'));
+    assert.deepEqual(lossNotes(old, modern), []);
+  }
+  assert.equal(modernOf('docx'), null);
+  assert.equal(isCross('doc', 'hwpx'), true);
+  assert.equal(lossNotes('doc', 'odt').length, 1);
 });
 
 test('export offers the other format of the family and the copy-only formats', () => {

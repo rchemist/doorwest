@@ -10,9 +10,14 @@ export function isOdp(bytes: Uint8Array): boolean {
   return head.startsWith('PK\x03\x04') && head.slice(30) === `mimetype${ODP_MIME}`;
 }
 
-/** 엔진에 줄 파일 이름: 내용이 ODP면 확장자를 맞춘다. */
+/**
+ * 엔진에 줄 파일 이름: 내용이 ODP면 확장자를 맞춘다. 옛 형식 이름에 든 zip(고친 DOC의 보관본, 이름만
+ * 옛 형식인 파일)은 새 형식이다.
+ */
 export function loadName(bytes: Uint8Array, name: string): string {
-  return isOdp(bytes) && !/\.odp$/i.test(name) ? `${name.replace(/\.[^./\\]*$/, '')}.odp` : name;
+  if (isOdp(bytes) && !/\.odp$/i.test(name)) return `${name.replace(/\.[^./\\]*$/, '')}.odp`;
+  const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  return zip ? name.replace(/\.(doc|xls|ppt)$/i, '.$1x') : name;
 }
 
 /** PPTX에 다이어그램이 있는가. ODP를 거치면 도형 묶음이 된다. zip의 항목 이름은 압축되지 않는다. */

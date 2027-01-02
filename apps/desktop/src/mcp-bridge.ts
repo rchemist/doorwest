@@ -174,6 +174,7 @@ const TOOLS = [
       + 'true while a document is still loading or waits for its password from the user. '
       + 'save writes to the existing file: only when the user asked to save. save_as writes a new file the document then belongs to: '
       + '.hwpx/.hwp, .docx/.odt, .xlsx/.ods or .pptx/.odp by document family (.pdf writes a copy). '
+      + 'An old .doc, .xls or .ppt opens for editing, but save is refused: save_as .docx, .xlsx or .pptx (macros are not carried). '
       + 'HWP/HWPX can also become .docx and DOCX can become .hwpx: save_as then opens the result as a new document. '
       + 'export writes a copy and leaves the document alone: the other format of the family, .docx (from HWP/HWPX), '
       + '.hwpx (from DOCX), .pdf, '

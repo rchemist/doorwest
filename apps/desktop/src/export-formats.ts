@@ -27,13 +27,24 @@ const FAMILIES: Record<string, Family> = {
   ods: 'sheet',
   pptx: 'slides',
   odp: 'slides',
+  doc: 'text',
+  xls: 'sheet',
+  ppt: 'slides',
 };
+
+/**
+ * 옛 Office 형식과 그것을 이어 고치고 저장하는 형식. 옛 형식으로는 쓰지 않는다: 저장은 늘 새 파일이고
+ * 원본은 그대로 남는다(store.rs도 옛 형식 자리의 쓰기를 거절한다).
+ */
+const MODERN: Record<string, 'docx' | 'xlsx' | 'pptx'> = { doc: 'docx', xls: 'xlsx', ppt: 'pptx' };
+
+export const modernOf = (kind: string): 'docx' | 'xlsx' | 'pptx' | null => MODERN[kind] ?? null;
 
 /**
  * 계열을 건너는 바꾸기(crates/dw-convert). 편집기가 달라지므로 다른 이름으로 저장은 새 탭에 연다.
  * 빠지는 것은 변환 결과의 보고를 그대로 알린다(convert-losses.ts).
  */
-const CROSS: Record<string, ExportFormat> = { hwp: 'docx', hwpx: 'docx', docx: 'hwpx' };
+const CROSS: Record<string, ExportFormat> = { hwp: 'docx', hwpx: 'docx', docx: 'hwpx', doc: 'hwpx' };
 
 export const isCross = (kind: string, format: string): boolean => CROSS[kind] === format;
 
@@ -124,7 +135,7 @@ export function pagePaths(path: string, pages: number): string[] {
  */
 export function lossNotes(kind: string, format: ExportFormat): string[] {
   const family = familyOf(kind);
-  if (!family || format === kind || format === 'pdf' || format === 'png' || isCross(kind, format)) return [];
+  if (!family || format === kind || format === modernOf(kind) || format === 'pdf' || format === 'png' || isCross(kind, format)) return [];
   if (family === 'hwp') {
     if (format === 'txt') return ['글자만 남고 글자 모양·표의 선·그림은 빠집니다', '머리말·꼬리말·각주·글상자·수식도 빠집니다'];
     if (format === 'html') return ['쪽 나눔과 배치는 남지 않습니다', '머리말·꼬리말·각주·글상자·수식은 빠집니다'];
