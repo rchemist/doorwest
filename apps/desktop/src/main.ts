@@ -17,6 +17,7 @@ import { HWP_FORMAT_TOGGLES, HWP_FORMAT_VALUES, HWP_TOOLBOX } from './commands';
 import { confirmDialog, notice, textDialog } from './dialog';
 import { confirmUnlocked, pickSaveAs, runExport } from './export';
 import { extensionOf, isCross, modernOf } from './export-formats';
+import { canUpload, checkGoogle, forgetLink, linkOf, openFromGoogle, signOutGoogle, uploadToGoogle } from './google';
 import { Home, type HomeFacts } from './home';
 import type { HomeRecord } from './home-model';
 import { saveFirstPage } from './home-capture';
@@ -306,6 +307,47 @@ async function startTemplate(template: Template, format: Template['formats'][num
   if (!tab) return;
   rememberTemplate(tab.docId, fill);
   if (request !== null) aiPanel.ask(request, files);
+}
+
+/** 구글의 고르기 창에서 고른 문서를 연다. */
+const openGoogle = (): Promise<void> =>
+  openFromGoogle({
+    openUntitled: async (bytes, format, title) => (await openUntitled(bytes, format, title))?.docId ?? null,
+  });
+
+/** 지금 내용을 구글 드라이브에 올린다. 올리면 저장한 것으로 본다(파일이 따로 있는 문서는 그대로 둔다). */
+async function uploadTab(tab: Tab): Promise<boolean> {
+  const { kind, name } = tab.record;
+  if (!canUpload(kind)) {
+    notice(t('DOCX, XLSX, PPTX 문서만 올릴 수 있습니다. HWP 문서는 먼저 DOCX로 내보내 주세요'));
+    return false;
+  }
+  const send = async (): Promise<void> => {
+    const bytes = await uploadToGoogle({ docId: tab.docId, name, format: kind, bytes: () => tab.editor.exportBytes() });
+    if (!bytes) throw new SaveCancelled();
+    if (isUntitled(tab)) await tab.editor.markSaved(bytes);
+  };
+  try {
+    // 파일이 있는 문서는 파일에 저장한 것이 아니므로 임시 보관본을 남긴다.
+    await (isUntitled(tab) ? keepingDraft(tab, send) : send());
+    return true;
+  } catch (e) {
+    noticeSaveFailure(e);
+    return false;
+  } finally {
+    onDirtyChanged();
+  }
+}
+
+/** 구글에서 연, 파일이 없는 문서의 저장: 어디에 둘지 먼저 묻는다. */
+async function saveLinked(tab: Tab): Promise<boolean> {
+  const choice = await confirmDialog({
+    title: t('어디에 저장할까요?'),
+    message: t('구글에서 연 문서입니다. 고친 내용은 올리거나 저장해야 남습니다.'),
+    buttons: [t('구글 드라이브에 올리기…'), t('이 컴퓨터에 저장…'), t('취소')],
+  });
+  if (choice === 0) return uploadTab(tab);
+  return choice === 1 ? saveTabAs(tab) : false;
 }
 
 /** "내 템플릿": 고른 문서의 사본을 열고, 모양은 두고 내용만 새로 쓰게 할 말을 적어 둔다. */
@@ -755,7 +797,7 @@ function failForAgent(e: unknown): never {
 }
 
 async function saveTab(tab: Tab): Promise<boolean> {
-  if (isUntitled(tab)) return saveTabAs(tab);
+  if (isUntitled(tab)) return linkOf(tab.docId) ? saveLinked(tab) : saveTabAs(tab);
   // 옛 형식의 원본에는 쓰지 않는다. 새 형식의 새 파일로 저장한다.
   if (modernOf(tab.record.kind) && tab.editor.isDirty()) return saveTabAs(tab);
   try {
@@ -991,6 +1033,7 @@ function removeTab(tab: Tab): void {
   // 편집기를 없애기 전에 부른다(멈춘 엔진의 보관본은 남긴다).
   void recovery.close(tab);
   dropHomeWork(tab);
+  forgetLink(tab.docId);
   tabs.remove(tab);
   onDirtyChanged();
 }
@@ -1103,6 +1146,15 @@ async function onMenu(id: string): Promise<void> {
     case 'app:export-pdf':
       if (tab) await printTab(tab, 'pdf');
       break;
+    case 'app:google-open':
+      await openGoogle();
+      break;
+    case 'app:google-sign-out':
+      await signOutGoogle();
+      break;
+    case 'app:google-upload':
+      if (tab) await uploadTab(tab);
+      break;
     case 'undo':
       tab?.editor.undo();
       break;
@@ -1184,6 +1236,7 @@ function handleOpenPaths(paths: string[]): void {
 const home = new Home(homeEl, {
   open: (path) => void openPath(path),
   pickAndOpen: () => void pickAndOpen(),
+  openGoogle: () => void openGoogle(),
   create: (kind) => void newDocument(kind),
   resume: (record, facts, withChat) => void resumeDocument(record, facts, withChat),
   ask: (text, files) => aiPanel.ask(text, files),
@@ -1231,6 +1284,12 @@ const recovery = new Recovery({
     onDirtyChanged();
   },
   changed: () => home.redraw(),
+});
+
+void checkGoogle().then((ready) => {
+  if (!ready) return;
+  home.redraw();
+  systemMenu?.request();
 });
 
 appEl.classList.add('is-home');

@@ -1,6 +1,7 @@
 // 앞 탭의 메뉴를 모아 각 플랫폼에 건넨다. 병합은 menu-model.ts, 그리기는 win-menu.ts(Windows)와
 // shell.rs(맥 시스템 메뉴)가 한다.
 import { invoke } from '@tauri-apps/api/core';
+import { googleReady } from './google';
 import { HwpEditor } from './hwp-editor';
 import type { StudioMenuNode } from './hwp-sdk';
 import { t } from './i18n';
@@ -26,7 +27,7 @@ export async function readMenus(tab: Tab | null): Promise<Menu[]> {
       // 메뉴를 못 읽는 studio — 앱 항목만 둔다.
     }
   }
-  return buildMenus(menuKind(tab), model, t);
+  return buildMenus(menuKind(tab), model, t, googleReady());
 }
 
 /** 맥 시스템 메뉴를 앞 탭에 맞춘다. 탭·편집기 준비·선택·내용이 바뀌거나 명령을 실행한 뒤 부른다. */

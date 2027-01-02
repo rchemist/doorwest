@@ -44,6 +44,14 @@
   {
    "id": "plan",
    "label": "계획서"
+  },
+  {
+   "id": "contract",
+   "label": "계약서"
+  },
+  {
+   "id": "proof",
+   "label": "증명서"
   }
  ],
  "templates": [
@@ -541,6 +549,188 @@
    ]
   },
   {
+   "id": "company-vivid",
+   "kind": "deck",
+   "family": "company",
+   "title": "회사 소개서",
+   "theme": "강렬한 인상",
+   "note": "투자 유치, 행사 발표",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "회사",
+    "소개",
+    "소개서",
+    "피치덱",
+    "홍보",
+    "영업",
+    "투자",
+    "초록",
+    "노랑",
+    "사진",
+    "화려한"
+   ],
+   "questions": [
+    {
+     "label": "어떤 회사인가요?",
+     "hint": "예: 전국 480개 매장에 식자재를 공급하는 한빛물산, 2014년 설립, 임직원 126명",
+     "tall": true
+    },
+    {
+     "label": "사업 영역, 강점, 실적",
+     "hint": "예: 유통·물류·발주 시스템. 정시 도착률 99.2%, 매출 148억에서 312억 원",
+     "tall": true
+    },
+    {
+     "label": "연혁, 고객, 비전, 연락처",
+     "hint": "예: 2018년 물류센터 준공, 2030년 1,500개 매장. 대외협력팀 031-000-0000",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "company/vivid.pptx",
+    "sha256": "e0ba75ac4307d8881012bca5b1e661efe580d9bb12180cd5b34735c323937d02"
+   },
+   "slots": {
+    "path": "company/vivid.json",
+    "sha256": "510d0dd1fe59144ddbcd47c84626fe1c0ebb643664d8389a7b5cdc4d1725c8ab"
+   },
+   "previews": [
+    {
+     "path": "company/vivid-1.jpg",
+     "sha256": "02d6e0ed6215348a4ff78a9e87637a99c68406fd10726c82fddcae79364b6389"
+    },
+    {
+     "path": "company/vivid-2.jpg",
+     "sha256": "431b266652e45d6ebe932a566ef4d64e7245aa09cb9cd5e237548423eed5be85"
+    },
+    {
+     "path": "company/vivid-3.jpg",
+     "sha256": "712181d8f4d74f4b349065ac7e14f377c6f98445213f7a4fd28f4ee40b1eea31"
+    },
+    {
+     "path": "company/vivid-4.jpg",
+     "sha256": "a4e15edc9decef94c15969e20753556d055f2a1fcec4ca7ce1d57b3b3e141740"
+    },
+    {
+     "path": "company/vivid-5.jpg",
+     "sha256": "07371a120d3cc2400b69e2f4dfbd86bffc91ca364b4ba0fab9c85f2942c0801c"
+    },
+    {
+     "path": "company/vivid-6.jpg",
+     "sha256": "612feaa7bde8dbbfc3c877c5de5db2a5e3a6f4468f530710bc9dd9a67511fc47"
+    },
+    {
+     "path": "company/vivid-7.jpg",
+     "sha256": "841be8cbc44a8bb05edc724aea7f11f831d8121182bd61ddda6058697e3a3c1c"
+    },
+    {
+     "path": "company/vivid-8.jpg",
+     "sha256": "dc8282fd2e0381efcafb2acee4c6f69f75d9f8514d1a98d8d7148f6ef845818e"
+    },
+    {
+     "path": "company/vivid-9.jpg",
+     "sha256": "d80c38f75f980ec6f140059381baa67b1160ed26aecb9c2ca841e728770600dd"
+    },
+    {
+     "path": "company/vivid-10.jpg",
+     "sha256": "73d1a6173f6c6247ada052476e81d461e5236ab9803679e26de9248d5ff718ba"
+    }
+   ]
+  },
+  {
+   "id": "company-plain",
+   "kind": "deck",
+   "family": "company",
+   "title": "회사 소개서",
+   "theme": "담백한 여백",
+   "note": "거래처 제안, 배포용",
+   "formats": [
+    "pptx"
+   ],
+   "words": [
+    "회사",
+    "소개",
+    "소개서",
+    "피치덱",
+    "홍보",
+    "영업",
+    "투자",
+    "흰색",
+    "올리브",
+    "여백",
+    "담백한"
+   ],
+   "questions": [
+    {
+     "label": "어떤 회사인가요?",
+     "hint": "예: 전국 480개 매장에 식자재를 공급하는 한빛물산, 2014년 설립, 임직원 126명",
+     "tall": true
+    },
+    {
+     "label": "사업 영역, 강점, 실적",
+     "hint": "예: 유통·물류·발주 시스템. 정시 도착률 99.2%, 매출 148억에서 312억 원",
+     "tall": true
+    },
+    {
+     "label": "연혁, 고객, 비전, 연락처",
+     "hint": "예: 2018년 물류센터 준공, 2030년 1,500개 매장. 대외협력팀 031-000-0000",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "company/plain.pptx",
+    "sha256": "974c30caff5ae5318efd1bf3cd96e77dd875c8c5812fc240a47557068caf3d2e"
+   },
+   "slots": {
+    "path": "company/plain.json",
+    "sha256": "4ebc3cb7110802f8441fc086d4c2a76c5f15dfc2f577cbc12eac2dafc69a0854"
+   },
+   "previews": [
+    {
+     "path": "company/plain-1.jpg",
+     "sha256": "fdd8a7e688707d49b772974e4b903366b09a5d72c568c6f07fbe29694fbd0b6e"
+    },
+    {
+     "path": "company/plain-2.jpg",
+     "sha256": "a279b9c15c2ee3e7d3a22a81b5c29d67cf96f168ce7cd56e0ae4320f3b83f2bf"
+    },
+    {
+     "path": "company/plain-3.jpg",
+     "sha256": "d8e919528c0cc12e33303d4505ae8d29a93bab53e465103a6c131da505524547"
+    },
+    {
+     "path": "company/plain-4.jpg",
+     "sha256": "4a19d02e76c66f2532bc1fafcff93e98f26b1a5459581bc9f7f32727e90e1e91"
+    },
+    {
+     "path": "company/plain-5.jpg",
+     "sha256": "644b5d430c33803bf8f87d6f5d08316151d5d79af64bff95498d7b8571e68b83"
+    },
+    {
+     "path": "company/plain-6.jpg",
+     "sha256": "20bf3daa378e98324e3d7ae3729f1d51bd21175694e74bf01e4a0d6a5f99fc53"
+    },
+    {
+     "path": "company/plain-7.jpg",
+     "sha256": "7f6a1e5040b63f8705c4aee46b81d66c43131ecc7de8e1f7c9c6be23b2a0873a"
+    },
+    {
+     "path": "company/plain-8.jpg",
+     "sha256": "0e5d4053025f5742f35801e65009739d396496c99264b2144137ff08fd28c908"
+    },
+    {
+     "path": "company/plain-9.jpg",
+     "sha256": "0a2b82de985f70c48eec2ebd2b944a77609c0cecdc4c028c372010730ebf0ae1"
+    },
+    {
+     "path": "company/plain-10.jpg",
+     "sha256": "c5673eff2e8d9e512b90403a72a14d10ebbe3414bb1cb76a37b87b8d8433b584"
+    }
+   ]
+  },
+  {
    "id": "pumui-jeongseok",
    "kind": "approval",
    "family": "pumui",
@@ -778,16 +968,16 @@
    ],
    "file": {
     "path": "report/jeongseok.docx",
-    "sha256": "8c35d02fe37a42cac4d0cf1a1b7eb8a4cdae0e0d43d03ba39c1490387d1e202d"
+    "sha256": "70a1e03779bcb0ee97adc7c0cd95bf717609ed8edaf9f709c81cf988668cec8c"
    },
    "slots": {
     "path": "report/jeongseok.json",
-    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+    "sha256": "11994442600df926d6422b87fd459666534c1a4ef07964c0e15c4cad43ec2150"
    },
    "previews": [
     {
      "path": "report/jeongseok.jpg",
-     "sha256": "80d56e13c0e505c3dd2a9d276b15c4b5921328f4c1a3450275b5d9708b6dd616"
+     "sha256": "9e09d43b0ecb715141356ccb8d114047d5bd956fbd1e139a684c73ccbaadc851"
     }
    ]
   },
@@ -829,16 +1019,16 @@
    ],
    "file": {
     "path": "report/namsaek.docx",
-    "sha256": "5bd4235ae644a1e3c3114b32cc90000f21b216eb3d37a0e2b78a99162dfe2b4f"
+    "sha256": "42093fe3a03b7a4140777f26835941fade56cd0ebe95c6fd13beab5ec0622e2d"
    },
    "slots": {
     "path": "report/namsaek.json",
-    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+    "sha256": "11994442600df926d6422b87fd459666534c1a4ef07964c0e15c4cad43ec2150"
    },
    "previews": [
     {
      "path": "report/namsaek.jpg",
-     "sha256": "521285607dbf154c1286b04fa7d5201523505d68d580d6fe899bae9f5fe58fc6"
+     "sha256": "bac4c7ab2bba217e40f800733cd7b9e296a4a621bb4becfad1837cbea33d49a7"
     }
    ]
   },
@@ -880,16 +1070,16 @@
    ],
    "file": {
     "path": "report/yeobaek.docx",
-    "sha256": "4d9849d584ca22957b08a838b3e437a852a77b1eddb54b6f4c0cfa409564dc0b"
+    "sha256": "c8950681549cd434abf5b3faa0d8a754e105624ed658da0a0b51701d2fbeb849"
    },
    "slots": {
     "path": "report/yeobaek.json",
-    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+    "sha256": "11994442600df926d6422b87fd459666534c1a4ef07964c0e15c4cad43ec2150"
    },
    "previews": [
     {
      "path": "report/yeobaek.jpg",
-     "sha256": "8b3cc3f5a3b80e74f06ceb200f0c2551a4925fb5f2647270f4f527b45189e8ad"
+     "sha256": "b379dc63d658f259a0638e6fe483361f0e70e66e62b1ff98b6e310ba674994d0"
     }
    ]
   },
@@ -931,16 +1121,16 @@
    ],
    "file": {
     "path": "report/ongi.docx",
-    "sha256": "2b41321952e6debd5ff30c18624c812a787ed1afc2c523fc691fc4345ad2a5b8"
+    "sha256": "182eeb8b04447fe0e56b2c32933fa6f41c81865abe45f554c601e5a0994af204"
    },
    "slots": {
     "path": "report/ongi.json",
-    "sha256": "31bb4cba1432856d9a9841446cd055b3d008c3d7d55dde9bbc5bbcb2ced0b4bd"
+    "sha256": "11994442600df926d6422b87fd459666534c1a4ef07964c0e15c4cad43ec2150"
    },
    "previews": [
     {
      "path": "report/ongi.jpg",
-     "sha256": "2e39265dc946d8a40e890c378cbe9bf1a25b9265d7b39218d3d76af28aa27ae0"
+     "sha256": "0c5003fc82475a6a6234dae98c363b7dd1ed5a673f8a80afd4f522190711ae41"
     }
    ]
   },
@@ -981,16 +1171,16 @@
    ],
    "file": {
     "path": "quote/jeongseok.docx",
-    "sha256": "f9f48647ef2f9c9ab8a617136273aeec7bf4b1a2bea40636a72aaecf615f29c8"
+    "sha256": "e474a4e711f99e2fd08b6622ff6c7c8ae9b382d8a453229761d4eaedb818c7f3"
    },
    "slots": {
     "path": "quote/jeongseok.json",
-    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+    "sha256": "fa8cb8544d37fa30482617a7a1e6fe8e654b45aeae3621422ed604f04720113c"
    },
    "previews": [
     {
      "path": "quote/jeongseok.jpg",
-     "sha256": "3ddd956f5a14ed585d6d6f31183a9d3bae052d526ecc71754cc65eaef39ff4a0"
+     "sha256": "bbc1a1ba1dea03d169d6d85460f8fa4d1b8a58a37d67e357beff783f04cf93d8"
     }
    ]
   },
@@ -1031,16 +1221,16 @@
    ],
    "file": {
     "path": "quote/namsaek.docx",
-    "sha256": "38aa373976c95ecaace928332714521ca874574623883f619492bab2f834a836"
+    "sha256": "dc017fffe22a487448bb2dce4f11708debcf7e0d73ed4aae26636361fbc147a7"
    },
    "slots": {
     "path": "quote/namsaek.json",
-    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+    "sha256": "fa8cb8544d37fa30482617a7a1e6fe8e654b45aeae3621422ed604f04720113c"
    },
    "previews": [
     {
      "path": "quote/namsaek.jpg",
-     "sha256": "116008b07dbd0cbfd0247b8f65ebbd68d182561f7be2a53b73dad673513756a3"
+     "sha256": "bf01f84e3357d38802474665e45df503aeea425f73e491ef8bdb22344918950c"
     }
    ]
   },
@@ -1081,16 +1271,16 @@
    ],
    "file": {
     "path": "quote/yeobaek.docx",
-    "sha256": "e2c67749d465f1c9e4f1ea1b2fddb6da447d34e729bf9788e31243b4988f3a3d"
+    "sha256": "10c801ea72cb0f59596645d7bc068f6b1fb3bf47de80c1e76221db09c5dd48e2"
    },
    "slots": {
     "path": "quote/yeobaek.json",
-    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+    "sha256": "fa8cb8544d37fa30482617a7a1e6fe8e654b45aeae3621422ed604f04720113c"
    },
    "previews": [
     {
      "path": "quote/yeobaek.jpg",
-     "sha256": "a65a9a660f1be0e9afafe864e1257b08fcba68a510e7cab2ca77ad7a60b63b88"
+     "sha256": "d5cd8a475a64f8d5f322eadb974009234b02edaa265653b2b77f77e26f45b68b"
     }
    ]
   },
@@ -1131,16 +1321,16 @@
    ],
    "file": {
     "path": "quote/ongi.docx",
-    "sha256": "0727899aa13f7831aeec4c712accd16c232ec179cb0b309e8f67e9699150e972"
+    "sha256": "d719985a185915c048234a672ee366c34d360a7bf31ab225bd76df2cf7407f0f"
    },
    "slots": {
     "path": "quote/ongi.json",
-    "sha256": "125d1ea8ff6ce5bfab3391185202555b1f7fe3203ee93d935cc5065fa2b9a841"
+    "sha256": "fa8cb8544d37fa30482617a7a1e6fe8e654b45aeae3621422ed604f04720113c"
    },
    "previews": [
     {
      "path": "quote/ongi.jpg",
-     "sha256": "62369321f1c80812c936eab64618f609ab5cb4550813a4a4c1fba936f3f5a1c3"
+     "sha256": "41c462a408e3b3f286be3ba463b790626b60d9cbc35bc3c5efa60b5384f81484"
     }
    ]
   },
@@ -1179,16 +1369,16 @@
    ],
    "file": {
     "path": "minutes/jeongseok.docx",
-    "sha256": "b1302c035c8c3dc04731d96162f40de8f6d2ef6418b580d8d0538195bc9a7e67"
+    "sha256": "afce55b8ed0d6444e1ce1f1b9be177dbecd4cdfa10084bf244e3d488a0cf2292"
    },
    "slots": {
     "path": "minutes/jeongseok.json",
-    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+    "sha256": "aa89a1bd3334628d98a0476508c8af4e962a1a0f13e814a5e7e9f47f83f8dd52"
    },
    "previews": [
     {
      "path": "minutes/jeongseok.jpg",
-     "sha256": "5c57f5bf4d2afae7237a591e0c06aea8cceedcc2e45bcbdd2edbc67784c079b7"
+     "sha256": "0ddf257df603d336420db9ef07c5b023fe9f3c318964635ca10b42f8592a75dc"
     }
    ]
   },
@@ -1227,16 +1417,16 @@
    ],
    "file": {
     "path": "minutes/namsaek.docx",
-    "sha256": "d5529f1dd38c10abf253f566a06fc68afc176fd441743d1c5535227d65553625"
+    "sha256": "cc01f4132d3319a0577145507087daa5cbc78997ce3ec330a43bfeac83c5a25b"
    },
    "slots": {
     "path": "minutes/namsaek.json",
-    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+    "sha256": "aa89a1bd3334628d98a0476508c8af4e962a1a0f13e814a5e7e9f47f83f8dd52"
    },
    "previews": [
     {
      "path": "minutes/namsaek.jpg",
-     "sha256": "ee1107c209eeed215e3396b88fd854bee33fa0c68773b27a2c25f9e921566581"
+     "sha256": "b9d61daee316915ba131e88ff5541e546c9e800cb66bb64ef0691e67546cd75e"
     }
    ]
   },
@@ -1275,16 +1465,16 @@
    ],
    "file": {
     "path": "minutes/yeobaek.docx",
-    "sha256": "59b86dde014432ae2413da60889f841dba3d95868c54dc6cf94d581356f5f56f"
+    "sha256": "ebf42d4467b46c0d6afe53d0016c5bf957287ae64faca1e414965f335da35f60"
    },
    "slots": {
     "path": "minutes/yeobaek.json",
-    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+    "sha256": "aa89a1bd3334628d98a0476508c8af4e962a1a0f13e814a5e7e9f47f83f8dd52"
    },
    "previews": [
     {
      "path": "minutes/yeobaek.jpg",
-     "sha256": "c4394d0d086e2f361746374fa325b6747f30b2ffd83df9d054633f1a653294fc"
+     "sha256": "82cbca2c59b61cc2ee3a05e0dd29ae471e4bb3ed2553149e2315d94790608611"
     }
    ]
   },
@@ -1323,16 +1513,16 @@
    ],
    "file": {
     "path": "minutes/ongi.docx",
-    "sha256": "95c213ec1021881f0af1d514ff0cc548d709093fae722d1a13e6e00e663aab38"
+    "sha256": "1d1f8d8ce672c593bd68d5c8c93ac640ee016b56b07ab2ea972a4da91faa1473"
    },
    "slots": {
     "path": "minutes/ongi.json",
-    "sha256": "45af53b00b4caf8cd9802c66e4d6c8ac6606e0a5650b95d71c38bd2dc116b72e"
+    "sha256": "aa89a1bd3334628d98a0476508c8af4e962a1a0f13e814a5e7e9f47f83f8dd52"
    },
    "previews": [
     {
      "path": "minutes/ongi.jpg",
-     "sha256": "47266da9d4c20f450ffdccb0c8da3dbc0e3206b98d9a3c7077d54a8eb5bd9d65"
+     "sha256": "f6978e6f358168261ea5c83717c58537047b0ac3fdc09384ee2d6bddb626d3f0"
     }
    ]
   },
@@ -1373,16 +1563,16 @@
    ],
    "file": {
     "path": "letter/jeongseok.docx",
-    "sha256": "148da0f993d7394a67c70864206d384373f71019fa73198fe568fb7534bafdbd"
+    "sha256": "6b29168bcd3829a016fd7027f7ba19832642c65a1de1e3b98d04fe63a6508503"
    },
    "slots": {
     "path": "letter/jeongseok.json",
-    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+    "sha256": "772f1e79b5c1bd10cc8f869683b4b84a4d8e9fc2ebb569287449633903ef2439"
    },
    "previews": [
     {
      "path": "letter/jeongseok.jpg",
-     "sha256": "c0c13e658b352d31cadcf715b464f84aa61956a899e2d39ffcce6052627ae9ec"
+     "sha256": "30ef4793d2342ac0bbc14bac307a80bc549d4e65828c21dfca78ef2f93ceb202"
     }
    ]
   },
@@ -1423,16 +1613,16 @@
    ],
    "file": {
     "path": "letter/namsaek.docx",
-    "sha256": "601c609cc81844bfa0cebad227df62f19147a563f5d44303d3170217791160b3"
+    "sha256": "b9ce4332f6373ea4c609a48c84478327895850da8dd6339fb7d2a5e92f834109"
    },
    "slots": {
     "path": "letter/namsaek.json",
-    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+    "sha256": "772f1e79b5c1bd10cc8f869683b4b84a4d8e9fc2ebb569287449633903ef2439"
    },
    "previews": [
     {
      "path": "letter/namsaek.jpg",
-     "sha256": "17b8df674a4dab159a6e6b96dd37f04aa0a31b7c8a81bb956402cd7de099ab87"
+     "sha256": "284f876e75ff9f197ff2d5412e22d056acd93fa289224e29b586785f1c324379"
     }
    ]
   },
@@ -1473,16 +1663,16 @@
    ],
    "file": {
     "path": "letter/yeobaek.docx",
-    "sha256": "81ac6d1c3cd09a09b0bd885c5b4b1c2454270339d4f7e7f775aea96a7985cb1f"
+    "sha256": "a6b31f3ae2b666f4105e17966be2994ce2429782f536ed2afd24cd66b6a02c4c"
    },
    "slots": {
     "path": "letter/yeobaek.json",
-    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+    "sha256": "772f1e79b5c1bd10cc8f869683b4b84a4d8e9fc2ebb569287449633903ef2439"
    },
    "previews": [
     {
      "path": "letter/yeobaek.jpg",
-     "sha256": "2b5728886493827a79d0ccecf3bf2ee34a6c7c558494ad88c600ffc53374b557"
+     "sha256": "bb13fed16184cde9347f7bcd25e2ad42d53927ba7ad53b66ccfe5672ffe761f4"
     }
    ]
   },
@@ -1523,16 +1713,16 @@
    ],
    "file": {
     "path": "letter/ongi.docx",
-    "sha256": "a4697df7074ebc9ee1ab0fdba845eb863f49bfced52cb031545394446779e916"
+    "sha256": "a5ab9c5dc4b864105309c60fbae9841b129560ed36f73f6994f1b533881484d8"
    },
    "slots": {
     "path": "letter/ongi.json",
-    "sha256": "e311d2030e64ccf764155ae4e98bcfe772869aa15e8774437c6e2432f37ea4fe"
+    "sha256": "772f1e79b5c1bd10cc8f869683b4b84a4d8e9fc2ebb569287449633903ef2439"
    },
    "previews": [
     {
      "path": "letter/ongi.jpg",
-     "sha256": "1470e4eae5c3cac97e524c7f96f3f693ca987ad193dcf2fbae633a82e7c15328"
+     "sha256": "46e739c027627023b285bb1d53ff38e29455c2d84998671ba0824265e4823a46"
     }
    ]
   },
@@ -1573,16 +1763,16 @@
    ],
    "file": {
     "path": "resume/jeongseok.docx",
-    "sha256": "d8665080fce7b8fb038bcb4240ba5eae149ffb9e10e35ad53abf76a383280b3e"
+    "sha256": "f041381d3361c29a026f9d73166e9563f6aa214aafa31d7adae094b68e79051b"
    },
    "slots": {
     "path": "resume/jeongseok.json",
-    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+    "sha256": "2f20c6e872bef19e34f85be6b68930f758c206582e7061d8aa4eb296db54a67a"
    },
    "previews": [
     {
      "path": "resume/jeongseok.jpg",
-     "sha256": "7a17d47522cc9b2c6632e3065963012534867ba555521ec7e17509d2cf73427d"
+     "sha256": "b7e1da50b47b95186bec2bafe8a1d18744402f1f8a64c0fcddf3395443a50229"
     }
    ]
   },
@@ -1623,16 +1813,16 @@
    ],
    "file": {
     "path": "resume/namsaek.docx",
-    "sha256": "b132704c3569659d1939cf68920707120904692745c059852dd2049d40b2a8c1"
+    "sha256": "d2d588eac7d1dda737c2a79debc7d4053a3ef529c35b1e0be6f51487ddf271b1"
    },
    "slots": {
     "path": "resume/namsaek.json",
-    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+    "sha256": "2f20c6e872bef19e34f85be6b68930f758c206582e7061d8aa4eb296db54a67a"
    },
    "previews": [
     {
      "path": "resume/namsaek.jpg",
-     "sha256": "f4dcb8de7d7259756dc05729ff31dc3511ce84fd1ec15c6c4e15c9a3780f6f96"
+     "sha256": "921f8829c3855a1a97e3b2fa16c7b4a396cc9ab1bfcc75e2c825e84e081272fc"
     }
    ]
   },
@@ -1673,16 +1863,16 @@
    ],
    "file": {
     "path": "resume/yeobaek.docx",
-    "sha256": "6ddbc4836723778658f678bdd0f74a57065545dd0dca9662cecc8d7ff24f0f9c"
+    "sha256": "08c5cc7d5ed437fd0228a37badd7db34a91a4d8e19e1b690418972bafe2315dc"
    },
    "slots": {
     "path": "resume/yeobaek.json",
-    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+    "sha256": "2f20c6e872bef19e34f85be6b68930f758c206582e7061d8aa4eb296db54a67a"
    },
    "previews": [
     {
      "path": "resume/yeobaek.jpg",
-     "sha256": "a074163d8ea90802351ac2b9d9dc7b4fa15ff168909295749f7f2180a8b14aaf"
+     "sha256": "6204e29f8d2b0db8f907c7c165991c370732cd7858ae76c507621ed068ae04c5"
     }
    ]
   },
@@ -1723,16 +1913,16 @@
    ],
    "file": {
     "path": "resume/ongi.docx",
-    "sha256": "b81bba6f0709a8d49a9e01676b5704febe6a6c90065bfc1d9405f0df896ce88f"
+    "sha256": "ce61d5be9831a92f4e2a40dd65245c5280f470a072d8149078c494c4864f7274"
    },
    "slots": {
     "path": "resume/ongi.json",
-    "sha256": "d4c87f29b735b98a1780823eb0ff122d0cc2d785a88eedd7c034c01c3edc6b99"
+    "sha256": "2f20c6e872bef19e34f85be6b68930f758c206582e7061d8aa4eb296db54a67a"
    },
    "previews": [
     {
      "path": "resume/ongi.jpg",
-     "sha256": "d887b28ecfc8fec61737aab19e44fcf5c137b0ebcf4d55a6485262af13da74e7"
+     "sha256": "72ab82b26aa54d1eba6768ccdbb1337c97476494726d491a1e267db43a78f43b"
     }
    ]
   },
@@ -1774,16 +1964,16 @@
    ],
    "file": {
     "path": "trade/jeongseok.docx",
-    "sha256": "40b760ccdadf7d6701c563dbe3c446033f17d5023c20cf06faf63c1c27aeac60"
+    "sha256": "672cc1d283df566a8393f7861a3e1ea3c5e8740a2398e1a58c64e1c088a8e6a9"
    },
    "slots": {
     "path": "trade/jeongseok.json",
-    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+    "sha256": "03b4e97faba6735520a50810e5d14cd759fe13c49bdebf770b922cc458459f91"
    },
    "previews": [
     {
      "path": "trade/jeongseok.jpg",
-     "sha256": "6c902497b7b61b3edc55382e859a6e8f1c4b907aa451755dea4f81f4d6c9ceb6"
+     "sha256": "a13233111fdba822e46952ebf9d7218bea34a9f183a992972b268a53b0948f1b"
     }
    ]
   },
@@ -1825,16 +2015,16 @@
    ],
    "file": {
     "path": "trade/namsaek.docx",
-    "sha256": "dbd54fafff9b89b691c13cbf855116d1ec2db65968757862da1a003a9b5addca"
+    "sha256": "5a2b0852f75fc021187b9b414b05c65ac6d8408ce2d2655eb45517abd704bd79"
    },
    "slots": {
     "path": "trade/namsaek.json",
-    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+    "sha256": "03b4e97faba6735520a50810e5d14cd759fe13c49bdebf770b922cc458459f91"
    },
    "previews": [
     {
      "path": "trade/namsaek.jpg",
-     "sha256": "c4ff4376991ffde9fb0aa4a3854e77cee368027b4ff794f213cd0af74bf24456"
+     "sha256": "66e542d3401b6c849cdb760420d9ef82d11df650c81b19fe69e555408db27fda"
     }
    ]
   },
@@ -1876,16 +2066,16 @@
    ],
    "file": {
     "path": "trade/yeobaek.docx",
-    "sha256": "9002b8620b4e56af3ad8549eb504c2d86f5efc15b93075d18ff36d247b10edf1"
+    "sha256": "734acb5186b8375950522cc0a2d9763f85a73c87b2be95b6681e68ded901d367"
    },
    "slots": {
     "path": "trade/yeobaek.json",
-    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+    "sha256": "03b4e97faba6735520a50810e5d14cd759fe13c49bdebf770b922cc458459f91"
    },
    "previews": [
     {
      "path": "trade/yeobaek.jpg",
-     "sha256": "6e72a5375032a1ab5fb35fc05cf196e6b271e0ec5152849e7a38d6feedfc5256"
+     "sha256": "cdf2bab4dc68d1046f79a520d3ced85f5bc3293b99a6dc76d3740fdc28d89b42"
     }
    ]
   },
@@ -1927,16 +2117,16 @@
    ],
    "file": {
     "path": "trade/ongi.docx",
-    "sha256": "38190169381e2d0a410770f25b51b0cf3259e2fccecc5e0bc4f78674f41f3f92"
+    "sha256": "14d421380f6e96a1834daf24dcdefcd495f1615ebbcbb243cbf18388a1db81c3"
    },
    "slots": {
     "path": "trade/ongi.json",
-    "sha256": "c37776b08f98d1e9fa85b281e3ea9a8940decc9ade5b59ff81a3d333d477fd42"
+    "sha256": "03b4e97faba6735520a50810e5d14cd759fe13c49bdebf770b922cc458459f91"
    },
    "previews": [
     {
      "path": "trade/ongi.jpg",
-     "sha256": "721243119cf0044c13a1c9a9ae455459cd8a6aed831a95aa9e9a85c6fced3da0"
+     "sha256": "dff69a4372284b14d045e6a9f21d78b16353fa7f6abc98bfc2587eb97083ec5a"
     }
    ]
   },
@@ -1978,16 +2168,16 @@
    ],
    "file": {
     "path": "expense/jeongseok.docx",
-    "sha256": "5875eb3d7ac6901b86a5186ef67a09f8fde25c54d4e877177c09ed29a58c6fb0"
+    "sha256": "5dd87001700848ea045c337c7273ccb37adf11d307754311596fad32f826485c"
    },
    "slots": {
     "path": "expense/jeongseok.json",
-    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+    "sha256": "c70ea581f013b8be86f978b1688ba94a41272dc7479a9dbc0e26a0fb8eb2a3e1"
    },
    "previews": [
     {
      "path": "expense/jeongseok.jpg",
-     "sha256": "7a21e8868a0e753bed580a52836a7dc843187a413b014199a7bc88be3e12b33a"
+     "sha256": "af812d8ccdcf26a1a86b7089eff9da67a2c670345857d2ca35610639ec96c3ff"
     }
    ]
   },
@@ -2029,16 +2219,16 @@
    ],
    "file": {
     "path": "expense/namsaek.docx",
-    "sha256": "f2b7d0924209b68d0539ab5598d2b4cc43b02f7250927a88c1301c083568bb1b"
+    "sha256": "284120c78bf5d6844466b570caf6154b68b176eb755b4f722d35b6f819dba9e9"
    },
    "slots": {
     "path": "expense/namsaek.json",
-    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+    "sha256": "c70ea581f013b8be86f978b1688ba94a41272dc7479a9dbc0e26a0fb8eb2a3e1"
    },
    "previews": [
     {
      "path": "expense/namsaek.jpg",
-     "sha256": "bf384043abc7acc661ac1f9080e2ca501d66a7126f8afe9ad162dd1f001f0a20"
+     "sha256": "8d0dbcea44b0abc39ccce3ca9973f3ab97fb38df8f615b8a35b933e57cd7fb02"
     }
    ]
   },
@@ -2080,16 +2270,16 @@
    ],
    "file": {
     "path": "expense/yeobaek.docx",
-    "sha256": "5577b846477946c4b4874b76f3ec1fb336ea6a506b026d7e2fde21494e133621"
+    "sha256": "760338e51e263768af8aaaf7c138a331c9e38f58381c984185ada5b29d0a60d8"
    },
    "slots": {
     "path": "expense/yeobaek.json",
-    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+    "sha256": "c70ea581f013b8be86f978b1688ba94a41272dc7479a9dbc0e26a0fb8eb2a3e1"
    },
    "previews": [
     {
      "path": "expense/yeobaek.jpg",
-     "sha256": "e850317eac9910d48f7763b435a1aace50a8a98b53d638e46e7108fd10d8e4f7"
+     "sha256": "4d3e044cee0167af7ceab924ad1b903f15a1c9b2922841bbbafde452617f296b"
     }
    ]
   },
@@ -2131,16 +2321,16 @@
    ],
    "file": {
     "path": "expense/ongi.docx",
-    "sha256": "b8c75f5f16da61d0050e920e2a3c2fe2bf67759a796f9a6481805296fd8c7497"
+    "sha256": "f88c346ad7e31a328f5c67786142af660ad293e5fb198512b852d98eee52cc9c"
    },
    "slots": {
     "path": "expense/ongi.json",
-    "sha256": "6c71612f7c6ad645f535030ac1091b3ae41e511ecefa17df59a6901e56bf69ec"
+    "sha256": "c70ea581f013b8be86f978b1688ba94a41272dc7479a9dbc0e26a0fb8eb2a3e1"
    },
    "previews": [
     {
      "path": "expense/ongi.jpg",
-     "sha256": "05fd76333b89fd8fa17db235eaf352891d47716426651f9308a493ffcdaf76dd"
+     "sha256": "4e35e2a6c6f0c15dfc9309ee48391bbb8b052a2ce1b25a272b923a10c4ce7eda"
     }
    ]
   },
@@ -2181,16 +2371,16 @@
    ],
    "file": {
     "path": "trip/jeongseok.docx",
-    "sha256": "f564c25b827b510d430e323bbd269810f755a9b8c05dd2cfe2937e9b01be0cb2"
+    "sha256": "9e305b06177f525b1b72cf8120c14d93c8c2f11b531037655f2fe3880a18d6ee"
    },
    "slots": {
     "path": "trip/jeongseok.json",
-    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+    "sha256": "ea773bba9325becffd2144930ca8fac3c51d42dac47bbb85c6e6d94681bf6d64"
    },
    "previews": [
     {
      "path": "trip/jeongseok.jpg",
-     "sha256": "02d81b46ef5e5c42c4c734851d9a7fdef2533b6cd9f147bfb6caa981714a3b87"
+     "sha256": "91f912de397eccabfe8d42efbd388582f7ec1aa5866d628e9a9d67289df3b6cf"
     }
    ]
   },
@@ -2231,16 +2421,16 @@
    ],
    "file": {
     "path": "trip/namsaek.docx",
-    "sha256": "84111729ca951c426f073294e3b7e682fb45034551c3f18b3c6cf7577ae7764e"
+    "sha256": "42571cad7d0258bb59cd7276a7d72e19198f89b8c7033018b370e96064a6b166"
    },
    "slots": {
     "path": "trip/namsaek.json",
-    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+    "sha256": "ea773bba9325becffd2144930ca8fac3c51d42dac47bbb85c6e6d94681bf6d64"
    },
    "previews": [
     {
      "path": "trip/namsaek.jpg",
-     "sha256": "bae66fb3c68490c2fd83528a282d81b5b95e294ad751997bdca971480e5f400f"
+     "sha256": "8fc5000d71669d5423cbf0c707a14d78c7d921e14c0d1826055bbe145c3b42f0"
     }
    ]
   },
@@ -2281,16 +2471,16 @@
    ],
    "file": {
     "path": "trip/yeobaek.docx",
-    "sha256": "361aaa6433145ddd377084d20ed1a12bcc43c90bc5b7dfa1226dc0d115d69dce"
+    "sha256": "63b6175e2d4600b0ff8d287b4f2796a9fb7eeb0e663453e46369d5a6749f5bb0"
    },
    "slots": {
     "path": "trip/yeobaek.json",
-    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+    "sha256": "ea773bba9325becffd2144930ca8fac3c51d42dac47bbb85c6e6d94681bf6d64"
    },
    "previews": [
     {
      "path": "trip/yeobaek.jpg",
-     "sha256": "a914fa5d38b5c5001911acb57dc6f9f4bdd833ab93370e3dd9f77e17efb021da"
+     "sha256": "1f2aba1212c79b0c72acba3f166a8801b6a157d98fde69b35095ccd8a31dc68a"
     }
    ]
   },
@@ -2331,16 +2521,16 @@
    ],
    "file": {
     "path": "trip/ongi.docx",
-    "sha256": "7baab41d3c8157684a796139bea90a00c500015e8f28420f81afa8c440cdbef6"
+    "sha256": "c8ec51f7c761d29640659fa4deed48d6ed3005cfa68717090e62a5c4ae36b08c"
    },
    "slots": {
     "path": "trip/ongi.json",
-    "sha256": "2e7817f9cb42231215244c8efe133be94573a67f007b797a77180279deb56d7a"
+    "sha256": "ea773bba9325becffd2144930ca8fac3c51d42dac47bbb85c6e6d94681bf6d64"
    },
    "previews": [
     {
      "path": "trip/ongi.jpg",
-     "sha256": "863521d171078ddedd391cb75a32bf1d129700d0f8df649e41a85d5001ad602f"
+     "sha256": "01e97c1eb3aa28e8abfc747380ebdf0d2065375e755bb0340b538a82c196485b"
     }
    ]
   },
@@ -2381,16 +2571,16 @@
    ],
    "file": {
     "path": "notice/jeongseok.docx",
-    "sha256": "84823ca50b3f7b584aa5e0d94e7e711d24888dde9665e604b48dbfab0378e7cf"
+    "sha256": "e078331197736937c90b6fd95e32767f5470de5b615c73e161ec59f5632f3d58"
    },
    "slots": {
     "path": "notice/jeongseok.json",
-    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+    "sha256": "915fc9cf56d8f15fb697193b0ddbfb94528d73e7086ca8ce897332d1004bacff"
    },
    "previews": [
     {
      "path": "notice/jeongseok.jpg",
-     "sha256": "a9f5d97fbfaf8fdc6b165cb3a54c23ab6fd969c47265e667bcdebe2973a2e564"
+     "sha256": "5b07f4057aa6a3e266f9df101da026a20bc452e41f89d39007394ef175e94c2c"
     }
    ]
   },
@@ -2431,16 +2621,16 @@
    ],
    "file": {
     "path": "notice/namsaek.docx",
-    "sha256": "b7af55e3972919847c7f62743eeb1faff23e9ea94447be88a06a532067c21706"
+    "sha256": "9e50d7dfdf1e9e39cd7738bbaa94008321f4b070ea084d1cbe00a1554f6efa5b"
    },
    "slots": {
     "path": "notice/namsaek.json",
-    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+    "sha256": "915fc9cf56d8f15fb697193b0ddbfb94528d73e7086ca8ce897332d1004bacff"
    },
    "previews": [
     {
      "path": "notice/namsaek.jpg",
-     "sha256": "84fc205a238809262b47f3c15f8e41a4496f90f7186e0005cf9e9f63dfac2fd6"
+     "sha256": "6a0ead44c434689508f275e88f5592eb0d0d464980e6dbe38f1b156f487e9442"
     }
    ]
   },
@@ -2481,16 +2671,16 @@
    ],
    "file": {
     "path": "notice/yeobaek.docx",
-    "sha256": "df724bdc80c7045435bdd5516079c248f5a16476c0910c6c5ab977a2025a22c7"
+    "sha256": "316fcf4e8990c84c3cf25c11f39a83325e3d53c37d1e74a08e143e4592b6e101"
    },
    "slots": {
     "path": "notice/yeobaek.json",
-    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+    "sha256": "915fc9cf56d8f15fb697193b0ddbfb94528d73e7086ca8ce897332d1004bacff"
    },
    "previews": [
     {
      "path": "notice/yeobaek.jpg",
-     "sha256": "5c5564307caa9c9280357b6c3683f9f88b32868502e77ef7e27fc923e4766bff"
+     "sha256": "9d5aa45900f82462daf4effd4b566b5c1a0f97d5bc6914fddcf65f2db781a425"
     }
    ]
   },
@@ -2531,16 +2721,16 @@
    ],
    "file": {
     "path": "notice/ongi.docx",
-    "sha256": "44ebd6ffd7e059f926dc9092e31ad64891b46768c151a13bbac4e5ed1f54e5dd"
+    "sha256": "a464262276fd6aff038e7e7ced2e1bab5a0567a39842489cc53b847a55fcdf13"
    },
    "slots": {
     "path": "notice/ongi.json",
-    "sha256": "021dbc2c2aaea1afad7016aef6b47aa09796dc44b8bfaee9eca84b6c2c54745f"
+    "sha256": "915fc9cf56d8f15fb697193b0ddbfb94528d73e7086ca8ce897332d1004bacff"
    },
    "previews": [
     {
      "path": "notice/ongi.jpg",
-     "sha256": "cf3d49b19a67cb28084f8aacabb0a13b31cda914bc4a5cb2abed0cc84ce2ec4b"
+     "sha256": "df5e4313537d576a495fb275f45c27345c0a6142521a9e502b51ddd78c21e3be"
     }
    ]
   },
@@ -2581,16 +2771,16 @@
    ],
    "file": {
     "path": "handover/jeongseok.docx",
-    "sha256": "2fea39e92b22aace8dff69d37ff005a5c09d7ddea956a5bbb4aae657294935c9"
+    "sha256": "f8a9cfd1f3ed1ba92ec83489f4a6ef01108fa75e725477b6e2f5dd257411c855"
    },
    "slots": {
     "path": "handover/jeongseok.json",
-    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+    "sha256": "925b4f0f0ddde85661fc61500519270f107e167a8aface6a7e65889c73a3e3ac"
    },
    "previews": [
     {
      "path": "handover/jeongseok.jpg",
-     "sha256": "11e485057f7b44de519132dac7c1c919182fd646dec8300da6221ff41e42d562"
+     "sha256": "a9b38b6a6cdc3c83fb97f145a18df236dab0d608bae5729113aed32748be039f"
     }
    ]
   },
@@ -2631,16 +2821,16 @@
    ],
    "file": {
     "path": "handover/namsaek.docx",
-    "sha256": "2d7d2cbf4a354d09d5441ac4d22d1dfca4a24ae06aae4c5053ab4181c729af6e"
+    "sha256": "5ad74145a3e1d262be6672a91043f0658602325b624150fb4b689b59ced7ba8e"
    },
    "slots": {
     "path": "handover/namsaek.json",
-    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+    "sha256": "925b4f0f0ddde85661fc61500519270f107e167a8aface6a7e65889c73a3e3ac"
    },
    "previews": [
     {
      "path": "handover/namsaek.jpg",
-     "sha256": "0384b10372dc5fec868d4dd21c6e9de4e2d6268599c615a1e4efa852d280d0ff"
+     "sha256": "c642de8d262add2e7d546d4daf36b9a45b04bfc862cf49b044c03806c70e54a5"
     }
    ]
   },
@@ -2681,16 +2871,16 @@
    ],
    "file": {
     "path": "handover/yeobaek.docx",
-    "sha256": "0faf046c5b93297c9bbbe20de2d9be6548d080ef8c4bacdaf2c07b92155381c3"
+    "sha256": "23a8a0a129f5a7f0f32c0de4cc2d469138db9573611f3b626caede751ea9c0c1"
    },
    "slots": {
     "path": "handover/yeobaek.json",
-    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+    "sha256": "925b4f0f0ddde85661fc61500519270f107e167a8aface6a7e65889c73a3e3ac"
    },
    "previews": [
     {
      "path": "handover/yeobaek.jpg",
-     "sha256": "8ba527daee94e2db983eeedf06ae35c764288e97acef0be75cec0ea4c69c1d14"
+     "sha256": "33780854b6c7f913500364db6edd2579c9465b6a7af539656b040b45ea296612"
     }
    ]
   },
@@ -2731,16 +2921,16 @@
    ],
    "file": {
     "path": "handover/ongi.docx",
-    "sha256": "bd293734af65e84d1ac9b9b93bf3cb3ed6a6aa54b469771365998a6f73dafa3a"
+    "sha256": "a1b5ea1e2328dfac71dc1017ddb9d8cd1a086d789ba651d43aa98f383d575d9e"
    },
    "slots": {
     "path": "handover/ongi.json",
-    "sha256": "7071acefc948f10924fc13be3845f987711e5763b09ec273472325a8d1cad80f"
+    "sha256": "925b4f0f0ddde85661fc61500519270f107e167a8aface6a7e65889c73a3e3ac"
    },
    "previews": [
     {
      "path": "handover/ongi.jpg",
-     "sha256": "7eca2bf84df987a6942fdb03bd10dc4aaff9abf6bcbac83cb8bc7f7d901d539c"
+     "sha256": "cf659a5ad75e0d243aa2e9bd9a033f8f19d249575b8f6fd9455345180c48a48e"
     }
    ]
   },
@@ -2781,16 +2971,16 @@
    ],
    "file": {
     "path": "plan/jeongseok.docx",
-    "sha256": "28301d279a01969de75da36436b51b36dc48e689133ac10961b59219f24a5969"
+    "sha256": "9a8afe01ca5aee560a3bd96ecc6bbf21646fff3637b332acf3f9b40a22037e4c"
    },
    "slots": {
     "path": "plan/jeongseok.json",
-    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+    "sha256": "60109026e8eeb65838bfe37ea3f2a7fe710a2d583fec1e81c41a80b8a82c3527"
    },
    "previews": [
     {
      "path": "plan/jeongseok.jpg",
-     "sha256": "3c62fae6a1223261e2da5b9606307c718535e8b3c0128bf9567c8bc28f900906"
+     "sha256": "4b2fe037f649462273ebbce1f725ba0d8fff3d791ce601034aca24d700f5adf6"
     }
    ]
   },
@@ -2831,16 +3021,16 @@
    ],
    "file": {
     "path": "plan/namsaek.docx",
-    "sha256": "d62fa90df6b36278f9dfcf0e6456c507e636d3cef8546bb16d36fc57e5c6affb"
+    "sha256": "86cb2c7b97bced82cf8037df361aa032e46682979608f148fda364104414cb06"
    },
    "slots": {
     "path": "plan/namsaek.json",
-    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+    "sha256": "60109026e8eeb65838bfe37ea3f2a7fe710a2d583fec1e81c41a80b8a82c3527"
    },
    "previews": [
     {
      "path": "plan/namsaek.jpg",
-     "sha256": "1566096800deec4d1ce3f0a7fa01b2f366e5857320313a76ec333addfc94ce2f"
+     "sha256": "a9f4e222ec3f8ddb2da0ce2047482c61485e8b451e862d4e8b988a8a627540d4"
     }
    ]
   },
@@ -2881,16 +3071,16 @@
    ],
    "file": {
     "path": "plan/yeobaek.docx",
-    "sha256": "ad05ca2dd82e3864d5b7d34d1262ae10b5a57a2beba9b560870ce4c06b118208"
+    "sha256": "52cf046ebf56687dbe735e56a9847aafd8ebaa7c4f1b3575bcbf53f9b77d3181"
    },
    "slots": {
     "path": "plan/yeobaek.json",
-    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+    "sha256": "60109026e8eeb65838bfe37ea3f2a7fe710a2d583fec1e81c41a80b8a82c3527"
    },
    "previews": [
     {
      "path": "plan/yeobaek.jpg",
-     "sha256": "41225ec764936382e9f45aca51fa7f9af5f6e7bedd644286aa37fd9dc532235c"
+     "sha256": "c3a1af6657604ba51159316e93d072e553d1caf68547cd37a7a39e171335916e"
     }
    ]
   },
@@ -2931,16 +3121,2120 @@
    ],
    "file": {
     "path": "plan/ongi.docx",
-    "sha256": "90b978a4b19b475c2be84f4a09f957bcdb61fef0a95404d00efb5be054d0fbad"
+    "sha256": "30c823787d47f0e2f7e8ce11a53f5f1372640ad40451ece345a14defa36931fe"
    },
    "slots": {
     "path": "plan/ongi.json",
-    "sha256": "a39bdbf5c8410d485ca4ab7487926586d0c44591ea6cddee637d8fea91801778"
+    "sha256": "60109026e8eeb65838bfe37ea3f2a7fe710a2d583fec1e81c41a80b8a82c3527"
    },
    "previews": [
     {
      "path": "plan/ongi.jpg",
-     "sha256": "4cbd18828b8968bf251506c72488af8390acae54a614f4c62f02991a7d4acbfa"
+     "sha256": "3e87096bd7f243215f900287a3bfde4c160f2296e246e6409e6cd2859cacc520"
+    }
+   ]
+  },
+  {
+   "id": "contract-jeongseok",
+   "kind": "contract",
+   "family": "contract",
+   "title": "용역 계약서",
+   "theme": "정석",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "계약",
+    "용역",
+    "외주",
+    "표준",
+    "조항",
+    "특약"
+   ],
+   "questions": [
+    {
+     "label": "계약 당사자와 용역 내용",
+     "hint": "예: 발주자 한빛물산, 공급자 가온디자인. 온라인 주문 화면 20종 제작",
+     "tall": true
+    },
+    {
+     "label": "계약기간, 계약금액, 지급 조건",
+     "hint": "예: 2월 1일~4월 30일, 3,300만 원, 선급금 30% 중도금 30% 잔금 40%",
+     "tall": true
+    },
+    {
+     "label": "특약사항과 바꿀 조건",
+     "hint": "예: 지체상금 1일 1,000분의 0.75, 하자담보 1년, 지식재산권은 발주자",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "contract/jeongseok.docx",
+    "sha256": "53143672fc90b5ba0fc3b3a0bd824e5ede1d0be344a3ecfddec521253a741e3b"
+   },
+   "slots": {
+    "path": "contract/jeongseok.json",
+    "sha256": "ecdb805f9841ab50f1b967aa8d585cfcd2fd8f106dc1d28d05dcf8ecd1d8e8a4"
+   },
+   "previews": [
+    {
+     "path": "contract/jeongseok-1.jpg",
+     "sha256": "e72d23a19bc0103546f8771b5c267385dbcd26ba300174e7103feddb07b24442"
+    },
+    {
+     "path": "contract/jeongseok-2.jpg",
+     "sha256": "42a235a6dd99f09b306c34c2d1ea14b0aa5aa5bd82e781168dac8d1b143534bc"
+    },
+    {
+     "path": "contract/jeongseok-3.jpg",
+     "sha256": "f267578ae64b61195610973aa94bdb71312016b75623676bb85867b286090c8f"
+    }
+   ]
+  },
+  {
+   "id": "contract-namsaek",
+   "kind": "contract",
+   "family": "contract",
+   "title": "용역 계약서",
+   "theme": "남색 격식",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "계약",
+    "용역",
+    "외주",
+    "표준",
+    "조항",
+    "특약"
+   ],
+   "questions": [
+    {
+     "label": "계약 당사자와 용역 내용",
+     "hint": "예: 발주자 한빛물산, 공급자 가온디자인. 온라인 주문 화면 20종 제작",
+     "tall": true
+    },
+    {
+     "label": "계약기간, 계약금액, 지급 조건",
+     "hint": "예: 2월 1일~4월 30일, 3,300만 원, 선급금 30% 중도금 30% 잔금 40%",
+     "tall": true
+    },
+    {
+     "label": "특약사항과 바꿀 조건",
+     "hint": "예: 지체상금 1일 1,000분의 0.75, 하자담보 1년, 지식재산권은 발주자",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "contract/namsaek.docx",
+    "sha256": "a8970daa000c2b1c3e01a6b597132449464394b9b9f87d476a98c04edfd2ec57"
+   },
+   "slots": {
+    "path": "contract/namsaek.json",
+    "sha256": "ecdb805f9841ab50f1b967aa8d585cfcd2fd8f106dc1d28d05dcf8ecd1d8e8a4"
+   },
+   "previews": [
+    {
+     "path": "contract/namsaek-1.jpg",
+     "sha256": "da12fb22131ddce3af7b8c616d5b37de6ca1c99847fef18847a840847cbf3f93"
+    },
+    {
+     "path": "contract/namsaek-2.jpg",
+     "sha256": "a623a8065336288e580564b9306f52c248434cc55d61130e68ed4594cd351d15"
+    },
+    {
+     "path": "contract/namsaek-3.jpg",
+     "sha256": "89c8a95b35b98c41319c658e54ec4845419505dc7161ef72990c83e464df6411"
+    }
+   ]
+  },
+  {
+   "id": "contract-yeobaek",
+   "kind": "contract",
+   "family": "contract",
+   "title": "용역 계약서",
+   "theme": "여백",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "계약",
+    "용역",
+    "외주",
+    "표준",
+    "조항",
+    "특약"
+   ],
+   "questions": [
+    {
+     "label": "계약 당사자와 용역 내용",
+     "hint": "예: 발주자 한빛물산, 공급자 가온디자인. 온라인 주문 화면 20종 제작",
+     "tall": true
+    },
+    {
+     "label": "계약기간, 계약금액, 지급 조건",
+     "hint": "예: 2월 1일~4월 30일, 3,300만 원, 선급금 30% 중도금 30% 잔금 40%",
+     "tall": true
+    },
+    {
+     "label": "특약사항과 바꿀 조건",
+     "hint": "예: 지체상금 1일 1,000분의 0.75, 하자담보 1년, 지식재산권은 발주자",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "contract/yeobaek.docx",
+    "sha256": "20da0cd9cada15d6c4e3ff225171028df61fa5d578bcac532f5352539a95e87c"
+   },
+   "slots": {
+    "path": "contract/yeobaek.json",
+    "sha256": "f8efc7377dff8b4ef649bf0fef0f1b978ec98affc4a2c457ffb7b168f292a3d3"
+   },
+   "previews": [
+    {
+     "path": "contract/yeobaek-1.jpg",
+     "sha256": "c7af8d947dc781b7c9540310b6ce6bb2796284b77a2dd4d5f06b38f7189cb058"
+    },
+    {
+     "path": "contract/yeobaek-2.jpg",
+     "sha256": "bb835bd2f6f790cb8581f5238140042e9c85e58e1575a91d85b5acfcc4f9c421"
+    },
+    {
+     "path": "contract/yeobaek-3.jpg",
+     "sha256": "ee9505d70b75ea17b796f76e8ed2fdd77650bf74beabf27e992b2fdf8254f1fd"
+    }
+   ]
+  },
+  {
+   "id": "contract-ongi",
+   "kind": "contract",
+   "family": "contract",
+   "title": "용역 계약서",
+   "theme": "온기",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "계약",
+    "용역",
+    "외주",
+    "표준",
+    "조항",
+    "특약"
+   ],
+   "questions": [
+    {
+     "label": "계약 당사자와 용역 내용",
+     "hint": "예: 발주자 한빛물산, 공급자 가온디자인. 온라인 주문 화면 20종 제작",
+     "tall": true
+    },
+    {
+     "label": "계약기간, 계약금액, 지급 조건",
+     "hint": "예: 2월 1일~4월 30일, 3,300만 원, 선급금 30% 중도금 30% 잔금 40%",
+     "tall": true
+    },
+    {
+     "label": "특약사항과 바꿀 조건",
+     "hint": "예: 지체상금 1일 1,000분의 0.75, 하자담보 1년, 지식재산권은 발주자",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "contract/ongi.docx",
+    "sha256": "70ce553a00370619cde16849cf4692facb22a11b8a6a96169b2f618b51e8915f"
+   },
+   "slots": {
+    "path": "contract/ongi.json",
+    "sha256": "ecdb805f9841ab50f1b967aa8d585cfcd2fd8f106dc1d28d05dcf8ecd1d8e8a4"
+   },
+   "previews": [
+    {
+     "path": "contract/ongi-1.jpg",
+     "sha256": "d801216b1116e547691d29020aa57da4b7a65026839d13478a71b1c3260581ef"
+    },
+    {
+     "path": "contract/ongi-2.jpg",
+     "sha256": "e2c2fc94e14acdcb235ed69670c4b98f4ef2a9fafc118fb49f84f2517c3d7748"
+    },
+    {
+     "path": "contract/ongi-3.jpg",
+     "sha256": "9d63902ae080a9d340a6ff849a8e54522098637d9a3b036882eea09786f94809"
+    }
+   ]
+  },
+  {
+   "id": "rfp-jeongseok",
+   "kind": "plan",
+   "family": "rfp",
+   "title": "제안요청서",
+   "theme": "정석",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "제안",
+    "요청",
+    "입찰",
+    "공고",
+    "사업",
+    "요구사항",
+    "RFP"
+   ],
+   "questions": [
+    {
+     "label": "사업명과 추진배경",
+     "hint": "예: 창고 재고 관리 시스템 구축. 재고 집계가 하루 늦고 오차율 3.1%",
+     "tall": true
+    },
+    {
+     "label": "예산, 기간, 제출기한",
+     "hint": "예: 8천만 원, 계약 후 4개월, 2월 12일 17시",
+     "tall": true
+    },
+    {
+     "label": "요구사항과 평가기준",
+     "hint": "예: 바코드 입출고, 재고 알림, 월 보고서. 기술 90 가격 10",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "rfp/jeongseok.docx",
+    "sha256": "448f9ef48493622b3c3998c21a77ce68b392bc983b3fd49daffc3a0895e14a1e"
+   },
+   "slots": {
+    "path": "rfp/jeongseok.json",
+    "sha256": "991019105cf9e815f5b0125104797191fb211b457a170ca115c6ca9fffa26620"
+   },
+   "previews": [
+    {
+     "path": "rfp/jeongseok-1.jpg",
+     "sha256": "ff1300ad804fcdcf3fd29ca7cbad70b4a67a03654a1bcc0442249c9160726279"
+    },
+    {
+     "path": "rfp/jeongseok-2.jpg",
+     "sha256": "dc911b2a5d25347149f8623acf1b554febdc8f99a1067eb4841a8b48e800ff34"
+    },
+    {
+     "path": "rfp/jeongseok-3.jpg",
+     "sha256": "19ea6d201529ef506a839d00f5c89898e486b2c65f86b2f23e504c08dbc4e954"
+    }
+   ]
+  },
+  {
+   "id": "rfp-namsaek",
+   "kind": "plan",
+   "family": "rfp",
+   "title": "제안요청서",
+   "theme": "남색 격식",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "제안",
+    "요청",
+    "입찰",
+    "공고",
+    "사업",
+    "요구사항",
+    "RFP"
+   ],
+   "questions": [
+    {
+     "label": "사업명과 추진배경",
+     "hint": "예: 창고 재고 관리 시스템 구축. 재고 집계가 하루 늦고 오차율 3.1%",
+     "tall": true
+    },
+    {
+     "label": "예산, 기간, 제출기한",
+     "hint": "예: 8천만 원, 계약 후 4개월, 2월 12일 17시",
+     "tall": true
+    },
+    {
+     "label": "요구사항과 평가기준",
+     "hint": "예: 바코드 입출고, 재고 알림, 월 보고서. 기술 90 가격 10",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "rfp/namsaek.docx",
+    "sha256": "a4497b4cbb95fe17bb6180dc0e5752b2d139003364b11a527b35189bc7319706"
+   },
+   "slots": {
+    "path": "rfp/namsaek.json",
+    "sha256": "991019105cf9e815f5b0125104797191fb211b457a170ca115c6ca9fffa26620"
+   },
+   "previews": [
+    {
+     "path": "rfp/namsaek-1.jpg",
+     "sha256": "b76047e1487e776f4d3f1d707de1966f89a712611ec4339c5c64608b72fbabac"
+    },
+    {
+     "path": "rfp/namsaek-2.jpg",
+     "sha256": "e6b879eb5471580ee559afb49b365f4c0ee2bcbfc5a88cafd6488ec340a8a0fb"
+    },
+    {
+     "path": "rfp/namsaek-3.jpg",
+     "sha256": "9add1e967c5c87340eb8e3f74a1fd4ffc26c2e4d82672df1b6c4161302404627"
+    }
+   ]
+  },
+  {
+   "id": "rfp-yeobaek",
+   "kind": "plan",
+   "family": "rfp",
+   "title": "제안요청서",
+   "theme": "여백",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "제안",
+    "요청",
+    "입찰",
+    "공고",
+    "사업",
+    "요구사항",
+    "RFP"
+   ],
+   "questions": [
+    {
+     "label": "사업명과 추진배경",
+     "hint": "예: 창고 재고 관리 시스템 구축. 재고 집계가 하루 늦고 오차율 3.1%",
+     "tall": true
+    },
+    {
+     "label": "예산, 기간, 제출기한",
+     "hint": "예: 8천만 원, 계약 후 4개월, 2월 12일 17시",
+     "tall": true
+    },
+    {
+     "label": "요구사항과 평가기준",
+     "hint": "예: 바코드 입출고, 재고 알림, 월 보고서. 기술 90 가격 10",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "rfp/yeobaek.docx",
+    "sha256": "e791c8640748bc693f16ee50d50db336d61cbea38374cda269f12ff7a3ca8848"
+   },
+   "slots": {
+    "path": "rfp/yeobaek.json",
+    "sha256": "991019105cf9e815f5b0125104797191fb211b457a170ca115c6ca9fffa26620"
+   },
+   "previews": [
+    {
+     "path": "rfp/yeobaek-1.jpg",
+     "sha256": "8222938588f569e294839fea567956a0cdfc42c8ab58ad179d4c162c3ca5f3c0"
+    },
+    {
+     "path": "rfp/yeobaek-2.jpg",
+     "sha256": "2512e5b2ccf75e6fa69f7517044aa3159387c70c905093ce7f4a4f2e057a7b54"
+    },
+    {
+     "path": "rfp/yeobaek-3.jpg",
+     "sha256": "f078fa95ce0e2da7853ca6a9322e2a003dfa9f4394a026831b8de46556c6d266"
+    }
+   ]
+  },
+  {
+   "id": "rfp-ongi",
+   "kind": "plan",
+   "family": "rfp",
+   "title": "제안요청서",
+   "theme": "온기",
+   "note": "세 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "제안",
+    "요청",
+    "입찰",
+    "공고",
+    "사업",
+    "요구사항",
+    "RFP"
+   ],
+   "questions": [
+    {
+     "label": "사업명과 추진배경",
+     "hint": "예: 창고 재고 관리 시스템 구축. 재고 집계가 하루 늦고 오차율 3.1%",
+     "tall": true
+    },
+    {
+     "label": "예산, 기간, 제출기한",
+     "hint": "예: 8천만 원, 계약 후 4개월, 2월 12일 17시",
+     "tall": true
+    },
+    {
+     "label": "요구사항과 평가기준",
+     "hint": "예: 바코드 입출고, 재고 알림, 월 보고서. 기술 90 가격 10",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "rfp/ongi.docx",
+    "sha256": "ee7142863867be7d030d8f1ffaef9747409da9cb089a866067b5a3394afd698b"
+   },
+   "slots": {
+    "path": "rfp/ongi.json",
+    "sha256": "991019105cf9e815f5b0125104797191fb211b457a170ca115c6ca9fffa26620"
+   },
+   "previews": [
+    {
+     "path": "rfp/ongi-1.jpg",
+     "sha256": "abdbd1dd9b6c85632efae82cc005593b952eddf49975a5adfd1358a29de95c7c"
+    },
+    {
+     "path": "rfp/ongi-2.jpg",
+     "sha256": "213e8514d1f8820eb10f6d8d913e0533bf2bd6fc162884f37ddad0890667034d"
+    },
+    {
+     "path": "rfp/ongi-3.jpg",
+     "sha256": "cd074625dc35f6563f6d1fbe60cc65d4e27d555b0047347fceeebe50089b44f7"
+    }
+   ]
+  },
+  {
+   "id": "training-jeongseok",
+   "kind": "plan",
+   "family": "training",
+   "title": "교육 계획서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "교육",
+    "연수",
+    "강의",
+    "신입",
+    "일정"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 무엇을 가르치나요?",
+     "hint": "예: 신입 사원 24명에게 안전 수칙과 입출고",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 시간표",
+     "hint": "예: 2월 3일~5일 본사 2층. 첫날 오전 회사 소개, 오후 안전 수칙",
+     "tall": true
+    },
+    {
+     "label": "준비할 것과 비용",
+     "hint": "예: 안전모 24벌 192만 원, 교재 24만 원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "training/jeongseok.docx",
+    "sha256": "6a544ef5bce1a9920e5897611b19b23ef2569f64f11f5f6b88add2719989e2ea"
+   },
+   "slots": {
+    "path": "training/jeongseok.json",
+    "sha256": "08730eb0ff59ede3fcdbc92796032aba9b9bf3da92ada1f3e13c9308249317e7"
+   },
+   "previews": [
+    {
+     "path": "training/jeongseok.jpg",
+     "sha256": "9d2da454fd2af8d1e6e0f6524259a01f84f15933f8abf15662fecaba776a683c"
+    }
+   ]
+  },
+  {
+   "id": "training-namsaek",
+   "kind": "plan",
+   "family": "training",
+   "title": "교육 계획서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "교육",
+    "연수",
+    "강의",
+    "신입",
+    "일정"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 무엇을 가르치나요?",
+     "hint": "예: 신입 사원 24명에게 안전 수칙과 입출고",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 시간표",
+     "hint": "예: 2월 3일~5일 본사 2층. 첫날 오전 회사 소개, 오후 안전 수칙",
+     "tall": true
+    },
+    {
+     "label": "준비할 것과 비용",
+     "hint": "예: 안전모 24벌 192만 원, 교재 24만 원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "training/namsaek.docx",
+    "sha256": "0e30377a88e3be47b0e70eef3153ac3062bff3f8bca52dd3f49c4e6ef994969c"
+   },
+   "slots": {
+    "path": "training/namsaek.json",
+    "sha256": "08730eb0ff59ede3fcdbc92796032aba9b9bf3da92ada1f3e13c9308249317e7"
+   },
+   "previews": [
+    {
+     "path": "training/namsaek.jpg",
+     "sha256": "5f0f3e966e74d872d31b72199d51d207d920fee8c056e8a7f21af2c4dc55d40a"
+    }
+   ]
+  },
+  {
+   "id": "training-yeobaek",
+   "kind": "plan",
+   "family": "training",
+   "title": "교육 계획서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "교육",
+    "연수",
+    "강의",
+    "신입",
+    "일정"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 무엇을 가르치나요?",
+     "hint": "예: 신입 사원 24명에게 안전 수칙과 입출고",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 시간표",
+     "hint": "예: 2월 3일~5일 본사 2층. 첫날 오전 회사 소개, 오후 안전 수칙",
+     "tall": true
+    },
+    {
+     "label": "준비할 것과 비용",
+     "hint": "예: 안전모 24벌 192만 원, 교재 24만 원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "training/yeobaek.docx",
+    "sha256": "770385232ef4754d7c334509119c21b9bee6eff53183998b87f845af9a72da14"
+   },
+   "slots": {
+    "path": "training/yeobaek.json",
+    "sha256": "08730eb0ff59ede3fcdbc92796032aba9b9bf3da92ada1f3e13c9308249317e7"
+   },
+   "previews": [
+    {
+     "path": "training/yeobaek.jpg",
+     "sha256": "7544026fc874a1214501af2fb441c515d8d491cd11aa43f03605059d640ac4de"
+    }
+   ]
+  },
+  {
+   "id": "training-ongi",
+   "kind": "plan",
+   "family": "training",
+   "title": "교육 계획서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "교육",
+    "연수",
+    "강의",
+    "신입",
+    "일정"
+   ],
+   "questions": [
+    {
+     "label": "누구에게 무엇을 가르치나요?",
+     "hint": "예: 신입 사원 24명에게 안전 수칙과 입출고",
+     "tall": true
+    },
+    {
+     "label": "날짜, 장소, 시간표",
+     "hint": "예: 2월 3일~5일 본사 2층. 첫날 오전 회사 소개, 오후 안전 수칙",
+     "tall": true
+    },
+    {
+     "label": "준비할 것과 비용",
+     "hint": "예: 안전모 24벌 192만 원, 교재 24만 원",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "training/ongi.docx",
+    "sha256": "eec91a8e36d802128d8934ad9c8fe34d0cab03bca0895f2d12268b1187d9197e"
+   },
+   "slots": {
+    "path": "training/ongi.json",
+    "sha256": "08730eb0ff59ede3fcdbc92796032aba9b9bf3da92ada1f3e13c9308249317e7"
+   },
+   "previews": [
+    {
+     "path": "training/ongi.jpg",
+     "sha256": "3926a080ef739bb42d296091414bf92f0eb2ffd3fa362e70eaec7120ab26c333"
+    }
+   ]
+  },
+  {
+   "id": "order-jeongseok",
+   "kind": "trade",
+   "family": "order",
+   "title": "발주서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "발주",
+    "주문",
+    "구매",
+    "물품",
+    "납품"
+   ],
+   "questions": [
+    {
+     "label": "공급자와 건명",
+     "hint": "예: 가온포장 영업팀 이몽룡, 물류센터 포장 자재 구매",
+     "tall": true
+    },
+    {
+     "label": "품명, 규격, 수량, 단가",
+     "hint": "예: 택배 상자(소) 3,000개 320원, 포장 테이프 200개 2,600원",
+     "tall": true
+    },
+    {
+     "label": "납기일, 납품장소, 결제조건",
+     "hint": "예: 2월 3일, 수원 제2창고, 납품월 말일 마감 익월 15일 지급",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "order/jeongseok.docx",
+    "sha256": "4ddf3d0414afef9a5faca87e255e2318ec4522be642c0caee2e13b69f55af74f"
+   },
+   "slots": {
+    "path": "order/jeongseok.json",
+    "sha256": "541b71e3ac565088112efba46260f1308d0d4154a2d785e76e73e5f1953fe839"
+   },
+   "previews": [
+    {
+     "path": "order/jeongseok.jpg",
+     "sha256": "bf2d82ea3a62f49440c554859895e9feea7bbe2d5a8430e9aaaa8bcfea0bf7ef"
+    }
+   ]
+  },
+  {
+   "id": "order-namsaek",
+   "kind": "trade",
+   "family": "order",
+   "title": "발주서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "발주",
+    "주문",
+    "구매",
+    "물품",
+    "납품"
+   ],
+   "questions": [
+    {
+     "label": "공급자와 건명",
+     "hint": "예: 가온포장 영업팀 이몽룡, 물류센터 포장 자재 구매",
+     "tall": true
+    },
+    {
+     "label": "품명, 규격, 수량, 단가",
+     "hint": "예: 택배 상자(소) 3,000개 320원, 포장 테이프 200개 2,600원",
+     "tall": true
+    },
+    {
+     "label": "납기일, 납품장소, 결제조건",
+     "hint": "예: 2월 3일, 수원 제2창고, 납품월 말일 마감 익월 15일 지급",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "order/namsaek.docx",
+    "sha256": "d3c32dbf04c8c4594a1669772eba2f5bccb68d2e30ee5700d4d9c9642c821f12"
+   },
+   "slots": {
+    "path": "order/namsaek.json",
+    "sha256": "541b71e3ac565088112efba46260f1308d0d4154a2d785e76e73e5f1953fe839"
+   },
+   "previews": [
+    {
+     "path": "order/namsaek.jpg",
+     "sha256": "d0af9e7f20813ebbbe7c0c6668e264d1af880e73d04177c3046600f319bd4181"
+    }
+   ]
+  },
+  {
+   "id": "order-yeobaek",
+   "kind": "trade",
+   "family": "order",
+   "title": "발주서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "발주",
+    "주문",
+    "구매",
+    "물품",
+    "납품"
+   ],
+   "questions": [
+    {
+     "label": "공급자와 건명",
+     "hint": "예: 가온포장 영업팀 이몽룡, 물류센터 포장 자재 구매",
+     "tall": true
+    },
+    {
+     "label": "품명, 규격, 수량, 단가",
+     "hint": "예: 택배 상자(소) 3,000개 320원, 포장 테이프 200개 2,600원",
+     "tall": true
+    },
+    {
+     "label": "납기일, 납품장소, 결제조건",
+     "hint": "예: 2월 3일, 수원 제2창고, 납품월 말일 마감 익월 15일 지급",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "order/yeobaek.docx",
+    "sha256": "56f29dcdaed087cb22543fc83c6e3a61e68ae5b3805111703c8876ebda08ea22"
+   },
+   "slots": {
+    "path": "order/yeobaek.json",
+    "sha256": "541b71e3ac565088112efba46260f1308d0d4154a2d785e76e73e5f1953fe839"
+   },
+   "previews": [
+    {
+     "path": "order/yeobaek.jpg",
+     "sha256": "bf5a04b995a1f04c07388d1cc0ca7bf7e344d1126bd5c104a53a5eeba767e035"
+    }
+   ]
+  },
+  {
+   "id": "order-ongi",
+   "kind": "trade",
+   "family": "order",
+   "title": "발주서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "발주",
+    "주문",
+    "구매",
+    "물품",
+    "납품"
+   ],
+   "questions": [
+    {
+     "label": "공급자와 건명",
+     "hint": "예: 가온포장 영업팀 이몽룡, 물류센터 포장 자재 구매",
+     "tall": true
+    },
+    {
+     "label": "품명, 규격, 수량, 단가",
+     "hint": "예: 택배 상자(소) 3,000개 320원, 포장 테이프 200개 2,600원",
+     "tall": true
+    },
+    {
+     "label": "납기일, 납품장소, 결제조건",
+     "hint": "예: 2월 3일, 수원 제2창고, 납품월 말일 마감 익월 15일 지급",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "order/ongi.docx",
+    "sha256": "620b97e1aed9a35def22617b3b393e01899418858c09fe480216999548630739"
+   },
+   "slots": {
+    "path": "order/ongi.json",
+    "sha256": "541b71e3ac565088112efba46260f1308d0d4154a2d785e76e73e5f1953fe839"
+   },
+   "previews": [
+    {
+     "path": "order/ongi.jpg",
+     "sha256": "17e76848fffd77a5696f6c07180c170e75b22c2ba5c35cdc1514bd0e453c66fc"
+    }
+   ]
+  },
+  {
+   "id": "weekly-jeongseok",
+   "kind": "report",
+   "family": "weekly",
+   "title": "주간 업무 보고서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "주간",
+    "업무",
+    "보고",
+    "실적",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "금주 일정과 추진 실적",
+     "hint": "예: 20일 분류기 시험 운전 완료, 야간 운영직 면접 3명",
+     "tall": true
+    },
+    {
+     "label": "차주 계획",
+     "hint": "예: 27일 분류기 구매 계약, 29일 운영직 2명 선발",
+     "tall": true
+    },
+    {
+     "label": "전주 대비 실적과 협조 요청",
+     "hint": "예: 일평균 출고 12,480상자(전주 11,900). 인사팀에 야간 수당 기준 요청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "weekly/jeongseok.docx",
+    "sha256": "c51ab5188c2a200e3de7f2e97d32f2105e7b453d8cd2f8fad1d44d0a29facda8"
+   },
+   "slots": {
+    "path": "weekly/jeongseok.json",
+    "sha256": "4687da9ecadfa65e66ae72193e3ba5027e1d24d53d14d72f18ae188d6ff1b664"
+   },
+   "previews": [
+    {
+     "path": "weekly/jeongseok.jpg",
+     "sha256": "1076630ead41adaf73aba8b70568fa7110337ff79130df6f1dea06e11e77b238"
+    }
+   ]
+  },
+  {
+   "id": "weekly-namsaek",
+   "kind": "report",
+   "family": "weekly",
+   "title": "주간 업무 보고서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "주간",
+    "업무",
+    "보고",
+    "실적",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "금주 일정과 추진 실적",
+     "hint": "예: 20일 분류기 시험 운전 완료, 야간 운영직 면접 3명",
+     "tall": true
+    },
+    {
+     "label": "차주 계획",
+     "hint": "예: 27일 분류기 구매 계약, 29일 운영직 2명 선발",
+     "tall": true
+    },
+    {
+     "label": "전주 대비 실적과 협조 요청",
+     "hint": "예: 일평균 출고 12,480상자(전주 11,900). 인사팀에 야간 수당 기준 요청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "weekly/namsaek.docx",
+    "sha256": "c519e5ef98a57cce3cc6b5d1dabfb73f53b7e2da7b49648b0ab395a25800c429"
+   },
+   "slots": {
+    "path": "weekly/namsaek.json",
+    "sha256": "4687da9ecadfa65e66ae72193e3ba5027e1d24d53d14d72f18ae188d6ff1b664"
+   },
+   "previews": [
+    {
+     "path": "weekly/namsaek.jpg",
+     "sha256": "22b8563b7edbad843fbda448420fcc236a70c69261eb9ca76bbf147eb89c71b8"
+    }
+   ]
+  },
+  {
+   "id": "weekly-yeobaek",
+   "kind": "report",
+   "family": "weekly",
+   "title": "주간 업무 보고서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "주간",
+    "업무",
+    "보고",
+    "실적",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "금주 일정과 추진 실적",
+     "hint": "예: 20일 분류기 시험 운전 완료, 야간 운영직 면접 3명",
+     "tall": true
+    },
+    {
+     "label": "차주 계획",
+     "hint": "예: 27일 분류기 구매 계약, 29일 운영직 2명 선발",
+     "tall": true
+    },
+    {
+     "label": "전주 대비 실적과 협조 요청",
+     "hint": "예: 일평균 출고 12,480상자(전주 11,900). 인사팀에 야간 수당 기준 요청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "weekly/yeobaek.docx",
+    "sha256": "c539a37c91d9d542a964d4e0548e12c489905563b058972621c552dea64563e3"
+   },
+   "slots": {
+    "path": "weekly/yeobaek.json",
+    "sha256": "4687da9ecadfa65e66ae72193e3ba5027e1d24d53d14d72f18ae188d6ff1b664"
+   },
+   "previews": [
+    {
+     "path": "weekly/yeobaek.jpg",
+     "sha256": "5fe1320b60ea152a2da558f880339cb3840ab9592ac8a6596c4c19f62b5c6deb"
+    }
+   ]
+  },
+  {
+   "id": "weekly-ongi",
+   "kind": "report",
+   "family": "weekly",
+   "title": "주간 업무 보고서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "주간",
+    "업무",
+    "보고",
+    "실적",
+    "계획"
+   ],
+   "questions": [
+    {
+     "label": "금주 일정과 추진 실적",
+     "hint": "예: 20일 분류기 시험 운전 완료, 야간 운영직 면접 3명",
+     "tall": true
+    },
+    {
+     "label": "차주 계획",
+     "hint": "예: 27일 분류기 구매 계약, 29일 운영직 2명 선발",
+     "tall": true
+    },
+    {
+     "label": "전주 대비 실적과 협조 요청",
+     "hint": "예: 일평균 출고 12,480상자(전주 11,900). 인사팀에 야간 수당 기준 요청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "weekly/ongi.docx",
+    "sha256": "e9ca6644823055f6937df9c3e6b5388f414d54a5662c68ade6df11066f6264ec"
+   },
+   "slots": {
+    "path": "weekly/ongi.json",
+    "sha256": "4687da9ecadfa65e66ae72193e3ba5027e1d24d53d14d72f18ae188d6ff1b664"
+   },
+   "previews": [
+    {
+     "path": "weekly/ongi.jpg",
+     "sha256": "54d1875d35e45f73224eb37b0e298d8a02e5a8c15c046f332f67e2dace337839"
+    }
+   ]
+  },
+  {
+   "id": "event-jeongseok",
+   "kind": "plan",
+   "family": "event",
+   "title": "행사 계획서",
+   "theme": "정석",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "행사",
+    "기획",
+    "초청",
+    "워크숍",
+    "일정",
+    "체크리스트"
+   ],
+   "questions": [
+    {
+     "label": "행사명, 목적, 참석 대상",
+     "hint": "예: 거래처 감사의 날, 협력 강화, 거래처 60명과 임직원 40명",
+     "tall": true
+    },
+    {
+     "label": "일시, 장소, 세부 일정",
+     "hint": "예: 3월 12일 14시 본사 강당, 개회사, 창고 견학, 만찬",
+     "tall": true
+    },
+    {
+     "label": "예산, 담당자, 준비할 일",
+     "hint": "예: 식음료 250만 원, 기념품 90만 원. 총괄 총무팀장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "event/jeongseok.docx",
+    "sha256": "add7627e97bdfcbf7db2965ee660f55c4f995c1cbaeee7761437a417c768edba"
+   },
+   "slots": {
+    "path": "event/jeongseok.json",
+    "sha256": "77f4113c6feea11992a5d39d984b6290431726cca5c7284d22835ad142f18572"
+   },
+   "previews": [
+    {
+     "path": "event/jeongseok-1.jpg",
+     "sha256": "bdc22471daef8a76cdb480995c0d2dc9def7511bcecf4d4afb5ed0112ca91060"
+    },
+    {
+     "path": "event/jeongseok-2.jpg",
+     "sha256": "4b37f98bb86331d635290c13be1f4d48926fd1c97099d32037eae5e17c080c9c"
+    }
+   ]
+  },
+  {
+   "id": "event-namsaek",
+   "kind": "plan",
+   "family": "event",
+   "title": "행사 계획서",
+   "theme": "남색 격식",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "행사",
+    "기획",
+    "초청",
+    "워크숍",
+    "일정",
+    "체크리스트"
+   ],
+   "questions": [
+    {
+     "label": "행사명, 목적, 참석 대상",
+     "hint": "예: 거래처 감사의 날, 협력 강화, 거래처 60명과 임직원 40명",
+     "tall": true
+    },
+    {
+     "label": "일시, 장소, 세부 일정",
+     "hint": "예: 3월 12일 14시 본사 강당, 개회사, 창고 견학, 만찬",
+     "tall": true
+    },
+    {
+     "label": "예산, 담당자, 준비할 일",
+     "hint": "예: 식음료 250만 원, 기념품 90만 원. 총괄 총무팀장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "event/namsaek.docx",
+    "sha256": "a70a339f63fb0b7d8295152a23a8e9bc2d61cf50c00a7bc0b05a8111e1d4db3f"
+   },
+   "slots": {
+    "path": "event/namsaek.json",
+    "sha256": "77f4113c6feea11992a5d39d984b6290431726cca5c7284d22835ad142f18572"
+   },
+   "previews": [
+    {
+     "path": "event/namsaek-1.jpg",
+     "sha256": "d1874e202cfd0cdcc597a8f9d82b2622760880810fd7bf4163c8253415c19a60"
+    },
+    {
+     "path": "event/namsaek-2.jpg",
+     "sha256": "b53cde37074066b6b98621e225b4d7fac38a27aa05ebfe5057acffa62b1f1f20"
+    }
+   ]
+  },
+  {
+   "id": "event-yeobaek",
+   "kind": "plan",
+   "family": "event",
+   "title": "행사 계획서",
+   "theme": "여백",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "행사",
+    "기획",
+    "초청",
+    "워크숍",
+    "일정",
+    "체크리스트"
+   ],
+   "questions": [
+    {
+     "label": "행사명, 목적, 참석 대상",
+     "hint": "예: 거래처 감사의 날, 협력 강화, 거래처 60명과 임직원 40명",
+     "tall": true
+    },
+    {
+     "label": "일시, 장소, 세부 일정",
+     "hint": "예: 3월 12일 14시 본사 강당, 개회사, 창고 견학, 만찬",
+     "tall": true
+    },
+    {
+     "label": "예산, 담당자, 준비할 일",
+     "hint": "예: 식음료 250만 원, 기념품 90만 원. 총괄 총무팀장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "event/yeobaek.docx",
+    "sha256": "8dcd73c189e866bd025b2e54849241cbb71866a925db6b93acf7865d7afbecc4"
+   },
+   "slots": {
+    "path": "event/yeobaek.json",
+    "sha256": "0c1b6a002787ec880117bdc87c33b0bd6a4b841abea46cf410e517080c396549"
+   },
+   "previews": [
+    {
+     "path": "event/yeobaek-1.jpg",
+     "sha256": "f688b3a70ddc3b127e171d16b001afe1ea4096fa077d0fb98abdf9320f008569"
+    },
+    {
+     "path": "event/yeobaek-2.jpg",
+     "sha256": "7869b932a109239086170e0cdf750cc1b3cb553a122e17449c76d58e5e09ca7f"
+    }
+   ]
+  },
+  {
+   "id": "event-ongi",
+   "kind": "plan",
+   "family": "event",
+   "title": "행사 계획서",
+   "theme": "온기",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "행사",
+    "기획",
+    "초청",
+    "워크숍",
+    "일정",
+    "체크리스트"
+   ],
+   "questions": [
+    {
+     "label": "행사명, 목적, 참석 대상",
+     "hint": "예: 거래처 감사의 날, 협력 강화, 거래처 60명과 임직원 40명",
+     "tall": true
+    },
+    {
+     "label": "일시, 장소, 세부 일정",
+     "hint": "예: 3월 12일 14시 본사 강당, 개회사, 창고 견학, 만찬",
+     "tall": true
+    },
+    {
+     "label": "예산, 담당자, 준비할 일",
+     "hint": "예: 식음료 250만 원, 기념품 90만 원. 총괄 총무팀장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "event/ongi.docx",
+    "sha256": "8a9dca952563c2a5d3748b5f7f60b88bb7a1b297f6cb37427136db65c1289921"
+   },
+   "slots": {
+    "path": "event/ongi.json",
+    "sha256": "77f4113c6feea11992a5d39d984b6290431726cca5c7284d22835ad142f18572"
+   },
+   "previews": [
+    {
+     "path": "event/ongi-1.jpg",
+     "sha256": "bc28f7309e2ef4398673d6476a274561ce86283f6bfdbc954d044816cb88cb71"
+    },
+    {
+     "path": "event/ongi-2.jpg",
+     "sha256": "667593af6b06ace39bc10d8d945cdc1de82dfeb4cb03aa01ee1e94839d5e2975"
+    }
+   ]
+  },
+  {
+   "id": "leave-jeongseok",
+   "kind": "approval",
+   "family": "leave",
+   "title": "휴가 신청서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "휴가",
+    "연차",
+    "신청",
+    "근태"
+   ],
+   "questions": [
+    {
+     "label": "누가 언제 쉬나요?",
+     "hint": "예: 물류운영팀 김하늘 대리, 2월 22일~24일",
+     "tall": true
+    },
+    {
+     "label": "어떤 휴가이고 까닭은?",
+     "hint": "예: 연차 3일, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "일을 누가 맡나요?",
+     "hint": "예: 출고 보고는 정도윤 사원, 업체 연락은 박지우 과장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "leave/jeongseok.docx",
+    "sha256": "11730c116ff502cee655fed6ea06fe811c591a7054a121d8cfe8eb3c57d0be03"
+   },
+   "slots": {
+    "path": "leave/jeongseok.json",
+    "sha256": "4461961fa435eb0cac33a0d37b60621f44453827a7428ca615b68b47404a04a0"
+   },
+   "previews": [
+    {
+     "path": "leave/jeongseok.jpg",
+     "sha256": "e2c5cf0518c584708f827f4e0d57205d17debc1a62a5ea3faedf5d7a87882006"
+    }
+   ]
+  },
+  {
+   "id": "leave-namsaek",
+   "kind": "approval",
+   "family": "leave",
+   "title": "휴가 신청서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "휴가",
+    "연차",
+    "신청",
+    "근태"
+   ],
+   "questions": [
+    {
+     "label": "누가 언제 쉬나요?",
+     "hint": "예: 물류운영팀 김하늘 대리, 2월 22일~24일",
+     "tall": true
+    },
+    {
+     "label": "어떤 휴가이고 까닭은?",
+     "hint": "예: 연차 3일, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "일을 누가 맡나요?",
+     "hint": "예: 출고 보고는 정도윤 사원, 업체 연락은 박지우 과장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "leave/namsaek.docx",
+    "sha256": "493e83da16d666e561a0ba1fbef95fbf8d9d849c53f0304986dcb2bb1fbfd0a2"
+   },
+   "slots": {
+    "path": "leave/namsaek.json",
+    "sha256": "4461961fa435eb0cac33a0d37b60621f44453827a7428ca615b68b47404a04a0"
+   },
+   "previews": [
+    {
+     "path": "leave/namsaek.jpg",
+     "sha256": "cfc2427bc33c794007b825611e6e81144851d1a59409ea8e3ecfa1060df15d3c"
+    }
+   ]
+  },
+  {
+   "id": "leave-yeobaek",
+   "kind": "approval",
+   "family": "leave",
+   "title": "휴가 신청서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "휴가",
+    "연차",
+    "신청",
+    "근태"
+   ],
+   "questions": [
+    {
+     "label": "누가 언제 쉬나요?",
+     "hint": "예: 물류운영팀 김하늘 대리, 2월 22일~24일",
+     "tall": true
+    },
+    {
+     "label": "어떤 휴가이고 까닭은?",
+     "hint": "예: 연차 3일, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "일을 누가 맡나요?",
+     "hint": "예: 출고 보고는 정도윤 사원, 업체 연락은 박지우 과장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "leave/yeobaek.docx",
+    "sha256": "4f242fd731b11d1aa2353debfa23dd74ac5230539c646f3950c2165253d2a76f"
+   },
+   "slots": {
+    "path": "leave/yeobaek.json",
+    "sha256": "4461961fa435eb0cac33a0d37b60621f44453827a7428ca615b68b47404a04a0"
+   },
+   "previews": [
+    {
+     "path": "leave/yeobaek.jpg",
+     "sha256": "ad28f94c53c55b5eacdc5fbd1e5c9e88eca377655000bf9a58a1ae805faf70c3"
+    }
+   ]
+  },
+  {
+   "id": "leave-ongi",
+   "kind": "approval",
+   "family": "leave",
+   "title": "휴가 신청서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "휴가",
+    "연차",
+    "신청",
+    "근태"
+   ],
+   "questions": [
+    {
+     "label": "누가 언제 쉬나요?",
+     "hint": "예: 물류운영팀 김하늘 대리, 2월 22일~24일",
+     "tall": true
+    },
+    {
+     "label": "어떤 휴가이고 까닭은?",
+     "hint": "예: 연차 3일, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "일을 누가 맡나요?",
+     "hint": "예: 출고 보고는 정도윤 사원, 업체 연락은 박지우 과장",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "leave/ongi.docx",
+    "sha256": "ca9699bb86e8e9df80bd6cedec6a40e4686096670f51e6577d4f147e22cc4993"
+   },
+   "slots": {
+    "path": "leave/ongi.json",
+    "sha256": "4461961fa435eb0cac33a0d37b60621f44453827a7428ca615b68b47404a04a0"
+   },
+   "previews": [
+    {
+     "path": "leave/ongi.jpg",
+     "sha256": "7c95d25a83fe6dff264bb137a4c247b2a3a06d5b8ff160128a01baa18b1aa62f"
+    }
+   ]
+  },
+  {
+   "id": "proof-jeongseok",
+   "kind": "proof",
+   "family": "proof",
+   "title": "재직 증명서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "재직",
+    "증명",
+    "인사",
+    "경력"
+   ],
+   "questions": [
+    {
+     "label": "누구의 증명서인가요?",
+     "hint": "예: 김하늘, 1993년 5월 14일생, 물류운영팀 대리",
+     "tall": true
+    },
+    {
+     "label": "언제 들어왔고 무슨 일을 하나요?",
+     "hint": "예: 2021년 3월 2일 입사, 창고 운영과 출고 관리",
+     "tall": true
+    },
+    {
+     "label": "어디에 내나요? 회사 정보도 적어 주세요",
+     "hint": "예: 은행 제출용. 한빛물산 대표 홍길동",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proof/jeongseok.docx",
+    "sha256": "90fecd19127738b2826943ef518f5b758ef3deb83cb94adb7e9c770ed93fc620"
+   },
+   "slots": {
+    "path": "proof/jeongseok.json",
+    "sha256": "a6958528ed9487f9ca0ef15f6177d3c15086e1cfa232a00c8a634a097555669e"
+   },
+   "previews": [
+    {
+     "path": "proof/jeongseok.jpg",
+     "sha256": "b4411e330ace611f032249547509699714687d08c4cb18689b123452d307c9f8"
+    }
+   ]
+  },
+  {
+   "id": "proof-namsaek",
+   "kind": "proof",
+   "family": "proof",
+   "title": "재직 증명서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "재직",
+    "증명",
+    "인사",
+    "경력"
+   ],
+   "questions": [
+    {
+     "label": "누구의 증명서인가요?",
+     "hint": "예: 김하늘, 1993년 5월 14일생, 물류운영팀 대리",
+     "tall": true
+    },
+    {
+     "label": "언제 들어왔고 무슨 일을 하나요?",
+     "hint": "예: 2021년 3월 2일 입사, 창고 운영과 출고 관리",
+     "tall": true
+    },
+    {
+     "label": "어디에 내나요? 회사 정보도 적어 주세요",
+     "hint": "예: 은행 제출용. 한빛물산 대표 홍길동",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proof/namsaek.docx",
+    "sha256": "5e880c25fcd27043559ab34d58dfea4969b644e54c43a9542b26de3e912dd73f"
+   },
+   "slots": {
+    "path": "proof/namsaek.json",
+    "sha256": "a6958528ed9487f9ca0ef15f6177d3c15086e1cfa232a00c8a634a097555669e"
+   },
+   "previews": [
+    {
+     "path": "proof/namsaek.jpg",
+     "sha256": "b267ba47d51e84380aa67081b49bd8203ddf5a5e2553fa3954e11a08a304f57e"
+    }
+   ]
+  },
+  {
+   "id": "proof-yeobaek",
+   "kind": "proof",
+   "family": "proof",
+   "title": "재직 증명서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "재직",
+    "증명",
+    "인사",
+    "경력"
+   ],
+   "questions": [
+    {
+     "label": "누구의 증명서인가요?",
+     "hint": "예: 김하늘, 1993년 5월 14일생, 물류운영팀 대리",
+     "tall": true
+    },
+    {
+     "label": "언제 들어왔고 무슨 일을 하나요?",
+     "hint": "예: 2021년 3월 2일 입사, 창고 운영과 출고 관리",
+     "tall": true
+    },
+    {
+     "label": "어디에 내나요? 회사 정보도 적어 주세요",
+     "hint": "예: 은행 제출용. 한빛물산 대표 홍길동",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proof/yeobaek.docx",
+    "sha256": "2359d8d12847e0589929d6013ed8c45c631e0e250bbde36b142d3ab24292fdbd"
+   },
+   "slots": {
+    "path": "proof/yeobaek.json",
+    "sha256": "a6958528ed9487f9ca0ef15f6177d3c15086e1cfa232a00c8a634a097555669e"
+   },
+   "previews": [
+    {
+     "path": "proof/yeobaek.jpg",
+     "sha256": "bb888e428845786eae66e4b7614673ac3596fba9207dc2ade1ac7caa33ba0f86"
+    }
+   ]
+  },
+  {
+   "id": "proof-ongi",
+   "kind": "proof",
+   "family": "proof",
+   "title": "재직 증명서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "재직",
+    "증명",
+    "인사",
+    "경력"
+   ],
+   "questions": [
+    {
+     "label": "누구의 증명서인가요?",
+     "hint": "예: 김하늘, 1993년 5월 14일생, 물류운영팀 대리",
+     "tall": true
+    },
+    {
+     "label": "언제 들어왔고 무슨 일을 하나요?",
+     "hint": "예: 2021년 3월 2일 입사, 창고 운영과 출고 관리",
+     "tall": true
+    },
+    {
+     "label": "어디에 내나요? 회사 정보도 적어 주세요",
+     "hint": "예: 은행 제출용. 한빛물산 대표 홍길동",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "proof/ongi.docx",
+    "sha256": "980f532203d51563a5e6ae22863d17600506bb3efedc109d3672ba2e0b83e4d7"
+   },
+   "slots": {
+    "path": "proof/ongi.json",
+    "sha256": "a6958528ed9487f9ca0ef15f6177d3c15086e1cfa232a00c8a634a097555669e"
+   },
+   "previews": [
+    {
+     "path": "proof/ongi.jpg",
+     "sha256": "d410908e7d9ac588b04f45fd161ed50f53896e8c9f62130a89a15258dec88ce1"
+    }
+   ]
+  },
+  {
+   "id": "interview-jeongseok",
+   "kind": "report",
+   "family": "interview",
+   "title": "면접 평가표",
+   "theme": "정석",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "면접",
+    "채용",
+    "평가",
+    "지원자",
+    "인사"
+   ],
+   "questions": [
+    {
+     "label": "응시자와 채용 분야",
+     "hint": "예: 이몽룡, 물류 기획 경력직, 1월 20일 1차 실무 면접",
+     "tall": true
+    },
+    {
+     "label": "평가 요소별 평정과 근거",
+     "hint": "예: 직무 전문성 5점, 창고 이전 2건 총괄. 문제 해결 4점",
+     "tall": true
+    },
+    {
+     "label": "종합 의견과 판정",
+     "hint": "예: 성과를 수치로 설명함. 인력 관리 경험은 적음. 합격",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "interview/jeongseok.docx",
+    "sha256": "85a924b2f4eebfd9610b9560f230e9f1039b719cdeff3f5a3c1d104b73c12d5f"
+   },
+   "slots": {
+    "path": "interview/jeongseok.json",
+    "sha256": "fce4ad5dc82a5695381742077d2ce63717ffe298eb0ab285d7cd715eb13e0a12"
+   },
+   "previews": [
+    {
+     "path": "interview/jeongseok-1.jpg",
+     "sha256": "0b7b1fce078468f303511a0997550e25454d5e2616d677dd7d526b2f3a76bd0f"
+    },
+    {
+     "path": "interview/jeongseok-2.jpg",
+     "sha256": "480e57ca00c3fc4b31c6af95047add6d3495511040a3eee356c952382f31f122"
+    }
+   ]
+  },
+  {
+   "id": "interview-namsaek",
+   "kind": "report",
+   "family": "interview",
+   "title": "면접 평가표",
+   "theme": "남색 격식",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "면접",
+    "채용",
+    "평가",
+    "지원자",
+    "인사"
+   ],
+   "questions": [
+    {
+     "label": "응시자와 채용 분야",
+     "hint": "예: 이몽룡, 물류 기획 경력직, 1월 20일 1차 실무 면접",
+     "tall": true
+    },
+    {
+     "label": "평가 요소별 평정과 근거",
+     "hint": "예: 직무 전문성 5점, 창고 이전 2건 총괄. 문제 해결 4점",
+     "tall": true
+    },
+    {
+     "label": "종합 의견과 판정",
+     "hint": "예: 성과를 수치로 설명함. 인력 관리 경험은 적음. 합격",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "interview/namsaek.docx",
+    "sha256": "4591ae96d9374097c69dd3e37b7c0bef0e3438431d3cb908da1817044a3f6fd1"
+   },
+   "slots": {
+    "path": "interview/namsaek.json",
+    "sha256": "fce4ad5dc82a5695381742077d2ce63717ffe298eb0ab285d7cd715eb13e0a12"
+   },
+   "previews": [
+    {
+     "path": "interview/namsaek-1.jpg",
+     "sha256": "cca02c530c8f432e2d5e11d72e661be8ce8e0316b21d82c27d47a65b9ced5558"
+    },
+    {
+     "path": "interview/namsaek-2.jpg",
+     "sha256": "3941ea1bc8c9e3030a98742361bdcf7d74d9580d07acf2bbb7cd9f87c5edabf5"
+    }
+   ]
+  },
+  {
+   "id": "interview-yeobaek",
+   "kind": "report",
+   "family": "interview",
+   "title": "면접 평가표",
+   "theme": "여백",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "면접",
+    "채용",
+    "평가",
+    "지원자",
+    "인사"
+   ],
+   "questions": [
+    {
+     "label": "응시자와 채용 분야",
+     "hint": "예: 이몽룡, 물류 기획 경력직, 1월 20일 1차 실무 면접",
+     "tall": true
+    },
+    {
+     "label": "평가 요소별 평정과 근거",
+     "hint": "예: 직무 전문성 5점, 창고 이전 2건 총괄. 문제 해결 4점",
+     "tall": true
+    },
+    {
+     "label": "종합 의견과 판정",
+     "hint": "예: 성과를 수치로 설명함. 인력 관리 경험은 적음. 합격",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "interview/yeobaek.docx",
+    "sha256": "b66591b9028bf5fc983210f1ccf5a4e47defe3212130d3256a42fec2bd8870cb"
+   },
+   "slots": {
+    "path": "interview/yeobaek.json",
+    "sha256": "0be408367e93a121d0a02e87a698f05f0a245ffe18e202b88027ac0b298465b7"
+   },
+   "previews": [
+    {
+     "path": "interview/yeobaek-1.jpg",
+     "sha256": "c2ec82cdaa3a27569a7ef58258c26b7d6300101e6e203154c29dad08dc5d7929"
+    },
+    {
+     "path": "interview/yeobaek-2.jpg",
+     "sha256": "01770c62f9a13ea58ce780469e46fafcf3f956b24241a7cb0e6b3a4105fdfc7b"
+    }
+   ]
+  },
+  {
+   "id": "interview-ongi",
+   "kind": "report",
+   "family": "interview",
+   "title": "면접 평가표",
+   "theme": "온기",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "면접",
+    "채용",
+    "평가",
+    "지원자",
+    "인사"
+   ],
+   "questions": [
+    {
+     "label": "응시자와 채용 분야",
+     "hint": "예: 이몽룡, 물류 기획 경력직, 1월 20일 1차 실무 면접",
+     "tall": true
+    },
+    {
+     "label": "평가 요소별 평정과 근거",
+     "hint": "예: 직무 전문성 5점, 창고 이전 2건 총괄. 문제 해결 4점",
+     "tall": true
+    },
+    {
+     "label": "종합 의견과 판정",
+     "hint": "예: 성과를 수치로 설명함. 인력 관리 경험은 적음. 합격",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "interview/ongi.docx",
+    "sha256": "2b3be85777a7f80101ef8cf9ee8e5aebabea8dd44791ce47b65aae5f07721ccd"
+   },
+   "slots": {
+    "path": "interview/ongi.json",
+    "sha256": "fce4ad5dc82a5695381742077d2ce63717ffe298eb0ab285d7cd715eb13e0a12"
+   },
+   "previews": [
+    {
+     "path": "interview/ongi-1.jpg",
+     "sha256": "bb30af822ea6d14a184459c4b91fe95800a263dc5dee068cf102219bcc42539d"
+    },
+    {
+     "path": "interview/ongi-2.jpg",
+     "sha256": "8062480d23915aeb749c9909ddeb51241f6c6de62caa07ff37bc697fa953da37"
+    }
+   ]
+  },
+  {
+   "id": "invoice-jeongseok",
+   "kind": "trade",
+   "family": "invoice",
+   "title": "대금 청구서",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "청구",
+    "대금",
+    "입금",
+    "계좌",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "공급받는 자와 청구기간",
+     "hint": "예: 푸른들유통 총무팀 이몽룡, 2027년 1월분",
+     "tall": true
+    },
+    {
+     "label": "청구 내역과 단가",
+     "hint": "예: 창고 보관료 220만 원, 출고 수수료 1,800건 1,200원",
+     "tall": true
+    },
+    {
+     "label": "전월 미수금, 지급기한, 계좌",
+     "hint": "예: 미수금 165만 원 중 100만 원 입금, 2월 15일, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "invoice/jeongseok.docx",
+    "sha256": "b17eea6ff3188cd0c51b08daf763bb6a58ff664d25f6e14e63f17f08a98a190c"
+   },
+   "slots": {
+    "path": "invoice/jeongseok.json",
+    "sha256": "4b6e180d55f83ef89e21043083aac476f75d9bad5748a6c836fbeba18e77ac0b"
+   },
+   "previews": [
+    {
+     "path": "invoice/jeongseok.jpg",
+     "sha256": "20f61cfff5d45dfa913223237aae9ec7ee6d2c38ac50591b61d4ac2ee3cdd140"
+    }
+   ]
+  },
+  {
+   "id": "invoice-namsaek",
+   "kind": "trade",
+   "family": "invoice",
+   "title": "대금 청구서",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "청구",
+    "대금",
+    "입금",
+    "계좌",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "공급받는 자와 청구기간",
+     "hint": "예: 푸른들유통 총무팀 이몽룡, 2027년 1월분",
+     "tall": true
+    },
+    {
+     "label": "청구 내역과 단가",
+     "hint": "예: 창고 보관료 220만 원, 출고 수수료 1,800건 1,200원",
+     "tall": true
+    },
+    {
+     "label": "전월 미수금, 지급기한, 계좌",
+     "hint": "예: 미수금 165만 원 중 100만 원 입금, 2월 15일, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "invoice/namsaek.docx",
+    "sha256": "6f488bf5e2651301844391456417fb4b526ac7bdf298aef2c8bbc4b27b797942"
+   },
+   "slots": {
+    "path": "invoice/namsaek.json",
+    "sha256": "4b6e180d55f83ef89e21043083aac476f75d9bad5748a6c836fbeba18e77ac0b"
+   },
+   "previews": [
+    {
+     "path": "invoice/namsaek.jpg",
+     "sha256": "9dc4b800fcd3614ded28903a5637d29d950858edf3be257372ff483fbb9331eb"
+    }
+   ]
+  },
+  {
+   "id": "invoice-yeobaek",
+   "kind": "trade",
+   "family": "invoice",
+   "title": "대금 청구서",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "청구",
+    "대금",
+    "입금",
+    "계좌",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "공급받는 자와 청구기간",
+     "hint": "예: 푸른들유통 총무팀 이몽룡, 2027년 1월분",
+     "tall": true
+    },
+    {
+     "label": "청구 내역과 단가",
+     "hint": "예: 창고 보관료 220만 원, 출고 수수료 1,800건 1,200원",
+     "tall": true
+    },
+    {
+     "label": "전월 미수금, 지급기한, 계좌",
+     "hint": "예: 미수금 165만 원 중 100만 원 입금, 2월 15일, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "invoice/yeobaek.docx",
+    "sha256": "bb7d85db921dbadf33c13df922226aaa21cd638c10dea2941b22d3c0b115ff49"
+   },
+   "slots": {
+    "path": "invoice/yeobaek.json",
+    "sha256": "6187848c9c0d349c44a7490d0f9f5c14e32f587b694075436c707b01996b04ee"
+   },
+   "previews": [
+    {
+     "path": "invoice/yeobaek.jpg",
+     "sha256": "162d6abfda5e7243fa7d504ee6b22ab6c3e1366ddaea66953be3f0c3ddf43b01"
+    }
+   ]
+  },
+  {
+   "id": "invoice-ongi",
+   "kind": "trade",
+   "family": "invoice",
+   "title": "대금 청구서",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "청구",
+    "대금",
+    "입금",
+    "계좌",
+    "정산"
+   ],
+   "questions": [
+    {
+     "label": "공급받는 자와 청구기간",
+     "hint": "예: 푸른들유통 총무팀 이몽룡, 2027년 1월분",
+     "tall": true
+    },
+    {
+     "label": "청구 내역과 단가",
+     "hint": "예: 창고 보관료 220만 원, 출고 수수료 1,800건 1,200원",
+     "tall": true
+    },
+    {
+     "label": "전월 미수금, 지급기한, 계좌",
+     "hint": "예: 미수금 165만 원 중 100만 원 입금, 2월 15일, 가나은행",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "invoice/ongi.docx",
+    "sha256": "4cc57849672f506183e10029f3cf85bc94ee7ac3a157ecc86dfcfa20f60c49cb"
+   },
+   "slots": {
+    "path": "invoice/ongi.json",
+    "sha256": "4b6e180d55f83ef89e21043083aac476f75d9bad5748a6c836fbeba18e77ac0b"
+   },
+   "previews": [
+    {
+     "path": "invoice/ongi.jpg",
+     "sha256": "743ef8fb369f59a51e71022b1e4e1e196bc613110203a30f9332da2a56530a9c"
     }
    ]
   }

@@ -163,3 +163,9 @@ test('a late answer for another tab is ignored and an unchanged model is not red
   await tick();
   assert.equal(applied.length, 2);
 });
+
+test('구글 항목은 연동이 든 빌드에만 보인다', () => {
+  const ids = (google) => buildMenus('office', null, t, google).flatMap((m) => m.items).filter(Boolean).map((i) => i.id);
+  assert.ok(!ids(false).some((id) => id.startsWith('app:google')));
+  assert.deepEqual(ids(true).filter((id) => id.startsWith('app:google')), ['app:google-open', 'app:google-upload', 'app:google-sign-out']);
+});

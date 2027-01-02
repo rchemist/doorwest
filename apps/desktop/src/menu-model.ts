@@ -42,6 +42,8 @@ interface AppItem {
   studio?: string;
   /** HWP 탭에만 둔다. */
   hwpOnly?: boolean;
+  /** 구글 연동이 든 빌드에만 둔다. */
+  google?: boolean;
 }
 /** 'studio'는 studio에만 있는 항목이 들어갈 자리(없으면 끝에 붙인다). */
 type AppEntry = AppItem | null | 'studio';
@@ -58,6 +60,7 @@ const APP_MENUS: Array<{ id: string; label: string; entries: AppEntry[] }> = [
     entries: [
       item('app:new', '새 문서', { shortcut: '⌘N', accel: 'CmdOrCtrl+N' }),
       item('app:open', '열기…', { shortcut: '⌘O', accel: 'CmdOrCtrl+O' }),
+      item('app:google-open', '구글 문서 열기…', { google: true }),
       null,
       item('app:save', '저장', { shortcut: '⌘S', accel: 'CmdOrCtrl+S' }),
       item('app:save-as', '다른 이름으로 저장…', { shortcut: '⇧⌘S', accel: 'CmdOrCtrl+Shift+S' }),
@@ -67,6 +70,8 @@ const APP_MENUS: Array<{ id: string; label: string; entries: AppEntry[] }> = [
       null,
       item('app:export', '내보내기…'),
       item('app:export-pdf', 'PDF로 내보내기…'),
+      item('app:google-upload', '구글 드라이브에 올리기…', { google: true }),
+      item('app:google-sign-out', '구글에서 로그아웃', { google: true }),
       item('app:print', '인쇄…', { shortcut: '⌘P', accel: 'CmdOrCtrl+P' }),
       null,
       item('app:close-tab', '탭 닫기', { shortcut: '⌘W', accel: 'CmdOrCtrl+W' }),
@@ -231,11 +236,11 @@ function studioNodes(items: StudioMenuItem[], drop: Set<string>, t: (ko: string)
 }
 
 /** 탭 종류의 메뉴. model은 HWP 편집기의 메뉴 — 뜨는 중이거나 실패했으면 null. */
-export function buildMenus(kind: MenuKind, model: StudioMenuNode[] | null, t: (ko: string) => string): Menu[] {
+export function buildMenus(kind: MenuKind, model: StudioMenuNode[] | null, t: (ko: string) => string, google = false): Menu[] {
   const hwp = kind === 'hwp';
   const studio = hwp ? (model ?? []) : [];
   const states = commandStates(studio);
-  const mine = (e: AppEntry): e is AppItem => e !== null && e !== 'studio' && (hwp || !e.hwpOnly);
+  const mine = (e: AppEntry): e is AppItem => e !== null && e !== 'studio' && (hwp || !e.hwpOnly) && (google || !e.google);
   // 앱 항목과 뜻이 같은 studio 명령은 어느 메뉴에 있든 한 번만 보인다.
   const drop = new Set(APP_OWNED);
   for (const menu of APP_MENUS) for (const e of menu.entries) if (mine(e) && e.studio) drop.add(e.studio);
@@ -244,7 +249,7 @@ export function buildMenus(kind: MenuKind, model: StudioMenuNode[] | null, t: (k
 
   const appItem = (e: AppItem): MenuItem => {
     const state = hwp && e.studio ? states.get(e.studio) : undefined;
-    const { studio: command, hwpOnly: _, ...rest } = e;
+    const { studio: command, hwpOnly: _, google: __, ...rest } = e;
     return {
       ...rest,
       label: t(e.label),
