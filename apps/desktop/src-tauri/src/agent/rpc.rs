@@ -292,7 +292,7 @@ impl Rpc {
             "type": "tool_end", "id": id, "name": short,
             "summary": tool.summary, "ok": ok, "denied": tool.denied,
         });
-        let writes = matches!(short, "doc_write" | "doc_edit" | "doc_command");
+        let writes = matches!(short, "doc_write" | "doc_edit" | "template_fill" | "doc_command");
         if writes && tool.name.starts_with(MCP_PREFIX) && ok {
             if let Some(change) = change_of(result, tool.doc_id.as_deref()) {
                 emit["change"] = change;

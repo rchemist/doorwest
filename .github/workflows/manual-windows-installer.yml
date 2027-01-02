@@ -104,7 +104,7 @@ jobs:
           Copy-Item .ci-cache\engine\sclo.dll, .ci-cache\engine\sdlo.dll, .ci-cache\engine\scfiltlo.dll C:\lo-doorwest\program\ -Force
           New-Item -ItemType Directory C:\lo-doorwest\doorwest-patch | Out-Null
           Copy-Item apps\desktop\engine\windows\* C:\lo-doorwest\doorwest-patch\
-      - name: Open and save the old Office formats with this LibreOffice
+      - name: Open the old Office formats and draw the template fonts with this LibreOffice
         if: inputs.engine
         shell: powershell
         working-directory: apps/desktop/src-tauri
@@ -119,6 +119,9 @@ jobs:
           & cargo test --lib -- --nocapture old_office | Tee-Object -Variable out
           if ($LASTEXITCODE) { throw "tests failed: $LASTEXITCODE" }
           if (-not ($out -match 'lok old ppt edit')) { throw 'the engine test was skipped' }
+          & cargo test --lib -- --nocapture template_fonts | Tee-Object -Variable out
+          if ($LASTEXITCODE) { throw "tests failed: $LASTEXITCODE" }
+          if (-not ($out -match 'lok own fonts proposal')) { throw 'the template font test was skipped' }
       - name: Build the installer
         shell: powershell
         run: |

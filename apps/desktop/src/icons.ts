@@ -148,6 +148,7 @@ export function svg(name: string): string {
     check: icon('<path d="m3.5 8.5 3 3 6-7"/>'),
     home: icon('<path d="M2.5 7.2 8 2.8l5.5 4.4V13a.5.5 0 0 1-.5.5H9.5V10h-3v3.5H3a.5.5 0 0 1-.5-.5Z"/>'),
     chat: icon('<path d="M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-3 2.5v-2.5h-.5a1 1 0 0 1-1-1Z"/>'),
+    'chevron-left': icon('<path d="m9.8 3.5-4.5 4.5 4.5 4.5"/>'),
     'arrow-right': icon('<path d="M3 8h9"/><path d="M8.5 4.5 12 8l-3.5 3.5"/>'),
     sparkle: icon(
       '<path d="M8 1.5l1.4 3.6L13 6.5 9.4 7.9 8 11.5 6.6 7.9 3 6.5l3.6-1.4z"/><path d="M12.5 10.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',

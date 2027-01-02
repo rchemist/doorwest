@@ -192,7 +192,7 @@ pub(super) fn engine_env(_root: &Path, _app: &Path) -> Vec<(String, String)> {
         .collect();
     #[cfg(not(windows))]
     {
-        let config = super::profile::write_font_config(_root, _app).unwrap();
+        let config = super::profile::write_font_config(_root, _app, super::profile::own_fonts().as_deref()).unwrap();
         envs.push(("FONTCONFIG_FILE".into(), config.to_str().unwrap().into()));
     }
     envs
@@ -1158,6 +1158,58 @@ fn slide_draft(app: &Path, root: &Path) {
     assert_eq!(history(o, doc, ".uno:Undo").len(), undo.len() - 1);
     assert!(o.info(doc).unwrap().parts >= parts);
     unchanged(o, shown);
+}
+
+/// 한글과 숫자 사이를 벌리는 기본값이 켜지면 템플릿의 글이 "3 억 2,000 만 원"처럼 그려진다.
+fn korean_spacing(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let deck = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../templates/proposal/night.pptx");
+    let (key, _) = office.open(&std::fs::read(deck).unwrap(), "발표.pptx").expect("open");
+    let bytes = office.export(key, "odp").expect("odp");
+    let mut styles = String::new();
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    std::io::Read::read_to_string(&mut zip.by_name("styles.xml").unwrap(), &mut styles).unwrap();
+    let wide = styles.contains("text-autospace=\"ideograph-alpha\"");
+    println!("korean={} wide={wide}", crate::shell::is_ko());
+    assert!(!(crate::shell::is_ko() && wide));
+}
+
+#[test]
+fn korean_slides_keep_digits_close() {
+    in_child("engine_tests::korean_slides_keep_digits_close", korean_spacing);
+}
+
+/// 템플릿의 글꼴이 앱에 담은 것으로 그려지는가(PDF에 담긴 글꼴 이름으로 본다).
+fn own_fonts_drawn(app: &Path, root: &Path) {
+    let mut office = start(app, root);
+    let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../templates");
+    for (file, fonts) in [
+        ("pumui/ongi.docx", ["GowunBatang", "Pretendard"]),
+        ("pumui/jeongseok.docx", ["NotoSerifKR", "NotoSerifKR"]),
+        ("proposal/night.pptx", ["NotoSansKR", "NotoSansKR"]),
+        ("proposal/startup.pptx", ["Happiness-Sans-Title", "Pretendard"]),
+    ] {
+        let name = file.replace('/', "-");
+        let (key, _) = office.open(&std::fs::read(templates.join(file)).unwrap(), &name).expect("open");
+        let pdf = String::from_utf8_lossy(&office.export(key, "pdf").expect("pdf")).into_owned();
+        let drawn: std::collections::BTreeSet<&str> = pdf
+            .split("/FontName/")
+            .skip(1)
+            .filter_map(|s| s.split(['\n', '\r', '/', ' ']).next())
+            .collect();
+        println!("lok own fonts {file} {drawn:?}");
+        for font in fonts {
+            assert!(drawn.iter().any(|d| d.contains(font)), "{file}: {font}");
+        }
+        office.close(key);
+    }
+}
+
+#[test]
+fn template_fonts_come_with_the_app() {
+    if super::profile::own_fonts().is_some_and(|dir| dir.join("GowunBatang-Regular.ttf").is_file()) {
+        in_child("engine_tests::template_fonts_come_with_the_app", own_fonts_drawn);
+    }
 }
 
 #[test]

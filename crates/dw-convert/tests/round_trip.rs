@@ -227,6 +227,63 @@ fn table_rows_past_the_limit_are_reported() {
 }
 
 #[test]
+fn only_an_exact_row_height_goes_below_one_line() {
+    let row = |rule: &str| {
+        format!(
+            r#"<w:tr><w:trPr><w:trHeight w:val="125"{rule}/></w:trPr><w:tc><w:p/></w:tc></w:tr>"#
+        )
+    };
+    let document = format!(
+        r#"<w:document {NS}><w:body><w:tbl><w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid>{}{}</w:tbl><w:p/></w:body></w:document>"#,
+        row(r#" w:hRule="exact""#),
+        row(r#" w:hRule="atLeast""#),
+    );
+    let source = package(&[("word/document.xml", document)]);
+
+    let (document, _) = dw_convert::import_docx(&source).unwrap();
+    let heights: Vec<u32> = document.sections[0]
+        .paragraphs
+        .iter()
+        .flat_map(|p| &p.controls)
+        .find_map(|c| match c {
+            Control::Table(table) => Some(table.cells.iter().map(|c| c.height).collect()),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(heights, [625, 1600]);
+}
+
+/// The height in pixels of a shaded one-cell table row as the engine draws it.
+fn drawn_row_height(row: &str, cell: &str) -> f64 {
+    let document = format!(
+        r#"<w:document {NS}><w:body><w:tbl><w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid><w:tr><w:trPr>{row}</w:trPr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="1F3A5F"/></w:tcPr>{cell}</w:tc></w:tr></w:tbl><w:p/></w:body></w:document>"#
+    );
+    let source = package(&[("word/document.xml", document)]);
+    let (hwpx, _) = dw_convert::docx_to_hwpx(&source).unwrap();
+    let core = rhwp::document_core::DocumentCore::from_bytes(&hwpx).unwrap();
+    let svg = core.render_page_svg_native(0).unwrap();
+    let bar = svg
+        .split('<')
+        .find(|tag| tag.starts_with("rect") && tag.contains("#1f3a5f"))
+        .unwrap();
+    let height = bar.split(" height=\"").nth(1).unwrap();
+    height.split('"').next().unwrap().parse().unwrap()
+}
+
+#[test]
+fn an_exact_row_without_text_is_drawn_at_its_height() {
+    let exact = r#"<w:trHeight w:val="125" w:hRule="exact"/>"#;
+    let spaced = r#"<w:p><w:pPr><w:spacing w:before="100" w:after="100" w:line="300" w:lineRule="exact"/></w:pPr></w:p>"#;
+    for cell in ["<w:p/>", spaced, "<w:p/><w:p/>"] {
+        let height = drawn_row_height(exact, cell);
+        assert!((height - 125.0 / 15.0).abs() < 0.1, "{cell}: {height}");
+    }
+    // Text is not clipped or shrunk, so its row still grows.
+    let text = drawn_row_height(exact, "<w:p><w:r><w:t>가</w:t></w:r></w:p>");
+    assert!(text > 13.0, "{text}");
+}
+
+#[test]
 fn formatting_without_a_counterpart_is_reported() {
     let document = format!(
         r#"<w:document {NS}><w:body><w:p><w:r><w:rPr><w:caps/><w:smallCaps w:val="0"/></w:rPr><w:t>a</w:t></w:r></w:p><w:sectPr><w:textDirection w:val="tbRl"/></w:sectPr></w:body></w:document>"#

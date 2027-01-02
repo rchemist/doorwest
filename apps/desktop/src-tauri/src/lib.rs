@@ -21,6 +21,7 @@ mod quit;
 mod session_end;
 mod shell;
 mod store;
+mod templates;
 mod update;
 mod webview;
 
@@ -267,6 +268,11 @@ async fn pending_open_paths() -> Vec<String> {
 /// 사이드바 열기 단추용 시스템 패널(지원 형식 걸러기). 고른 파일 경로들.
 #[tauri::command]
 async fn open_dialog(app: AppHandle) -> Result<Vec<String>, StoreError> {
+    // 시험용 빌드: 사람의 화면에 패널을 띄우지 않고 정해 둔 파일을 고른 것으로 한다.
+    #[cfg(feature = "drive")]
+    if let Ok(path) = std::env::var("DW_DRIVE_PICK") {
+        return Ok(vec![path]);
+    }
     let filter_name = if shell::is_ko() {
         "문서"
     } else {
@@ -521,6 +527,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             convert::convert_hwp_to_docx,
             convert::convert_docx_to_hwpx,
+            templates::templates_catalog,
+            templates::template_file,
+            templates::template_fill,
             doc_open_path,
             licenses_text,
             doc_read,

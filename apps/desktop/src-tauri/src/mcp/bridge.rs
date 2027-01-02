@@ -88,7 +88,7 @@ impl Outcome {
 /// 도구별 제한 시간. 사람의 답을 기다리는 도구(ask_user)는 여기서 늘린다.
 fn timeout_for(tool: &str) -> Duration {
     match tool {
-        "doc_write" | "doc_edit" | "doc_command" | "doc_create" | "open_documents" => WRITE_TIMEOUT,
+        "doc_write" | "doc_edit" | "template_fill" | "doc_command" | "doc_create" | "open_documents" => WRITE_TIMEOUT,
         _ => CALL_TIMEOUT,
     }
 }

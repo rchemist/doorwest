@@ -28,6 +28,8 @@ import { paperEl, showThumb } from './home-paper';
 import { currentLang, t, tx } from './i18n';
 import { svg } from './icons';
 import { recentList, recentRemove } from './store';
+import { TemplateView, templateStrip, type TemplateHooks } from './template-view';
+import { catalog, type Template } from './templates';
 
 /** 새로 만들 수 있는 형식. */
 export type NewKind = 'hwpx' | 'docx' | 'xlsx' | 'pptx';
@@ -40,6 +42,8 @@ export interface HomeFacts {
 }
 
 export interface HomeHooks {
+  startTemplate: TemplateHooks['start'];
+  useOwnTemplate(): void;
   open(path: string): void;
   pickAndOpen(): void;
   create(kind: NewKind): void;
@@ -165,6 +169,9 @@ export class Home {
   private loaded = false;
   private epoch = 0;
   private agentDot: 'ready' | 'off' | null = null;
+  private strip: HTMLElement | null = null;
+  /** 템플릿 화면이 떠 있다: 목록이 새로 와도 덮지 않는다. */
+  private browsing = false;
 
   constructor(
     readonly element: HTMLElement,
@@ -194,6 +201,7 @@ export class Home {
   // ── 바깥에서 부르는 길 ─────────────────────────
   /** 홈이 앞으로 왔다: 목록을 다시 읽는다. 읽은 목록이 있으면 먼저 그려 둔 채로 바꾼다. */
   async show(): Promise<void> {
+    this.browsing = false;
     const epoch = ++this.epoch;
     this.freshThumbs.clear();
     this.handlerDone = false;
@@ -218,7 +226,7 @@ export class Home {
   /** 제목 표시줄 찾기 칸에서 온 글. */
   setQuery(query: string): void {
     this.query = query;
-    if (this.records.length) this.renderRecent();
+    if (this.records.length && !this.browsing) this.renderRecent();
   }
 
   /** 문서를 열거나 저장해 첫 쪽 그림이 바뀌었다(홈이 앞이 아니어도 다음에 다시 읽는다). */
@@ -317,7 +325,7 @@ export class Home {
   private render(): void {
     this.closeMenu();
     this.observer.disconnect();
-    if (!this.loaded) return;
+    if (!this.loaded || this.browsing) return;
     this.element.classList.toggle('first-run', this.records.length === 0);
     const main = this.records.length === 0 ? this.firstRun() : this.returning();
     const recovery = this.hooks.recovery();
@@ -369,12 +377,36 @@ export class Home {
     agents.id = 'home-agents';
     ai.append(agents, el('p', 'try', t('문서를 연 뒤 오른쪽 AI 창에 이렇게 적어 보세요: “이 제안요청서로 제안서 초안을 써 줘”')));
     lower.append(create, ai);
-    root.append(hero, lower);
+    root.append(hero, this.templates(), lower);
     queueMicrotask(() => {
       this.renderHeroActions();
       this.renderAgents();
     });
     return root;
+  }
+
+  /** 템플릿 줄. 목록을 아직 못 받았으면 다음에 그릴 때 다시 받는다. */
+  private templates(): HTMLElement {
+    if (!this.strip || this.strip.hidden) this.strip = templateStrip((one) => void this.openTemplates(one));
+    return this.strip;
+  }
+
+  private async openTemplates(one: Template | null): Promise<void> {
+    const list = await catalog();
+    if (!list) return;
+    const view = new TemplateView(list, {
+      start: this.hooks.startTemplate,
+      useOwn: this.hooks.useOwnTemplate,
+      agentName: this.hooks.agentName,
+      close: () => void this.show(),
+    });
+    this.browsing = true;
+    this.closeMenu();
+    this.element.classList.remove('first-run');
+    this.element.replaceChildren(view.element);
+    this.element.scrollTo(0, 0);
+    if (one) view.detail(one);
+    else view.gallery();
   }
 
   private dropZone(): HTMLElement {
@@ -500,7 +532,7 @@ export class Home {
     open.addEventListener('click', () => this.hooks.pickAndOpen());
     side.append(create, open);
     top.append(resume, side);
-    root.append(top, this.askBar(), this.recentSection());
+    root.append(top, this.askBar(), this.templates(), this.recentSection());
     return root;
   }
 

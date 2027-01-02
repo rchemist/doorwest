@@ -32,6 +32,7 @@ export function iconLine(icon: string, label: string, className = 'ai-line'): HT
 
 const TOOL_LABELS: Record<string, () => string> = {
   open_documents: () => t('문서 목록·열기·저장'),
+  template_fill: () => t('템플릿 채우기'),
   doc_create: () => t('새 문서 만들기'),
   doc_info: () => t('문서 정보 보기'),
   doc_outline: () => t('목차 보기'),

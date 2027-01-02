@@ -52,7 +52,7 @@ pub(super) fn subject(name: &str, args: &Value) -> Option<(Kind, String)> {
             .map(str::to_owned)
     };
     let kind = match name {
-        "doc_write" | "doc_edit" => Kind::Change,
+        "doc_write" | "doc_edit" | "template_fill" => Kind::Change,
         "doc_command" => {
             if args["op"] == "list_commands" {
                 Kind::Read

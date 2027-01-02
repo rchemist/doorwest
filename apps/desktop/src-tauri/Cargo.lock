@@ -1090,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "doorwest-desktop"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "block2",
@@ -1098,6 +1098,7 @@ dependencies = [
  "chrono",
  "dw-compare",
  "dw-convert",
+ "dw-template",
  "getrandom 0.3.4",
  "http-body-util",
  "hyper",
@@ -1116,6 +1117,7 @@ dependencies = [
  "security-framework",
  "serde",
  "serde_json",
+ "sha2",
  "sys-locale",
  "tauri",
  "tauri-build",
@@ -1184,6 +1186,16 @@ version = "0.0.0"
 dependencies = [
  "quick-xml",
  "rhwp",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "dw-template"
+version = "0.0.0"
+dependencies = [
+ "quick-xml",
+ "serde",
  "serde_json",
  "zip",
 ]
