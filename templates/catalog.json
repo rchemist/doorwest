@@ -52,6 +52,18 @@
   {
    "id": "proof",
    "label": "증명서"
+  },
+  {
+   "id": "press",
+   "label": "보도자료"
+  },
+  {
+   "id": "apply",
+   "label": "신청서"
+  },
+  {
+   "id": "certmail",
+   "label": "내용증명"
   }
  ],
  "templates": [
@@ -5235,6 +5247,1234 @@
     {
      "path": "invoice/ongi.jpg",
      "sha256": "743ef8fb369f59a51e71022b1e4e1e196bc613110203a30f9332da2a56530a9c"
+    }
+   ]
+  },
+  {
+   "id": "press-jeongseok",
+   "kind": "press",
+   "family": "press",
+   "title": "보도자료",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보도자료",
+    "언론",
+    "홍보",
+    "배포"
+   ],
+   "questions": [
+    {
+     "label": "알릴 내용",
+     "hint": "예: 마바시가 3월 2일부터 소상공인 공동 배송을 시작",
+     "tall": true
+    },
+    {
+     "label": "주요 수치와 세부 내용",
+     "hint": "예: 점포 240곳 참여, 배송비 35% 절감, 2월 1일~19일 모집",
+     "tall": true
+    },
+    {
+     "label": "발언할 사람과 담당자 연락처",
+     "hint": "예: 지역경제과장 이도령, 주무관 최유진 031-000-0102",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "press/jeongseok.docx",
+    "sha256": "2488ead00485b9c696a77b0a6ada8a9a29c350a64128538ca2454ae9ac6e6606"
+   },
+   "slots": {
+    "path": "press/jeongseok.json",
+    "sha256": "a3a607533c3d7481fb79a39767e5377210494e06ac60a6d32588accec4cc4ff2"
+   },
+   "previews": [
+    {
+     "path": "press/jeongseok.jpg",
+     "sha256": "46da803f551569719d9632ac58e97d700c0f746632eb85855e0ea1e5474d495b"
+    }
+   ]
+  },
+  {
+   "id": "press-namsaek",
+   "kind": "press",
+   "family": "press",
+   "title": "보도자료",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보도자료",
+    "언론",
+    "홍보",
+    "배포"
+   ],
+   "questions": [
+    {
+     "label": "알릴 내용",
+     "hint": "예: 마바시가 3월 2일부터 소상공인 공동 배송을 시작",
+     "tall": true
+    },
+    {
+     "label": "주요 수치와 세부 내용",
+     "hint": "예: 점포 240곳 참여, 배송비 35% 절감, 2월 1일~19일 모집",
+     "tall": true
+    },
+    {
+     "label": "발언할 사람과 담당자 연락처",
+     "hint": "예: 지역경제과장 이도령, 주무관 최유진 031-000-0102",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "press/namsaek.docx",
+    "sha256": "f7e4572cc7d86ed0a699a8c8d4ada7f5636c570c8e288f02e9a7c8fed2b0e5fd"
+   },
+   "slots": {
+    "path": "press/namsaek.json",
+    "sha256": "a3a607533c3d7481fb79a39767e5377210494e06ac60a6d32588accec4cc4ff2"
+   },
+   "previews": [
+    {
+     "path": "press/namsaek.jpg",
+     "sha256": "936349a19a374591e5e563843d150c573040a0a90a60a24c197df884e9b23a77"
+    }
+   ]
+  },
+  {
+   "id": "press-yeobaek",
+   "kind": "press",
+   "family": "press",
+   "title": "보도자료",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보도자료",
+    "언론",
+    "홍보",
+    "배포"
+   ],
+   "questions": [
+    {
+     "label": "알릴 내용",
+     "hint": "예: 마바시가 3월 2일부터 소상공인 공동 배송을 시작",
+     "tall": true
+    },
+    {
+     "label": "주요 수치와 세부 내용",
+     "hint": "예: 점포 240곳 참여, 배송비 35% 절감, 2월 1일~19일 모집",
+     "tall": true
+    },
+    {
+     "label": "발언할 사람과 담당자 연락처",
+     "hint": "예: 지역경제과장 이도령, 주무관 최유진 031-000-0102",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "press/yeobaek.docx",
+    "sha256": "10ad682887894eb31bc2ea1e80df938cee7efb1f690b2b9be50dae0339c28194"
+   },
+   "slots": {
+    "path": "press/yeobaek.json",
+    "sha256": "a3a607533c3d7481fb79a39767e5377210494e06ac60a6d32588accec4cc4ff2"
+   },
+   "previews": [
+    {
+     "path": "press/yeobaek.jpg",
+     "sha256": "f434b0c53ac08e1f6fac2b841cda18700b1945db2ddada5d2399f14ceecdf519"
+    }
+   ]
+  },
+  {
+   "id": "press-ongi",
+   "kind": "press",
+   "family": "press",
+   "title": "보도자료",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "보도자료",
+    "언론",
+    "홍보",
+    "배포"
+   ],
+   "questions": [
+    {
+     "label": "알릴 내용",
+     "hint": "예: 마바시가 3월 2일부터 소상공인 공동 배송을 시작",
+     "tall": true
+    },
+    {
+     "label": "주요 수치와 세부 내용",
+     "hint": "예: 점포 240곳 참여, 배송비 35% 절감, 2월 1일~19일 모집",
+     "tall": true
+    },
+    {
+     "label": "발언할 사람과 담당자 연락처",
+     "hint": "예: 지역경제과장 이도령, 주무관 최유진 031-000-0102",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "press/ongi.docx",
+    "sha256": "b318b14e7749e4e31ae3c8205757a8b634464e9d64fda982ff6207572fdc2cd7"
+   },
+   "slots": {
+    "path": "press/ongi.json",
+    "sha256": "a3a607533c3d7481fb79a39767e5377210494e06ac60a6d32588accec4cc4ff2"
+   },
+   "previews": [
+    {
+     "path": "press/ongi.jpg",
+     "sha256": "5af7e4565d6f1a16c5918f5e6a0c97a9cb2c1ecbab8acd48bf97bb62b4c0c94e"
+    }
+   ]
+  },
+  {
+   "id": "schoolnews-jeongseok",
+   "kind": "notice",
+   "family": "schoolnews",
+   "title": "가정통신문",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "가정통신문",
+    "학교",
+    "학부모",
+    "회신서",
+    "현장체험학습"
+   ],
+   "questions": [
+    {
+     "label": "안내할 행사와 일시",
+     "hint": "예: 3학년 현장체험학습, 4월 23일 9시~15시, 생태공원",
+     "tall": true
+    },
+    {
+     "label": "대상, 준비물, 비용",
+     "hint": "예: 3학년 84명, 도시락과 물, 1인 12,000원",
+     "tall": true
+    },
+    {
+     "label": "회신 기한과 담당 교사",
+     "hint": "예: 4월 14일까지 담임교사에게, 3학년부 김하늘",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "schoolnews/jeongseok.docx",
+    "sha256": "c9afea650e1c9d9aaa647462044decd8f110e5772538fcc2475c73b9a9486bca"
+   },
+   "slots": {
+    "path": "schoolnews/jeongseok.json",
+    "sha256": "8dc053a0210bf7462310602e77d22deff87f384dbe90bdae22025a1e9d8cd384"
+   },
+   "previews": [
+    {
+     "path": "schoolnews/jeongseok.jpg",
+     "sha256": "20ccdcdbdcdc55b3b626a83cc064aa9ff7bad7e72e76568cd088bc2a1f1678e4"
+    }
+   ]
+  },
+  {
+   "id": "schoolnews-namsaek",
+   "kind": "notice",
+   "family": "schoolnews",
+   "title": "가정통신문",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "가정통신문",
+    "학교",
+    "학부모",
+    "회신서",
+    "현장체험학습"
+   ],
+   "questions": [
+    {
+     "label": "안내할 행사와 일시",
+     "hint": "예: 3학년 현장체험학습, 4월 23일 9시~15시, 생태공원",
+     "tall": true
+    },
+    {
+     "label": "대상, 준비물, 비용",
+     "hint": "예: 3학년 84명, 도시락과 물, 1인 12,000원",
+     "tall": true
+    },
+    {
+     "label": "회신 기한과 담당 교사",
+     "hint": "예: 4월 14일까지 담임교사에게, 3학년부 김하늘",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "schoolnews/namsaek.docx",
+    "sha256": "4189f802ce40da1ab740f52ac19bba6437e84d8e32878b7643e532a20c050503"
+   },
+   "slots": {
+    "path": "schoolnews/namsaek.json",
+    "sha256": "8dc053a0210bf7462310602e77d22deff87f384dbe90bdae22025a1e9d8cd384"
+   },
+   "previews": [
+    {
+     "path": "schoolnews/namsaek.jpg",
+     "sha256": "02d388bb41e6b8acf51f230d2afef02055e0fc57b460af1e75ed339d1dee38c7"
+    }
+   ]
+  },
+  {
+   "id": "schoolnews-yeobaek",
+   "kind": "notice",
+   "family": "schoolnews",
+   "title": "가정통신문",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "가정통신문",
+    "학교",
+    "학부모",
+    "회신서",
+    "현장체험학습"
+   ],
+   "questions": [
+    {
+     "label": "안내할 행사와 일시",
+     "hint": "예: 3학년 현장체험학습, 4월 23일 9시~15시, 생태공원",
+     "tall": true
+    },
+    {
+     "label": "대상, 준비물, 비용",
+     "hint": "예: 3학년 84명, 도시락과 물, 1인 12,000원",
+     "tall": true
+    },
+    {
+     "label": "회신 기한과 담당 교사",
+     "hint": "예: 4월 14일까지 담임교사에게, 3학년부 김하늘",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "schoolnews/yeobaek.docx",
+    "sha256": "7eeb2f10a394860a7931624b0bb8a1a2701c02a37ad01fd8e0a8520e889fe3a5"
+   },
+   "slots": {
+    "path": "schoolnews/yeobaek.json",
+    "sha256": "8dc053a0210bf7462310602e77d22deff87f384dbe90bdae22025a1e9d8cd384"
+   },
+   "previews": [
+    {
+     "path": "schoolnews/yeobaek.jpg",
+     "sha256": "aa4121e43143d3a00e0bb27839feb21cdb72c2b6daf3af93f0dde74a46f275a0"
+    }
+   ]
+  },
+  {
+   "id": "schoolnews-ongi",
+   "kind": "notice",
+   "family": "schoolnews",
+   "title": "가정통신문",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "가정통신문",
+    "학교",
+    "학부모",
+    "회신서",
+    "현장체험학습"
+   ],
+   "questions": [
+    {
+     "label": "안내할 행사와 일시",
+     "hint": "예: 3학년 현장체험학습, 4월 23일 9시~15시, 생태공원",
+     "tall": true
+    },
+    {
+     "label": "대상, 준비물, 비용",
+     "hint": "예: 3학년 84명, 도시락과 물, 1인 12,000원",
+     "tall": true
+    },
+    {
+     "label": "회신 기한과 담당 교사",
+     "hint": "예: 4월 14일까지 담임교사에게, 3학년부 김하늘",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "schoolnews/ongi.docx",
+    "sha256": "ef59f06b3b4b4d2dea4542356b11644c7a38551e918fbecde94a4816a6cafd00"
+   },
+   "slots": {
+    "path": "schoolnews/ongi.json",
+    "sha256": "8dc053a0210bf7462310602e77d22deff87f384dbe90bdae22025a1e9d8cd384"
+   },
+   "previews": [
+    {
+     "path": "schoolnews/ongi.jpg",
+     "sha256": "55e4a308da4d5a93b1a31d0ff0baf8147b6a9abd5a592f89726a8b416af928a0"
+    }
+   ]
+  },
+  {
+   "id": "fieldtrip-jeongseok",
+   "kind": "apply",
+   "family": "fieldtrip",
+   "title": "교외체험학습 신청서와 보고서",
+   "theme": "정석",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "체험학습",
+    "학교",
+    "신청서",
+    "보고서",
+    "가족 여행"
+   ],
+   "questions": [
+    {
+     "label": "학생과 보호자",
+     "hint": "예: 4학년 2반 15번 이봄, 보호자 이서준",
+     "tall": true
+    },
+    {
+     "label": "기간, 목적지, 학습 형태",
+     "hint": "예: 5월 12일~14일, 전라북도 다라시, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "날짜별 계획",
+     "hint": "예: 첫날 박물관, 둘째 날 한옥 마을, 셋째 날 읍성",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "fieldtrip/jeongseok.docx",
+    "sha256": "14dfe18642d9b48fd5df0976ae84628855457df6536164def4b48e4c68cc1d5c"
+   },
+   "slots": {
+    "path": "fieldtrip/jeongseok.json",
+    "sha256": "74766ac2222dccae427bcfab3256010af96cffdf5bc4bcbca291fd760df17bf1"
+   },
+   "previews": [
+    {
+     "path": "fieldtrip/jeongseok-1.jpg",
+     "sha256": "ba6c74cbc65122b2022cd98b76002dce27bd30f8af8aa2b919c8d7f3c1132819"
+    },
+    {
+     "path": "fieldtrip/jeongseok-2.jpg",
+     "sha256": "f6d9d45c3894d837428e4088a49d33cb211c136be7cd3106528bfad54ba73a34"
+    }
+   ]
+  },
+  {
+   "id": "fieldtrip-namsaek",
+   "kind": "apply",
+   "family": "fieldtrip",
+   "title": "교외체험학습 신청서와 보고서",
+   "theme": "남색 격식",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "체험학습",
+    "학교",
+    "신청서",
+    "보고서",
+    "가족 여행"
+   ],
+   "questions": [
+    {
+     "label": "학생과 보호자",
+     "hint": "예: 4학년 2반 15번 이봄, 보호자 이서준",
+     "tall": true
+    },
+    {
+     "label": "기간, 목적지, 학습 형태",
+     "hint": "예: 5월 12일~14일, 전라북도 다라시, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "날짜별 계획",
+     "hint": "예: 첫날 박물관, 둘째 날 한옥 마을, 셋째 날 읍성",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "fieldtrip/namsaek.docx",
+    "sha256": "532036b89e9dcc3bbcd14da8ad1116568bf76bfe06eafe80b90cde6daae2c9ca"
+   },
+   "slots": {
+    "path": "fieldtrip/namsaek.json",
+    "sha256": "74766ac2222dccae427bcfab3256010af96cffdf5bc4bcbca291fd760df17bf1"
+   },
+   "previews": [
+    {
+     "path": "fieldtrip/namsaek-1.jpg",
+     "sha256": "760dd9bcbb74641b50d5d47a78b2eddd51eb68a87d8e591bac6af7bd03333507"
+    },
+    {
+     "path": "fieldtrip/namsaek-2.jpg",
+     "sha256": "3426d677b3926d73ab1ee8cd503a0193ce322f7901ffcce3667eb48e59fb902a"
+    }
+   ]
+  },
+  {
+   "id": "fieldtrip-yeobaek",
+   "kind": "apply",
+   "family": "fieldtrip",
+   "title": "교외체험학습 신청서와 보고서",
+   "theme": "여백",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "체험학습",
+    "학교",
+    "신청서",
+    "보고서",
+    "가족 여행"
+   ],
+   "questions": [
+    {
+     "label": "학생과 보호자",
+     "hint": "예: 4학년 2반 15번 이봄, 보호자 이서준",
+     "tall": true
+    },
+    {
+     "label": "기간, 목적지, 학습 형태",
+     "hint": "예: 5월 12일~14일, 전라북도 다라시, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "날짜별 계획",
+     "hint": "예: 첫날 박물관, 둘째 날 한옥 마을, 셋째 날 읍성",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "fieldtrip/yeobaek.docx",
+    "sha256": "eac03506df89892b1ab9254865af20fb5f0a5463fe0053cdcd7a5663af6b422c"
+   },
+   "slots": {
+    "path": "fieldtrip/yeobaek.json",
+    "sha256": "74766ac2222dccae427bcfab3256010af96cffdf5bc4bcbca291fd760df17bf1"
+   },
+   "previews": [
+    {
+     "path": "fieldtrip/yeobaek-1.jpg",
+     "sha256": "385970fb431b8693c7764bfc4671ed9648a45e1176ec764d81c4ba557f5a1f4f"
+    },
+    {
+     "path": "fieldtrip/yeobaek-2.jpg",
+     "sha256": "b57eff3c0e9aaff9b0cee468da29f8175a513b94e05f7731c38ceb3ce33452c5"
+    }
+   ]
+  },
+  {
+   "id": "fieldtrip-ongi",
+   "kind": "apply",
+   "family": "fieldtrip",
+   "title": "교외체험학습 신청서와 보고서",
+   "theme": "온기",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "체험학습",
+    "학교",
+    "신청서",
+    "보고서",
+    "가족 여행"
+   ],
+   "questions": [
+    {
+     "label": "학생과 보호자",
+     "hint": "예: 4학년 2반 15번 이봄, 보호자 이서준",
+     "tall": true
+    },
+    {
+     "label": "기간, 목적지, 학습 형태",
+     "hint": "예: 5월 12일~14일, 전라북도 다라시, 가족 여행",
+     "tall": true
+    },
+    {
+     "label": "날짜별 계획",
+     "hint": "예: 첫날 박물관, 둘째 날 한옥 마을, 셋째 날 읍성",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "fieldtrip/ongi.docx",
+    "sha256": "0f41ee13e0449e0da7c4f28c7ddefca4eb2edb53374b76a8ebae0ae752c0c081"
+   },
+   "slots": {
+    "path": "fieldtrip/ongi.json",
+    "sha256": "74766ac2222dccae427bcfab3256010af96cffdf5bc4bcbca291fd760df17bf1"
+   },
+   "previews": [
+    {
+     "path": "fieldtrip/ongi-1.jpg",
+     "sha256": "731ec845c22333901d197c0037bc681cbb8ef8ea70a25cd7a07adc4245971675"
+    },
+    {
+     "path": "fieldtrip/ongi-2.jpg",
+     "sha256": "be7f35e26ecaf82a465fa84385b1e2a581ca6867e98cbbff47a5142d75009197"
+    }
+   ]
+  },
+  {
+   "id": "syllabus-jeongseok",
+   "kind": "plan",
+   "family": "syllabus",
+   "title": "강의계획서",
+   "theme": "정석",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "강의",
+    "대학",
+    "교육",
+    "주차별",
+    "수업"
+   ],
+   "questions": [
+    {
+     "label": "교과목과 담당 교수",
+     "hint": "예: 소비자 행동의 이해, 3학점, 화요일 10시 30분, 정도윤",
+     "tall": true
+    },
+    {
+     "label": "학습 목표와 교재",
+     "hint": "예: 의사결정 과정 이해, 소비자 행동론 개정판",
+     "tall": true
+    },
+    {
+     "label": "평가 비율과 주차별 내용",
+     "hint": "예: 중간 30, 기말 30, 과제 25, 출석 15, 15주",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "syllabus/jeongseok.docx",
+    "sha256": "6e42bfe3ab2b541d66ccdb46240210dd0bb21258f11f895c32491accffe8499a"
+   },
+   "slots": {
+    "path": "syllabus/jeongseok.json",
+    "sha256": "5b2c944bb7b01bef4553839a394d1848183060fed9043861b50b4ab2a8c77f95"
+   },
+   "previews": [
+    {
+     "path": "syllabus/jeongseok-1.jpg",
+     "sha256": "7662affcbaba7f835d54073708df9817d11ac609ae508233dd9d5f760087e03c"
+    },
+    {
+     "path": "syllabus/jeongseok-2.jpg",
+     "sha256": "4ebacf3ee0b49e5edd32692ae819bdb94933cfdefacc3282647e4b793210724d"
+    }
+   ]
+  },
+  {
+   "id": "syllabus-namsaek",
+   "kind": "plan",
+   "family": "syllabus",
+   "title": "강의계획서",
+   "theme": "남색 격식",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "강의",
+    "대학",
+    "교육",
+    "주차별",
+    "수업"
+   ],
+   "questions": [
+    {
+     "label": "교과목과 담당 교수",
+     "hint": "예: 소비자 행동의 이해, 3학점, 화요일 10시 30분, 정도윤",
+     "tall": true
+    },
+    {
+     "label": "학습 목표와 교재",
+     "hint": "예: 의사결정 과정 이해, 소비자 행동론 개정판",
+     "tall": true
+    },
+    {
+     "label": "평가 비율과 주차별 내용",
+     "hint": "예: 중간 30, 기말 30, 과제 25, 출석 15, 15주",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "syllabus/namsaek.docx",
+    "sha256": "10515af5d5fc4237a3cbcc10f92890416e66f41e18ef8e4289c8bbe3db0b12f0"
+   },
+   "slots": {
+    "path": "syllabus/namsaek.json",
+    "sha256": "5b2c944bb7b01bef4553839a394d1848183060fed9043861b50b4ab2a8c77f95"
+   },
+   "previews": [
+    {
+     "path": "syllabus/namsaek-1.jpg",
+     "sha256": "0b77b56be8510c3f9a2f8477d5b9ffe14a9cc5140ec64b93816faf4c75c11162"
+    },
+    {
+     "path": "syllabus/namsaek-2.jpg",
+     "sha256": "eb2b56c9a4b3612f8c88fa4a30d1cd00134adb9bf6bbf701d372720fdfcc70a9"
+    }
+   ]
+  },
+  {
+   "id": "syllabus-yeobaek",
+   "kind": "plan",
+   "family": "syllabus",
+   "title": "강의계획서",
+   "theme": "여백",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "강의",
+    "대학",
+    "교육",
+    "주차별",
+    "수업"
+   ],
+   "questions": [
+    {
+     "label": "교과목과 담당 교수",
+     "hint": "예: 소비자 행동의 이해, 3학점, 화요일 10시 30분, 정도윤",
+     "tall": true
+    },
+    {
+     "label": "학습 목표와 교재",
+     "hint": "예: 의사결정 과정 이해, 소비자 행동론 개정판",
+     "tall": true
+    },
+    {
+     "label": "평가 비율과 주차별 내용",
+     "hint": "예: 중간 30, 기말 30, 과제 25, 출석 15, 15주",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "syllabus/yeobaek.docx",
+    "sha256": "af5324cac1df6deef2bac898a37052b09299f50d3e0b4386926b3a2eaeceddfc"
+   },
+   "slots": {
+    "path": "syllabus/yeobaek.json",
+    "sha256": "5b2c944bb7b01bef4553839a394d1848183060fed9043861b50b4ab2a8c77f95"
+   },
+   "previews": [
+    {
+     "path": "syllabus/yeobaek-1.jpg",
+     "sha256": "a4dc0fed08f14da10436a9f02563bde738121a8fc6ad72079cb146046f269a72"
+    },
+    {
+     "path": "syllabus/yeobaek-2.jpg",
+     "sha256": "87896255c936f82e367d5e1899c496f35a3ff63ce5a459799317e7b2bc7ce90f"
+    }
+   ]
+  },
+  {
+   "id": "syllabus-ongi",
+   "kind": "plan",
+   "family": "syllabus",
+   "title": "강의계획서",
+   "theme": "온기",
+   "note": "두 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "강의",
+    "대학",
+    "교육",
+    "주차별",
+    "수업"
+   ],
+   "questions": [
+    {
+     "label": "교과목과 담당 교수",
+     "hint": "예: 소비자 행동의 이해, 3학점, 화요일 10시 30분, 정도윤",
+     "tall": true
+    },
+    {
+     "label": "학습 목표와 교재",
+     "hint": "예: 의사결정 과정 이해, 소비자 행동론 개정판",
+     "tall": true
+    },
+    {
+     "label": "평가 비율과 주차별 내용",
+     "hint": "예: 중간 30, 기말 30, 과제 25, 출석 15, 15주",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "syllabus/ongi.docx",
+    "sha256": "e89d3dc6d16f7f565c658c8c73ba489dd436161e04bc3bbf3873dc34c3392d3c"
+   },
+   "slots": {
+    "path": "syllabus/ongi.json",
+    "sha256": "5b2c944bb7b01bef4553839a394d1848183060fed9043861b50b4ab2a8c77f95"
+   },
+   "previews": [
+    {
+     "path": "syllabus/ongi-1.jpg",
+     "sha256": "53dbb97eeaf24c6d0f81483ea6806e1491f65d79ae8838717287bf1dd2925126"
+    },
+    {
+     "path": "syllabus/ongi-2.jpg",
+     "sha256": "56327b3c0c866307f52586b12922f2760629a7bda12f8285fba25cf3e051d0a4"
+    }
+   ]
+  },
+  {
+   "id": "loan-jeongseok",
+   "kind": "contract",
+   "family": "loan",
+   "title": "금전소비대차계약서(차용증)",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "차용증",
+    "대여",
+    "금전",
+    "계약",
+    "이자"
+   ],
+   "questions": [
+    {
+     "label": "채권자와 채무자",
+     "hint": "예: 채권자 홍길동, 채무자 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "금액, 이자, 갚을 날",
+     "hint": "예: 1,000만 원, 연 5%, 2027년 12월 31일",
+     "tall": true
+    },
+    {
+     "label": "갚는 방법과 특약",
+     "hint": "예: 만기에 전액 상환, 이자는 매월 말일",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "loan/jeongseok.docx",
+    "sha256": "38c5c66d2d48d677419d3036b560002d13f1a7245cc698a25e85e04cb5e2f444"
+   },
+   "slots": {
+    "path": "loan/jeongseok.json",
+    "sha256": "27426e55db111cc016d129f880536cc9b2950e66a2c65ca04304fc20c7e1e291"
+   },
+   "previews": [
+    {
+     "path": "loan/jeongseok.jpg",
+     "sha256": "02b94990deeb649fd85338da5687dfd2f747ff2edfd2754a906c4cd9a09b6ba5"
+    }
+   ]
+  },
+  {
+   "id": "loan-namsaek",
+   "kind": "contract",
+   "family": "loan",
+   "title": "금전소비대차계약서(차용증)",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "차용증",
+    "대여",
+    "금전",
+    "계약",
+    "이자"
+   ],
+   "questions": [
+    {
+     "label": "채권자와 채무자",
+     "hint": "예: 채권자 홍길동, 채무자 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "금액, 이자, 갚을 날",
+     "hint": "예: 1,000만 원, 연 5%, 2027년 12월 31일",
+     "tall": true
+    },
+    {
+     "label": "갚는 방법과 특약",
+     "hint": "예: 만기에 전액 상환, 이자는 매월 말일",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "loan/namsaek.docx",
+    "sha256": "613184fef554d5c0c3d10bb0809c4564d188de5ca7716cef8a43eee11a31210c"
+   },
+   "slots": {
+    "path": "loan/namsaek.json",
+    "sha256": "27426e55db111cc016d129f880536cc9b2950e66a2c65ca04304fc20c7e1e291"
+   },
+   "previews": [
+    {
+     "path": "loan/namsaek.jpg",
+     "sha256": "1c254abb2973b7a56174814313a05648c0c01552e245973721c78bf00d48641e"
+    }
+   ]
+  },
+  {
+   "id": "loan-yeobaek",
+   "kind": "contract",
+   "family": "loan",
+   "title": "금전소비대차계약서(차용증)",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "차용증",
+    "대여",
+    "금전",
+    "계약",
+    "이자"
+   ],
+   "questions": [
+    {
+     "label": "채권자와 채무자",
+     "hint": "예: 채권자 홍길동, 채무자 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "금액, 이자, 갚을 날",
+     "hint": "예: 1,000만 원, 연 5%, 2027년 12월 31일",
+     "tall": true
+    },
+    {
+     "label": "갚는 방법과 특약",
+     "hint": "예: 만기에 전액 상환, 이자는 매월 말일",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "loan/yeobaek.docx",
+    "sha256": "d99ad5895ed971424c4d8a0b1bfb3585ef4e1a941597788dd02bc66bbd4802cc"
+   },
+   "slots": {
+    "path": "loan/yeobaek.json",
+    "sha256": "27426e55db111cc016d129f880536cc9b2950e66a2c65ca04304fc20c7e1e291"
+   },
+   "previews": [
+    {
+     "path": "loan/yeobaek.jpg",
+     "sha256": "2c270acc28d199b23c598bfc5b937cc32246d43bc3ff928a7aec551190553798"
+    }
+   ]
+  },
+  {
+   "id": "loan-ongi",
+   "kind": "contract",
+   "family": "loan",
+   "title": "금전소비대차계약서(차용증)",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "차용증",
+    "대여",
+    "금전",
+    "계약",
+    "이자"
+   ],
+   "questions": [
+    {
+     "label": "채권자와 채무자",
+     "hint": "예: 채권자 홍길동, 채무자 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "금액, 이자, 갚을 날",
+     "hint": "예: 1,000만 원, 연 5%, 2027년 12월 31일",
+     "tall": true
+    },
+    {
+     "label": "갚는 방법과 특약",
+     "hint": "예: 만기에 전액 상환, 이자는 매월 말일",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "loan/ongi.docx",
+    "sha256": "f778f4a5c519bb40c7dc475c6f90f2e33c2e3ff20aff41ecc67b9a841ffb58cd"
+   },
+   "slots": {
+    "path": "loan/ongi.json",
+    "sha256": "27426e55db111cc016d129f880536cc9b2950e66a2c65ca04304fc20c7e1e291"
+   },
+   "previews": [
+    {
+     "path": "loan/ongi.jpg",
+     "sha256": "3368bd26ff70b949a434e5da977179acba4166229e5610bf06d169eef1eb75dc"
+    }
+   ]
+  },
+  {
+   "id": "certmail-jeongseok",
+   "kind": "certmail",
+   "family": "certmail",
+   "title": "내용증명",
+   "theme": "정석",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "내용증명",
+    "통지",
+    "청구",
+    "대여금",
+    "법률"
+   ],
+   "questions": [
+    {
+     "label": "보내는 사람과 받는 사람",
+     "hint": "예: 발신인 홍길동, 수신인 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "있었던 일과 금액",
+     "hint": "예: 2026년 3월 10일 1,000만 원 대여, 10월부터 이자 미지급",
+     "tall": true
+    },
+    {
+     "label": "요구 사항과 기한",
+     "hint": "예: 2월 15일까지 전액 입금, 불이행 시 지급명령 신청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "certmail/jeongseok.docx",
+    "sha256": "f7b202e468c0f4cb60230c856dfd1546e9d24c55fee6a8c832018d1802edba4e"
+   },
+   "slots": {
+    "path": "certmail/jeongseok.json",
+    "sha256": "7aaee0597a61fbbb42fbbca0dcc19a024652fe1714948853c3493b023e611972"
+   },
+   "previews": [
+    {
+     "path": "certmail/jeongseok.jpg",
+     "sha256": "824be6d94d58a9970ba769b71a22d41ea609464edbf9554021fc5d8af8ba40d4"
+    }
+   ]
+  },
+  {
+   "id": "certmail-namsaek",
+   "kind": "certmail",
+   "family": "certmail",
+   "title": "내용증명",
+   "theme": "남색 격식",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "내용증명",
+    "통지",
+    "청구",
+    "대여금",
+    "법률"
+   ],
+   "questions": [
+    {
+     "label": "보내는 사람과 받는 사람",
+     "hint": "예: 발신인 홍길동, 수신인 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "있었던 일과 금액",
+     "hint": "예: 2026년 3월 10일 1,000만 원 대여, 10월부터 이자 미지급",
+     "tall": true
+    },
+    {
+     "label": "요구 사항과 기한",
+     "hint": "예: 2월 15일까지 전액 입금, 불이행 시 지급명령 신청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "certmail/namsaek.docx",
+    "sha256": "cea58e673698f5e96f060b76665c5638d940457e23d14f99320b33396850ac61"
+   },
+   "slots": {
+    "path": "certmail/namsaek.json",
+    "sha256": "7aaee0597a61fbbb42fbbca0dcc19a024652fe1714948853c3493b023e611972"
+   },
+   "previews": [
+    {
+     "path": "certmail/namsaek.jpg",
+     "sha256": "38981489aaeec0e2c63896804d0741c80f4a4e788c25b50bb40ccad65a65566c"
+    }
+   ]
+  },
+  {
+   "id": "certmail-yeobaek",
+   "kind": "certmail",
+   "family": "certmail",
+   "title": "내용증명",
+   "theme": "여백",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "내용증명",
+    "통지",
+    "청구",
+    "대여금",
+    "법률"
+   ],
+   "questions": [
+    {
+     "label": "보내는 사람과 받는 사람",
+     "hint": "예: 발신인 홍길동, 수신인 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "있었던 일과 금액",
+     "hint": "예: 2026년 3월 10일 1,000만 원 대여, 10월부터 이자 미지급",
+     "tall": true
+    },
+    {
+     "label": "요구 사항과 기한",
+     "hint": "예: 2월 15일까지 전액 입금, 불이행 시 지급명령 신청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "certmail/yeobaek.docx",
+    "sha256": "38f7f7395bd653893210030dbc186b920c8639683f8c98295516f9338510562f"
+   },
+   "slots": {
+    "path": "certmail/yeobaek.json",
+    "sha256": "7aaee0597a61fbbb42fbbca0dcc19a024652fe1714948853c3493b023e611972"
+   },
+   "previews": [
+    {
+     "path": "certmail/yeobaek.jpg",
+     "sha256": "7da81fa8a10988569578a2ae8437dc335a6ff5ebca8b2a637895862125f3daa9"
+    }
+   ]
+  },
+  {
+   "id": "certmail-ongi",
+   "kind": "certmail",
+   "family": "certmail",
+   "title": "내용증명",
+   "theme": "온기",
+   "note": "한 쪽",
+   "formats": [
+    "hwpx",
+    "docx"
+   ],
+   "words": [
+    "내용증명",
+    "통지",
+    "청구",
+    "대여금",
+    "법률"
+   ],
+   "questions": [
+    {
+     "label": "보내는 사람과 받는 사람",
+     "hint": "예: 발신인 홍길동, 수신인 이몽룡",
+     "tall": true
+    },
+    {
+     "label": "있었던 일과 금액",
+     "hint": "예: 2026년 3월 10일 1,000만 원 대여, 10월부터 이자 미지급",
+     "tall": true
+    },
+    {
+     "label": "요구 사항과 기한",
+     "hint": "예: 2월 15일까지 전액 입금, 불이행 시 지급명령 신청",
+     "tall": true
+    }
+   ],
+   "file": {
+    "path": "certmail/ongi.docx",
+    "sha256": "a5c9d906392a82da100c72ce936813700955532c7bc98f5051ddbd391b8c00ff"
+   },
+   "slots": {
+    "path": "certmail/ongi.json",
+    "sha256": "7aaee0597a61fbbb42fbbca0dcc19a024652fe1714948853c3493b023e611972"
+   },
+   "previews": [
+    {
+     "path": "certmail/ongi.jpg",
+     "sha256": "43a0563b5b8c3c5eb1a60ebf1459081e6b52ec0a3d61c8a1d5f4161491e071c9"
     }
    ]
   }
